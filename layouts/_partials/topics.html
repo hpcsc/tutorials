@@ -1,0 +1,12 @@
+{{- /* The topics of the given pages, the most frequent first. */ -}}
+{{- $pages := . }}
+{{- $names := slice }}
+{{- range $pages }}{{ $names = $names | append .Params.topics }}{{ end }}
+{{- $rows := slice }}
+{{- range uniq $names }}
+  {{- $count := len (where $pages "Params.topics" "intersect" (slice .)) }}
+  {{- $rows = $rows | append (dict "name" . "order" (printf "%04d %s" (sub 1000 $count) (lower .))) }}
+{{- end }}
+{{- $topics := slice }}
+{{- range sort $rows "order" }}{{ $topics = $topics | append .name }}{{ end }}
+{{- return $topics }}

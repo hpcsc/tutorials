@@ -1,0 +1,9 @@
+{{- $widgets := dict }}
+{{- with .Resources.Get "widgets.html" }}
+  {{- range after 1 (split (string .Content) "<!-- @") }}
+    {{- $name := index (index (findRESubmatch `^(\S+) -->` . 1) 0) 1 }}
+    {{- $html := replaceRE `^\S+ -->` "" . 1 | strings.TrimSpace }}
+    {{- $widgets = merge $widgets (dict $name ($html | safeHTML)) }}
+  {{- end }}
+{{- end }}
+{{- return $widgets }}

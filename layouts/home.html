@@ -1,0 +1,23 @@
+{{ define "main" }}
+{{- $tutorials := site.RegularPages.ByWeight }}
+<main class="band catalog">
+  <div class="in">
+    <h1>{{ site.Title }}</h1>
+    <div class="lede">{{ .Content }}</div>
+    <div class="tools">
+      <input class="search" type="search" placeholder="Search the tutorials" aria-label="Search the tutorials">
+      <div class="filters" role="group" aria-label="Topic">
+        <button type="button" data-topic="" aria-pressed="true">All</button>
+        {{- range partial "topics.html" $tutorials }}
+        <button type="button" data-topic="{{ urlize . }}" aria-pressed="false">{{ . }}</button>
+        {{- end }}
+      </div>
+    </div>
+    <ul class="tutorials">
+      {{- range $tutorials }}{{ partial "tutorial-card.html" . }}{{ end }}
+    </ul>
+    <p class="none" hidden>No tutorial matches.</p>
+  </div>
+</main>
+<script src="{{ (resources.Get "js/home.js" | fingerprint).RelPermalink }}"></script>
+{{ end }}

@@ -1,0 +1,23 @@
+version: '3'
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  serve:
+    desc: Serve the site at http://localhost:1313 and reload it when a file changes
+    cmds:
+      - hugo server
+
+  build:
+    desc: Build the site into public/. Set BASE_URL to build for a host, for example task build BASE_URL=https://example.org/
+    cmds:
+      - hugo --gc --cleanDestinationDir --panicOnWarning {{if .BASE_URL}}--baseURL "{{.BASE_URL}}"{{end}}
+
+  clean:
+    desc: Delete the build output
+    cmds:
+      - rm -rf public resources/_gen .hugo_build.lock

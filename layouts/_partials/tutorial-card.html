@@ -1,0 +1,30 @@
+{{- $sections := slice }}
+{{- range partial "h2s.html" .Fragments.Headings }}
+  {{- with findRESubmatch `^\d+\.\s+(.*)$` .Title 1 }}{{ $sections = $sections | append (index . 0 1) }}{{ end }}
+{{- end }}
+
+{{- $content := string .Content }}
+{{- $widgetCount := len (findRE `<!-- @\S+ -->` $content) }}
+{{- $deepCount := len (findRE `<details class="deep"` $content) }}
+
+{{- $summary := index (findRE `(?s)<p>.*?</p>` .Summary 1) 0 | default "" }}
+{{- $text := delimit (slice .Title (.Params.deck | default "") (plainify $summary) (delimit (.Params.topics | default slice) " ") (delimit $sections " ")) " " | lower | replaceRE `\s+` " " }}
+{{- $topicKeys := slice }}
+{{- range .Params.topics }}{{ $topicKeys = $topicKeys | append (urlize .) }}{{ end }}
+
+<li{{ with .Params.accent }} class="{{ . }}"{{ end }} data-topics="{{ delimit $topicKeys " " }}" data-text="{{ $text }}">
+  {{- with .Params.topics }}
+  <ul class="topics" aria-label="Topics">{{ range . }}<li><span>{{ . }}</span></li>{{ end }}</ul>
+  {{- end }}
+  <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+  {{- with .Params.deck }}
+  <p class="deck">{{ . }}</p>
+  {{- end }}
+  <p class="summary">{{ replaceRE `(?s)^<p>|</p>$` "" $summary | safeHTML }}</p>
+  <p class="facts">
+    <span><b>{{ .ReadingTime }}</b> min</span>
+    <span><b>{{ len $sections }}</b> {{ cond (eq (len $sections) 1) "section" "sections" }}</span>
+    {{- with $widgetCount }}<span><b>{{ . }}</b> {{ cond (eq . 1) "widget" "widgets" }}</span>{{ end }}
+    {{- with $deepCount }}<span><b>{{ . }}</b> {{ cond (eq . 1) "deep dive" "deep dives" }}</span>{{ end }}
+  </p>
+</li>

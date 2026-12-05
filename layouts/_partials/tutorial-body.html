@@ -1,0 +1,31 @@
+{{- $page := .page }}
+{{- $widgets := .widgets }}
+{{- $html := partial "section-links.html" (dict "page" $page "html" (string $page.ContentWithoutSummary)) }}
+
+{{- range findRESubmatch `<!-- @(\S+) -->` $html }}
+  {{- if not (index $widgets (index . 1)) }}
+    {{- errorf "%s: the marker %q has no widget in widgets.html" $page.File.Path (index . 0) }}
+  {{- end }}
+{{- end }}
+{{- range $name, $widget := $widgets }}
+  {{- $html = replace $html (printf "<!-- @%s -->" $name) (string $widget) }}
+{{- end }}
+
+{{- $deep := slice }}
+{{- range findRE `(?s)<details.*?</details>` $html }}
+  {{- range findRESubmatch `<h3 id="([^"]+)"` . }}
+    {{- $deep = $deep | append (index . 1) }}
+  {{- end }}
+{{- end }}
+
+{{- $parts := split $html "<!--section:" }}
+{{- $sections := "" }}
+{{- range after 1 $parts }}
+  {{- $marker := index (findRESubmatch `^([^:]*):(\d*)-->` . 1) 0 }}
+  {{- if index $marker 2 }}
+    {{- $id := index $marker 1 }}
+    {{- $rest := replaceRE `^[^>]*-->\s*` "" . 1 }}
+    {{- $sections = printf "%s<section id=\"%s\" aria-labelledby=\"%s-h\">%s</section>\n" $sections $id $id $rest }}
+  {{- end }}
+{{- end }}
+{{- return dict "about" (index $parts 0 | safeHTML) "sections" ($sections | safeHTML) "deep" $deep }}

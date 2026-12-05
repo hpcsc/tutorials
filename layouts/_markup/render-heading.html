@@ -1,0 +1,11 @@
+{{- if eq .Level 2 }}
+  {{- with findRESubmatch `(?s)^(\d+)\.\s+(.*)$` (string .Text) 1 }}
+{{ printf "<!--section:%s:%s-->" $.Anchor (index . 0 1) | safeHTML }}
+<h2 id="{{ $.Anchor }}-h"><span class="num">{{ index . 0 1 }}</span>{{ index . 0 2 | safeHTML }}</h2>
+  {{- else }}
+{{ printf "<!--section:%s:-->" .Anchor | safeHTML }}
+<h2 id="{{ .Anchor }}">{{ .Text }}</h2>
+  {{- end }}
+{{- else -}}
+<h{{ .Level }} id="{{ .Anchor }}">{{ .Text }}</h{{ .Level }}>
+{{- end -}}

@@ -1,0 +1,11 @@
+{{- $deep := .deep }}
+{{- range partial "h2s.html" .page.Fragments.Headings }}
+  {{- $h2 := . }}
+  {{- with findRESubmatch `^(\d+)\.\s+(.*)$` .Title 1 }}
+<li><a href="#{{ $h2.ID }}"><span class="num">{{ index . 0 1 }}</span><span>{{ index . 0 2 | safeHTML }}</span></a>
+    {{- with $h2.Headings }}<ol class="sub">
+      {{- range . }}<li><a href="#{{ .ID }}"{{ if in $deep .ID }} class="deep" title="Deep dive"{{ end }}><span>{{ .Title | safeHTML }}</span></a></li>{{ end -}}
+    </ol>{{ end -}}
+</li>
+  {{- end }}
+{{- end }}

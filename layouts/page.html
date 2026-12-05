@@ -1,0 +1,48 @@
+{{ define "main" }}
+{{- $widgets := partial "widgets.html" . }}
+{{- $body := partial "tutorial-body.html" (dict "page" . "widgets" $widgets) }}
+<header class="band top">
+  <div class="in">
+    <p class="crumb"><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></p>
+    {{- with .Params.topics }}
+    <ul class="topics" aria-label="Topics">
+      {{- range . }}<li><a href="{{ site.Home.RelPermalink }}#topic={{ urlize . }}">{{ . }}</a></li>{{ end -}}
+    </ul>
+    {{- end }}
+    <h1>{{ .Title }}</h1>
+    {{- with .Params.deck }}
+    <p class="deck">{{ . }}</p>
+    {{- end }}
+    <div class="intro">{{ replaceRE `(?s)<h1[^>]*>.*?</h1>\s*` "" .Summary | safeHTML }}</div>
+  </div>
+</header>
+
+{{ with index $widgets "desk" }}{{ . }}{{ end }}
+
+<div class="layout">
+  <nav class="toc" aria-label="Sections"><ol>{{ partial "contents.html" (dict "page" . "deep" $body.deep) }}</ol></nav>
+  <main>
+    <div class="about">{{ $body.about }}</div>
+    {{ $body.sections }}
+    {{- $tutorials := site.RegularPages.ByWeight }}
+    {{- $at := 0 }}
+    {{- range $i, $p := $tutorials }}{{ if eq $p $ }}{{ $at = $i }}{{ end }}{{ end }}
+    <nav class="pager" aria-label="Tutorials">
+      {{- if gt $at 0 }}
+      {{- with index $tutorials (sub $at 1) }}
+      <a href="{{ .RelPermalink }}" rel="prev"><small>Previous tutorial</small>{{ .Title }}</a>
+      {{- end }}
+      {{- end }}
+      {{- with index $tutorials (add $at 1) }}
+      <a href="{{ .RelPermalink }}" rel="next"><small>Next tutorial</small>{{ .Title }}</a>
+      {{- end }}
+      <a href="{{ site.Home.RelPermalink }}"><small>{{ site.Title }}</small>All tutorials</a>
+    </nav>
+  </main>
+</div>
+<footer><p>The code on this page comes from the example project. The project compiles without warnings and its tests pass with the versions above.</p></footer>
+<script src="{{ (resources.Get "js/page.js" | fingerprint).RelPermalink }}"></script>
+{{- with .Resources.Get "app.js" }}
+<script src="{{ (. | fingerprint).RelPermalink }}"></script>
+{{- end }}
+{{ end }}

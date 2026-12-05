@@ -1,0 +1,9 @@
+{{- $h2s := slice }}
+{{- range . }}
+  {{- if eq .Level 2 }}
+    {{- $h2s = $h2s | append . }}
+  {{- else if lt .Level 2 }}
+    {{- $h2s = $h2s | append (partial "h2s.html" .Headings) }}
+  {{- end }}
+{{- end }}
+{{- return $h2s }}

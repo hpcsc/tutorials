@@ -1,0 +1,24 @@
+baseURL = 'https://example.org/'
+languageCode = 'en'
+title = 'Tutorials'
+disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
+
+[[module.mounts]]
+source = 'content'
+target = 'content'
+files = ['_index.md', '*/index.md', '*/images/*', '*/widgets.html', '*/app.js', '*/tutorial.css']
+
+[markup.goldmark.renderer]
+unsafe = true
+
+[markup.goldmark.extensions]
+typographer = false
+
+[markup.goldmark.parser]
+wrapStandAloneImageWithinParagraph = false
+
+[markup.goldmark.renderHooks.link]
+useEmbedded = 'always'
+
+[markup.highlight]
+noClasses = false

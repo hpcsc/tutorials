@@ -1,0 +1,21 @@
+{{- $ids := dict }}
+{{- range partial "h2s.html" .page.Fragments.Headings }}
+  {{- $h2 := . }}
+  {{- with findRESubmatch `^(\d+)\.\s` .Title 1 }}
+    {{- $ids = merge $ids (dict (index . 0 1) $h2.ID) }}
+  {{- end }}
+{{- end }}
+{{- $out := "" }}
+{{- range $i, $part := split .html "<pre" }}
+  {{- $text := $part }}
+  {{- if $i }}
+    {{- $pieces := split $part "</pre>" }}
+    {{- $out = printf "%s<pre%s</pre>" $out (index $pieces 0) }}
+    {{- $text = delimit (after 1 $pieces) "</pre>" }}
+  {{- end }}
+  {{- range $number, $id := $ids }}
+    {{- $text = replaceRE (printf `\b([Ss]ection) %s\b` $number) (printf `<a href="#%s">${1} %s</a>` $id $number) $text }}
+  {{- end }}
+  {{- $out = printf "%s%s" $out $text }}
+{{- end }}
+{{- return $out }}

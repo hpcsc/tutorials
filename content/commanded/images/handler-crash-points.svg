@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The crash points of an event handler, and which one repeats the side effect.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 264" width="832" height="264" role="img"
+     aria-label="Three steps of an event handler: the handler gets event 19, handle/2 sends the email, and Commanded acknowledges event 19. A crash before the email sends the email one time after the restart. A crash after the email and before the acknowledgement sends the email a second time. A crash after the acknowledgement repeats nothing.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="832" height="264" class="bg"/>
+  <text x="24" y="32" class="title">Where a crash repeats a side effect</text>
+  <text x="24" y="52" class="lead">The event store delivers an event until the handler acknowledges it.</text>
+  <rect x="24" y="78" width="200" height="58" rx="6" class="module"/>
+  <text x="124.0" y="104.0" class="b" text-anchor="middle">The handler</text>
+  <text x="124.0" y="120.0" class="b" text-anchor="middle">gets event 19</text>
+  <path d="M228,107.0 L312,107.0" class="edge" marker-end="url(#arrow)"/>
+  <rect x="316" y="78" width="200" height="58" rx="6" class="module"/>
+  <text x="416.0" y="104.0" class="b" text-anchor="middle">handle/2 sends</text>
+  <text x="416.0" y="120.0" class="b" text-anchor="middle">the email</text>
+  <path d="M520,107.0 L604,107.0" class="edge" marker-end="url(#arrow)"/>
+  <rect x="608" y="78" width="200" height="58" rx="6" class="module"/>
+  <text x="708.0" y="104.0" class="b" text-anchor="middle">Commanded</text>
+  <text x="708.0" y="120.0" class="b" text-anchor="middle">acknowledges 19</text>
+  <circle cx="270.0" cy="158" r="10" class="dot-ok"/>
+  <text x="270.0" y="162" class="dot-t" text-anchor="middle">1</text>
+  <circle cx="562.0" cy="158" r="10" class="dot-bad"/>
+  <text x="562.0" y="162" class="dot-t" text-anchor="middle">2</text>
+  <circle cx="818" cy="158" r="10" class="dot-ok"/>
+  <text x="818" y="162" class="dot-t" text-anchor="middle">3</text>
+  <circle cx="34" cy="178" r="10" class="dot-ok"/>
+  <text x="34" y="182" class="dot-t" text-anchor="middle">1</text>
+  <text x="54" y="182" class="ok">Before the email:</text>
+  <text x="253.20000000000002" y="182">after the restart, it gets event 19 again and sends the email one time.</text>
+  <circle cx="34" cy="204" r="10" class="dot-bad"/>
+  <text x="34" y="208" class="dot-t" text-anchor="middle">2</text>
+  <text x="54" y="208" class="bad">After the email:</text>
+  <text x="253.20000000000002" y="208">after the restart, it gets event 19 again and sends the email a second time.</text>
+  <circle cx="34" cy="230" r="10" class="dot-ok"/>
+  <text x="34" y="234" class="dot-t" text-anchor="middle">3</text>
+  <text x="54" y="234" class="ok">After the acknowledgement:</text>
+  <text x="253.20000000000002" y="234">the store does not deliver event 19 again, so nothing repeats.</text>
+</svg>

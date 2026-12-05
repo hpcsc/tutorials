@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  One projector transaction for event 17, on the first delivery and on a second delivery.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 372" width="880" height="372" role="img"
+     aria-label="Two panels. First delivery: projection_versions has 16. In one transaction, step 1 sets projection_versions to 17 because 16 is lower than 17, and step 2 marks Middlemarch as lent. The transaction commits. Second delivery: projection_versions has 17. Step 1 fails because 17 is not lower than 17, step 2 does not run, and the transaction rolls back. In both cases handle/2 returns ok and Commanded acknowledges event 17.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="372" class="bg"/>
+  <text x="24" y="32" class="title">Why a duplicate event changes the read model only one time</text>
+  <text x="24" y="52" class="lead">A crash after the commit and before the acknowledgement makes the store deliver event 17 again.</text>
+  <text x="24" y="92" class="head">First delivery</text>
+  <text x="24" y="108" class="s m">projection_versions has 16</text>
+  <rect x="278" y="80" width="150" height="30" rx="15" class="event"/>
+  <text x="353" y="99" class="s b" text-anchor="middle">event 17: BookLent</text>
+  <rect x="24" y="124" width="404" height="140" rx="8" class="frame"/>
+  <text x="36" y="142" class="s m">one database transaction</text>
+  <rect x="36" y="154" width="380" height="42" rx="6" class="okbox"/>
+  <text x="50" y="172" class="monob">1  projection_versions</text>
+  <text x="50" y="188" class="s">16 &lt; 17, so it stores 17</text>
+  <text x="402" y="180" class="ok" text-anchor="end">ok</text>
+  <rect x="36" y="206" width="380" height="42" rx="6" class="okbox"/>
+  <text x="50" y="224" class="monob">2  catalog_entries</text>
+  <text x="50" y="240" class="s">"Middlemarch" is lent</text>
+  <text x="402" y="232" class="ok" text-anchor="end">ok</text>
+  <text x="24" y="292" class="ok">Commit: both writes stay</text>
+  <text x="24" y="316" class="m">handle/2 returns :ok</text>
+  <text x="24" y="336" class="m">Commanded acknowledges event 17</text>
+  <text x="452" y="92" class="head">Second delivery</text>
+  <text x="452" y="108" class="s m">projection_versions has 17</text>
+  <rect x="706" y="80" width="150" height="30" rx="15" class="event"/>
+  <text x="781" y="99" class="s b" text-anchor="middle">event 17: BookLent</text>
+  <rect x="452" y="124" width="404" height="140" rx="8" class="frame"/>
+  <text x="464" y="142" class="s m">one database transaction</text>
+  <rect x="464" y="154" width="380" height="42" rx="6" class="badbox"/>
+  <text x="478" y="172" class="monob">1  projection_versions</text>
+  <text x="478" y="188" class="s">17 &lt; 17 is false: no row</text>
+  <text x="830" y="180" class="bad" text-anchor="end">fails</text>
+  <rect x="464" y="206" width="380" height="42" rx="6" class="off"/>
+  <text x="478" y="224" class="mono m">2  catalog_entries</text>
+  <text x="478" y="240" class="s m">does not run</text>
+  <text x="452" y="292" class="b">Rollback: nothing changes</text>
+  <text x="452" y="316" class="m">handle/2 returns :ok</text>
+  <text x="452" y="336" class="m">Commanded acknowledges event 17</text>
+</svg>

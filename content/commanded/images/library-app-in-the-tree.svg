@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Where the Commanded application sits in the supervision tree of the OTP application.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 468" width="880" height="468" role="img"
+     aria-label="A tree. Library.Application starts Library.Supervisor. Its children are Library.Repo, Library.App, CatalogProjector, LoanProcess and LoanRefusalNotifier. Library.App starts the event store, the registry and pubsub, and the aggregate processes. Your code calls Library.App.dispatch/2.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="468" class="bg"/>
+  <text x="24" y="32" class="title">Library.App is one child of the OTP application</text>
+  <text x="24" y="52" class="lead">The OTP application starts the tree. Your code talks to the Commanded application.</text>
+  <rect x="24" y="78" width="212" height="28" rx="5" class="module"/>
+  <text x="36" y="96.5" class="monob">Library.Application</text>
+  <text x="360" y="96.5" class="m">the OTP application: the BEAM calls its start/2 when the program starts</text>
+  <path d="M38,106 L38,130.0 L58,130.0" class="tree"/>
+  <rect x="58" y="116" width="212" height="28" rx="5" class="module"/>
+  <text x="70" y="134.5" class="monob">Library.Supervisor</text>
+  <text x="360" y="134.5" class="m">the supervisor that start/2 starts</text>
+  <path d="M72,144 L72,168.0 L92,168.0" class="tree"/>
+  <rect x="92" y="154" width="212" height="28" rx="5" class="module"/>
+  <text x="104" y="172.5" class="monob">Library.Repo</text>
+  <text x="360" y="172.5" class="m">the Ecto repo of the read model</text>
+  <path d="M72,144 L72,206.0 L92,206.0" class="tree"/>
+  <rect x="92" y="192" width="212" height="28" rx="5" class="app"/>
+  <text x="104" y="210.5" class="monob">Library.App</text>
+  <text x="360" y="210.5" class="b">the Commanded application: your code calls Library.App.dispatch/2</text>
+  <path d="M106,220 L106,244.0 L126,244.0" class="tree"/>
+  <rect x="126" y="230" width="212" height="28" rx="5" class="event"/>
+  <text x="138" y="248.5" class="monob">Library.EventStore</text>
+  <text x="360" y="248.5" class="m">the event store in PostgreSQL</text>
+  <path d="M106,220 L106,282.0 L126,282.0" class="tree"/>
+  <rect x="126" y="268" width="212" height="28" rx="5" class="module"/>
+  <text x="138" y="286.5" class="monob">Registry and pubsub</text>
+  <text x="360" y="286.5" class="m">find the aggregate processes and send events to subscribers</text>
+  <path d="M106,220 L106,320.0 L126,320.0" class="tree"/>
+  <rect x="126" y="306" width="212" height="28" rx="5" class="agg"/>
+  <text x="138" y="324.5" class="monob">Aggregate processes</text>
+  <text x="360" y="324.5" class="m">one process for each book and each member that got a command</text>
+  <path d="M72,144 L72,358.0 L92,358.0" class="tree"/>
+  <rect x="92" y="344" width="212" height="28" rx="5" class="rm"/>
+  <text x="104" y="362.5" class="monob">CatalogProjector</text>
+  <text x="360" y="362.5" class="m">writes the read model catalog_entries</text>
+  <path d="M72,144 L72,396.0 L92,396.0" class="tree"/>
+  <rect x="92" y="382" width="212" height="28" rx="5" class="pm"/>
+  <text x="104" y="400.5" class="monob">LoanProcess</text>
+  <text x="360" y="400.5" class="m">the process manager, with one instance for each open loan</text>
+  <path d="M72,144 L72,434.0 L92,434.0" class="tree"/>
+  <rect x="92" y="420" width="212" height="28" rx="5" class="module"/>
+  <text x="104" y="438.5" class="monob">LoanRefusalNotifier</text>
+  <text x="360" y="438.5" class="m">the event handler that sends a message</text>
+</svg>

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  How the router process of LoanProcess sends each event to the instance for its loan_id.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 446" width="880" height="446" role="img"
+     aria-label="The event store sends all events to one subscription of LoanProcess. The router process calls interested?/1 for each event. It sends the event to the instance L4 with start, to the instance L5 with continue, and it stops the instance L3 with stop, which deletes its state. Each instance calls handle/2 and apply/2.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="446" class="bg"/>
+  <text x="24" y="32" class="title">How events reach the instances of LoanProcess</text>
+  <text x="24" y="52" class="lead">One router process reads all events. Each open loan has its own instance process.</text>
+  <rect x="24" y="74" width="832" height="50" rx="8" class="module"/>
+  <text x="40" y="104" class="b">Event store, all streams</text>
+  <rect x="250" y="86" width="136" height="26" rx="13" class="event"/>
+  <text x="318" y="103" class="s b" text-anchor="middle">BookLent L4</text>
+  <rect x="400" y="86" width="136" height="26" rx="13" class="event"/>
+  <text x="468" y="103" class="s b" text-anchor="middle">LoanRecorded L5</text>
+  <rect x="550" y="86" width="136" height="26" rx="13" class="event"/>
+  <text x="618" y="103" class="s b" text-anchor="middle">LoanEnded L3</text>
+  <rect x="700" y="86" width="136" height="26" rx="13" class="event"/>
+  <text x="768" y="103" class="s b" text-anchor="middle">BookAdded b6</text>
+  <path d="M440.0,128 L440.0,168" class="edge" marker-end="url(#arrow)"/>
+  <text x="452.0" y="152" class="label">one subscription: "Library.Lending.LoanProcess"</text>
+  <rect x="280.0" y="172" width="320" height="52" rx="6" class="pm"/>
+  <text x="440.0" y="194" class="monob" text-anchor="middle">LoanProcess router process</text>
+  <text x="440.0" y="212" class="s m" text-anchor="middle">calls interested?/1 for each event</text>
+  <path d="M345.5,228 L170.0,318" class="edge" marker-end="url(#arrow)"/>
+  <text x="249.75" y="280" class="label" text-anchor="end">{:start, "L4"}</text>
+  <rect x="70.0" y="322" width="200" height="44" rx="6" class="pm"/>
+  <text x="170.0" y="349" class="monob" text-anchor="middle">instance "L4"</text>
+  <text x="170.0" y="390" class="s m" text-anchor="middle">calls handle/2 and apply/2</text>
+  <path d="M440.0,228 L440.0,318" class="edge" marker-end="url(#arrow)"/>
+  <text x="448.0" y="280" class="label">{:continue, "L5"}</text>
+  <rect x="340.0" y="322" width="200" height="44" rx="6" class="pm"/>
+  <text x="440.0" y="349" class="monob" text-anchor="middle">instance "L5"</text>
+  <text x="440.0" y="390" class="s m" text-anchor="middle">calls handle/2 and apply/2</text>
+  <path d="M534.5,228 L710.0,318" class="edge-bad" marker-end="url(#arrow-bad)"/>
+  <text x="630.25" y="280" class="label">{:stop, "L3"}</text>
+  <rect x="610.0" y="322" width="200" height="44" rx="6" class="off"/>
+  <text x="710.0" y="349" class="mono m" text-anchor="middle">instance "L3"</text>
+  <text x="710.0" y="390" class="s bad" text-anchor="middle">stops; Commanded deletes its state</text>
+  <text x="24" y="432" class="s m">BookAdded b6 has no loan_id: interested?/1 returns false, and no instance gets it.</text>
+</svg>

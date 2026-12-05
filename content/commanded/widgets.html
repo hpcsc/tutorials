@@ -1,0 +1,195 @@
+<!-- @desk -->
+<section id="desk" class="band desk" aria-labelledby="desk-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="desk-h">The lending desk</h2>
+      <p>This is the example of the tutorial as a live model. Send a command, then watch the events, the processes and the read model change. The sections below explain each part.</p>
+    </div>
+    <ol class="flow" id="flow" aria-label="Parts of the system">
+      <li data-st="caller">Caller</li>
+      <li data-st="router">Router</li>
+      <li data-st="agg">Aggregate process</li>
+      <li data-st="store">Event store</li>
+      <li data-st="proj">CatalogProjector</li>
+      <li data-st="pm">LoanProcess</li>
+      <li data-st="note">LoanRefusalNotifier</li>
+    </ol>
+    <div class="dgrid">
+      <div class="card">
+        <h3>Send a command</h3>
+        <div class="presets" id="presets">
+          <button class="btn" type="button" data-p="ben"><b>Lend Middlemarch to Ben</b><small>Ben has no loans</small></button>
+          <button class="btn" type="button" data-p="ada"><b>Lend Persuasion to Ada</b><small>Ada is at the limit of three loans</small></button>
+          <button class="btn" type="button" data-p="ret"><b>Return Dune</b><small>Ada has Dune</small></button>
+          <button class="btn" type="button" data-p="dup"><b>Lend Emma to Ben</b><small>Ada has Emma</small></button>
+        </div>
+        <form id="cf">
+          <label for="c-type">Command
+            <select id="c-type">
+              <option value="LendBook">LendBook</option>
+              <option value="ReturnBook">ReturnBook</option>
+              <option value="AddBook">AddBook</option>
+              <option value="RegisterMember">RegisterMember</option>
+            </select>
+          </label>
+          <label for="c-book" id="f-book">Book <select id="c-book"></select></label>
+          <label for="c-mem" id="f-mem">Member <select id="c-mem"></select></label>
+          <label for="c-title" id="f-title" hidden>Title <input type="text" id="c-title" value="North and South"></label>
+          <label for="c-name" id="f-name" hidden>Name <input type="text" id="c-name" value="Cleo"></label>
+          <fieldset>
+            <legend>Consistency</legend>
+            <label class="radio"><input type="radio" name="cons" id="cons-ev" value="eventual" checked> :eventual</label>
+            <label class="radio"><input type="radio" name="cons" id="cons-st" value="strong"> :strong</label>
+          </fieldset>
+          <button class="btn main" type="submit">Dispatch</button>
+        </form>
+        <div class="opts">
+          <label class="check"><input type="checkbox" id="crash"> Crash LoanProcess once, after it sends its commands</label>
+          <label for="speed">Speed
+            <select id="speed">
+              <option value="1200">Slow</option>
+              <option value="600" selected>Normal</option>
+              <option value="0">No delay</option>
+            </select>
+          </label>
+          <button class="btn" type="button" id="reset">Reset the desk</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Event store</h3>
+        <p class="hint">One row for each stream. Select an event to see its data. The events of the same flow share a correlation id and get a tint.</p>
+        <div class="detail" id="detail" aria-live="polite"></div>
+        <div id="streams"></div>
+      </div>
+      <div class="card rd">
+        <h3>Read model: <code>catalog_entries</code></h3>
+        <div class="tw"><table class="cat"><thead><tr><th>Title</th><th>Status</th><th>Member</th></tr></thead><tbody id="cat"></tbody></table></div>
+        <p class="pv" id="pv"></p>
+        <h3>Aggregate processes</h3>
+        <ul class="plist" id="procs"></ul>
+        <h3>LoanProcess instances</h3>
+        <ul class="plist" id="pms"></ul>
+        <h3>Handler positions</h3>
+        <div id="pos"></div>
+      </div>
+      <div class="card lg">
+        <h3>Log</h3>
+        <ol class="log" id="log" aria-live="polite"></ol>
+      </div>
+    </div>
+    <p class="note">The desk is a JavaScript model of the example. It copies the rules of the Elixir code and the order of work in Commanded, but it is not Commanded. It shows short ids where Commanded uses UUIDs.</p>
+  </div>
+</section>
+
+<!-- @w-seq -->
+<figure class="w seqbox" id="seq">
+  <h4>The loan flow</h4>
+  <p>Select a case. The diagram shows the messages between the two aggregates and the process manager.</p>
+  <div class="seg" role="group" aria-label="Case">
+    <button type="button" data-seq="ok" aria-pressed="true">The member has fewer than three loans</button>
+    <button type="button" data-seq="limit" aria-pressed="false">The member has three loans</button>
+  </div>
+  <div id="seq-box"><svg id="seq-svg" role="img" aria-label="Sequence of commands and events in the loan flow"></svg></div>
+  <figcaption class="legend"><b>Solid blue arrows</b> are commands. <em>Dashed red arrows</em> are events.</figcaption>
+</figure>
+
+<!-- @w-json -->
+<div class="w" id="json">
+  <h4>Send a value through the JSON serializer</h4>
+  <p>Select a value. The model shows the value before the store, the stored JSON, and the value that a handler gets.</p>
+  <div class="seg" role="group" aria-label="Value">
+    <button type="button" data-j="atom" aria-pressed="true">Atom reason</button>
+    <button type="button" data-j="string" aria-pressed="false">String reason</button>
+    <button type="button" data-j="date" aria-pressed="false">DateTime field</button>
+  </div>
+  <div class="trip" id="json-out"></div>
+  <p class="verdict" id="json-v"></p>
+</div>
+
+<!-- @w-fold -->
+<div class="w" id="fold">
+  <h4>Fold a stream into a state</h4>
+  <p>Move the slider. The model applies the first events of the stream <code>"book-b1"</code> to <code>%Book{}</code> with <code>apply/2</code>.</p>
+  <ol class="evlist" id="fold-ev"></ol>
+  <div class="range">
+    <button type="button" id="fold-prev" aria-label="One event less">−</button>
+    <input type="range" id="fold-n" min="0" max="4" value="2" aria-label="Number of events to apply">
+    <button type="button" id="fold-next" aria-label="One event more">+</button>
+  </div>
+  <div class="out" id="fold-out"></div>
+</div>
+
+<!-- @w-clauses -->
+<div class="w" id="clauses">
+  <h4>Find the clause that matches</h4>
+  <p>Select a state and a command. Elixir tries the clauses of <code>Book.execute/2</code> from top to bottom and runs the first one that matches.</p>
+  <div class="ctl">
+    <label for="cl-state">State of the book
+      <select id="cl-state">
+        <option value="none">No events: %Book{}</option>
+        <option value="free" selected>Added, not lent</option>
+        <option value="lent">Lent with loan "L1"</option>
+      </select>
+    </label>
+    <label for="cl-cmd">Command
+      <select id="cl-cmd">
+        <option value="AddBook">%AddBook{}</option>
+        <option value="LendBook" selected>%LendBook{loan_id: "L2"}</option>
+        <option value="ReturnBook">%ReturnBook{}</option>
+        <option value="CancelL1">%CancelLoan{loan_id: "L1"}</option>
+        <option value="CancelL9">%CancelLoan{loan_id: "L9"}</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="cl-move"> Put clause 3 first</label>
+  </div>
+  <ol class="clauses" id="cl-list"></ol>
+  <div class="out" id="cl-out"></div>
+</div>
+
+<!-- @w-dispatch -->
+<div class="w" id="disp">
+  <h4>Follow one dispatch</h4>
+  <p>Step through the dispatch of <code>LendBook</code> for the book <code>"b4"</code>. Turn on the conflict to see the retry.</p>
+  <label class="check"><input type="checkbox" id="d-conf"> Another node appended to <code>"book-b4"</code> first</label>
+  <ol class="stations" id="d-st">
+    <li data-s="caller">Caller</li>
+    <li data-s="router">Router</li>
+    <li data-s="mw">Middleware</li>
+    <li data-s="reg">Registry</li>
+    <li data-s="proc">Book process</li>
+    <li data-s="store">Event store</li>
+    <li data-s="proj">CatalogProjector</li>
+  </ol>
+  <p class="steptext" id="d-text" aria-live="polite"></p>
+  <div class="stepper">
+    <button type="button" id="d-prev">Back</button>
+    <button type="button" id="d-next">Next</button>
+    <span id="d-count"></span>
+  </div>
+</div>
+
+<!-- @w-pm -->
+<div class="w" id="pmw">
+  <h4>Crash a process manager</h4>
+  <p>Select where <code>LoanProcess</code> crashes while it handles <code>BookLent</code>. The model shows what happens after the restart.</p>
+  <div class="seg" role="group" aria-label="Crash point">
+    <button type="button" data-c="0" aria-pressed="true">No crash</button>
+    <button type="button" data-c="1" aria-pressed="false">After handle/2</button>
+    <button type="button" data-c="2" aria-pressed="false">After the dispatch</button>
+    <button type="button" data-c="4" aria-pressed="false">After the snapshot</button>
+  </div>
+  <ol class="stations" id="pm-st">
+    <li>handle/2 returns RecordLoan</li>
+    <li>Commanded dispatches RecordLoan</li>
+    <li>apply/2 makes the new state</li>
+    <li>Snapshot of the state</li>
+    <li>Acknowledge the event</li>
+  </ol>
+  <div class="out" id="pm-out"></div>
+</div>
+
+<!-- @d-strong -->
+<div class="try"><p>Try it in the <a href="#desk">lending desk</a>: select <code>:strong</code>, then lend a book. The log shows how long <code>dispatch</code> waits for <code>CatalogProjector</code>. With <code>:eventual</code>, <code>dispatch</code> returns at once, and the catalog changes later.</p></div>
+
+<!-- @d-pm -->
+<div class="try"><p>Try it in the <a href="#desk">lending desk</a>: select <b>Lend Persuasion to Ada</b>. The book accepts the loan, the member refuses it, and <code>LoanProcess</code> sends <code>CancelLoan</code>. Then turn on the crash and select <b>Lend Middlemarch to Ben</b>: <code>LoanProcess</code> sends <code>RecordLoan</code> twice, and the second time <code>Member</code> returns <code>[]</code>.</p></div>

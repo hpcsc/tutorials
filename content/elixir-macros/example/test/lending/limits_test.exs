@@ -1,0 +1,33 @@
+defmodule Lending.LimitsTest do
+  use ExUnit.Case, async: true
+
+  test "each function gets the value that the attribute has at its line" do
+    assert Lending.Limits.member_max_loans() == 3
+    assert Lending.Limits.staff_max_loans() == 5
+  end
+
+  test "only the persisted attribute stays after the compile" do
+    attributes = Lending.Limits.__info__(:attributes)
+
+    assert attributes[:policy_version] == [2]
+    refute Keyword.has_key?(attributes, :max_loans)
+  end
+
+  test "the moduledoc goes into the Docs chunk" do
+    {:docs_v1, _, _, _, moduledoc, _, _} = Code.fetch_docs(Lending.Limits)
+
+    assert moduledoc == %{"en" => "The loan limits of the library."}
+  end
+
+  test "the attributes cannot be read after the compile" do
+    assert_raise ArgumentError, ~r/the module Lending.Limits is already compiled/, fn ->
+      Module.get_attribute(Lending.Limits, :max_loans)
+    end
+  end
+
+  test "a struct literal calls __struct__/1 of the module when the code compiles" do
+    code = "defmodule Early do\n  def build, do: %Late{}\nend"
+
+    assert_raise CompileError, fn -> Code.compile_string(code) end
+  end
+end

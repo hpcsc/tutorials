@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Protocol dispatch: the protocol selects the implementation from the struct type of its argument.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" width="900" height="330" role="img"
+     aria-label="A call of Toolkit.Describe.describe(event) goes to a dispatch table. For Lending.BookLent it uses the defimpl for BookLent and returns book b1 is lent with loan L1. For Lending.BookReturned it uses the module that @derive made, which calls the Any implementation and returns the inspected struct. For any other struct, such as Lending.LendBook, there is no implementation, and the call raises Protocol.UndefinedError when the program runs.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="330" class="bg"/>
+  <text x="24" y="32" class="title">A protocol selects the code from the type of the data</text>
+  <text x="24" y="52" class="lead">When the project compiles, Mix builds the dispatch table of each protocol. This step has the name consolidation.</text>
+  <rect x="24" y="150" width="210" height="50" rx="6" class="you"/>
+  <text x="36" y="171" class="monob">Toolkit.Describe</text>
+  <text x="36" y="189" class="monob">.describe(event)</text>
+  <text x="266" y="90" class="head">Type of the event</text>
+  <text x="462" y="90" class="head">Implementation</text>
+  <text x="668" y="90" class="head">Result</text>
+  <path d="M238,175 L262,122" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="266" y="100" width="180" height="44" rx="5" class="okbox"/>
+  <text x="278" y="127" class="monob">Lending.BookLent</text>
+  <text x="462" y="127" class="s">defimpl for Lending.BookLent</text>
+  <path d="M644,122 L662,122" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="668" y="127" class="label">"book b1 is lent with loan L1"</text>
+  <path d="M238,175 L262,186" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="266" y="164" width="180" height="44" rx="5" class="okbox"/>
+  <text x="278" y="191" class="monob">Lending.BookReturned</text>
+  <text x="462" y="191" class="s">@derive: calls the Any impl</text>
+  <path d="M644,186 L662,186" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="668" y="191" class="label">%Lending.BookReturned{...}</text>
+  <path d="M238,175 L262,250" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="266" y="228" width="180" height="44" rx="5" class="badbox"/>
+  <text x="278" y="255" class="monob">Lending.LendBook</text>
+  <text x="462" y="255" class="s">no implementation</text>
+  <path d="M644,250 L662,250" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="668" y="255" class="s bad">raises Protocol.UndefinedError</text>
+  <text x="24" y="312" class="m">@derive Toolkit.Describe in BookReturned asks the protocol for an implementation when BookReturned compiles.</text>
+</svg>

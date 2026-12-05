@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  How a protocol call finds its implementation: each defimpl makes a module, consolidation writes a clause for each module, and the call gets the module name from a clause.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 590" width="900" height="590" role="img"
+     aria-label="Top band, when the project compiles. defprotocol Toolkit.Describe makes the module Toolkit.Describe with describe/1, impl_for/1 and impl_for!/1. defimpl for Lending.BookLent makes the module Toolkit.Describe.Lending.BookLent. defimpl for Any makes Toolkit.Describe.Any. @derive in Lending.BookReturned makes Toolkit.Describe.Lending.BookReturned, whose describe/1 calls the Any implementation. Mix then compiles Toolkit.Describe again, with one clause of struct_impl_for/1 for each struct: Lending.BookLent returns Toolkit.Describe.Lending.BookLent, Lending.BookReturned returns Toolkit.Describe.Lending.BookReturned, and any other struct returns nil. Any gets no clause. Bottom band, when the program runs. Step 1: the call Toolkit.Describe.describe(event) with a Lending.BookLent struct. Step 2: impl_for!/1 calls impl_for/1, the struct clause calls struct_impl_for(Lending.BookLent), and it returns Toolkit.Describe.Lending.BookLent. Step 3: describe/1 of that module returns book b1 is lent with loan L1. For Lending.LendBook the last clause returns nil, and impl_for!/1 raises Protocol.UndefinedError.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="590" class="bg"/>
+  <text x="24" y="32" class="title">How describe(event) finds its implementation</text>
+  <text x="24" y="52" class="lead">Each defimpl makes a module. Mix writes a clause for each module into the protocol. The call gets the module name from a clause.</text>
+
+  <path d="M24,94 L24,86 L876,86 L876,94" class="bracket"/>
+  <text x="450" y="78" class="b" text-anchor="middle">compile time: mix compile</text>
+  <text x="24" y="116" class="head">You write</text>
+  <text x="258" y="116" class="head">Elixir makes a module</text>
+  <text x="582" y="116" class="head">Mix consolidates the protocol</text>
+
+  <rect x="24" y="124" width="200" height="44" rx="5" class="you"/>
+  <text x="36" y="143" class="mono">defprotocol</text>
+  <text x="36" y="159" class="mono">Toolkit.Describe</text>
+  <rect x="24" y="178" width="200" height="44" rx="5" class="you"/>
+  <text x="36" y="197" class="mono">defimpl Toolkit.Describe,</text>
+  <text x="36" y="213" class="mono">for: Lending.BookLent</text>
+  <rect x="24" y="232" width="200" height="44" rx="5" class="you"/>
+  <text x="36" y="251" class="mono">defimpl Toolkit.Describe,</text>
+  <text x="36" y="267" class="mono">for: Any</text>
+  <rect x="24" y="286" width="200" height="44" rx="5" class="you"/>
+  <text x="36" y="305" class="mono">@derive Toolkit.Describe</text>
+  <text x="36" y="321" class="s m">in Lending.BookReturned</text>
+
+  <path d="M228,146 L254,146" class="edge" marker-end="url(#arrow)"/>
+  <path d="M228,200 L254,200" class="edge" marker-end="url(#arrow)"/>
+  <path d="M228,254 L254,254" class="edge" marker-end="url(#arrow)"/>
+  <path d="M228,308 L254,308" class="edge" marker-end="url(#arrow)"/>
+
+  <rect x="258" y="124" width="290" height="44" rx="5" class="gen"/>
+  <text x="270" y="143" class="monob">Toolkit.Describe</text>
+  <text x="270" y="159" class="s m">describe/1, impl_for/1, impl_for!/1</text>
+  <rect x="258" y="178" width="290" height="44" rx="5" class="gen"/>
+  <text x="270" y="197" class="monob">Toolkit.Describe.Lending.BookLent</text>
+  <text x="270" y="213" class="s m">@behaviour Toolkit.Describe, describe/1</text>
+  <rect x="258" y="232" width="290" height="44" rx="5" class="gen"/>
+  <text x="270" y="251" class="monob">Toolkit.Describe.Any</text>
+  <text x="270" y="267" class="s m">@behaviour Toolkit.Describe, describe/1</text>
+  <rect x="258" y="286" width="290" height="44" rx="5" class="gen"/>
+  <text x="270" y="305" class="monob">Toolkit.Describe.Lending.BookReturned</text>
+  <text x="270" y="321" class="s m">describe/1 calls the Any implementation</text>
+
+  <path d="M552,146 L578,146" class="edge" marker-end="url(#arrow)"/>
+  <path d="M552,200 L578,194" class="edge-m" marker-end="url(#arrow-m)"/>
+  <path d="M552,308 L578,240" class="edge-m" marker-end="url(#arrow-m)"/>
+
+  <rect x="582" y="124" width="294" height="206" rx="6" class="lib"/>
+  <text x="594" y="145" class="b">Toolkit.Describe, compiled again</text>
+  <text x="594" y="162" class="s m">one clause of struct_impl_for/1 for each struct</text>
+  <text x="594" y="188" class="monos">Lending.BookLent</text>
+  <text x="606" y="204" class="monos">→ Toolkit.Describe.Lending.BookLent</text>
+  <text x="594" y="230" class="monos">Lending.BookReturned</text>
+  <text x="606" y="246" class="monos">→ Toolkit.Describe.Lending.BookReturned</text>
+  <text x="594" y="272" class="monos">any other struct</text>
+  <text x="606" y="288" class="monos">→ nil</text>
+  <text x="594" y="316" class="s m">Toolkit.Describe.Any gets no clause</text>
+
+  <path d="M24,350 L876,350" class="divider"/>
+
+  <path d="M24,390 L24,382 L876,382 L876,390" class="bracket"/>
+  <text x="450" y="374" class="b" text-anchor="middle">run time: Toolkit.Describe.describe(event)</text>
+  <circle cx="34" cy="406" r="9" class="dot-ok"/>
+  <text x="34" y="410" class="dot-t" text-anchor="middle">1</text>
+  <text x="50" y="411" class="head">The call</text>
+  <circle cx="268" cy="406" r="9" class="dot-ok"/>
+  <text x="268" y="410" class="dot-t" text-anchor="middle">2</text>
+  <text x="284" y="411" class="head">The clauses that Mix wrote</text>
+  <circle cx="592" cy="406" r="9" class="dot-ok"/>
+  <text x="592" y="410" class="dot-t" text-anchor="middle">3</text>
+  <text x="608" y="411" class="head">The implementation</text>
+
+  <rect x="24" y="420" width="200" height="84" rx="5" class="you"/>
+  <text x="36" y="442" class="monob">Toolkit.Describe</text>
+  <text x="36" y="459" class="monob">.describe(event)</text>
+  <text x="36" y="490" class="s m">event = %Lending.BookLent{...}</text>
+
+  <path d="M228,462 L254,462" class="edge" marker-end="url(#arrow)"/>
+
+  <rect x="258" y="420" width="290" height="84" rx="5" class="lib"/>
+  <text x="270" y="442" class="mono">impl_for!(event)</text>
+  <text x="270" y="459" class="mono">impl_for(%{__struct__: s})</text>
+  <text x="270" y="476" class="mono">struct_impl_for(Lending.BookLent)</text>
+  <rect x="264" y="482" width="278" height="18" rx="3" class="hl"/>
+  <text x="270" y="495" class="monob">→ Toolkit.Describe.Lending.BookLent</text>
+
+  <path d="M548,491 L578,491" class="edge" marker-end="url(#arrow)"/>
+
+  <rect x="582" y="420" width="294" height="84" rx="5" class="gen"/>
+  <text x="594" y="442" class="monob">Toolkit.Describe.Lending.BookLent</text>
+  <text x="594" y="459" class="monob">.describe(event)</text>
+  <text x="594" y="490" class="label ok">"book b1 is lent with loan L1"</text>
+
+  <path d="M403,504 L403,522" class="edge-bad" marker-end="url(#arrow-bad)"/>
+  <rect x="258" y="526" width="618" height="30" rx="5" class="badbox"/>
+  <text x="270" y="545" class="s">For %Lending.LendBook{}, the last clause returns nil, and impl_for!/1 raises <tspan class="bad">Protocol.UndefinedError</tspan></text>
+
+  <text x="24" y="580" class="m">The module name is the only link: defimpl gives the module its name, and the clause returns the same name.</text>
+</svg>

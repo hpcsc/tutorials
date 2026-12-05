@@ -1,0 +1,30 @@
+/* VOICE everyday learning: a calm technical tutorial with working models beside the text
+   IDEA the compiler's workbench: code goes in at one end, and expanded code comes out at the other
+   PICTURE the expansion explorer: one snippet moves through parser, macro expansion, compiler and run time
+   COLOUR light and dark themes from the variables in base.css; dark: ground #161d23, cards #212b33, red #ff6a5f, slate #7cc3e3
+   TYPE Inter 700 for titles, Inter for text, JetBrains Mono for code; rounded cards
+   LAYOUT title band, then the explorer across the full width; below, a contents rail and one reading column; a phone stacks */
+.xgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.xgrid{grid-template-columns:minmax(0,300px) minmax(0,1fr)}}
+.xlist{display:grid;gap:6px}
+.xlist button{border-radius:10px;min-height:44px;padding:8px 12px;text-align:left;border:1px solid var(--rule);background:var(--card);font:13px/1.4 "JetBrains Mono",monospace}
+.xlist button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.xmacro{margin:0 0 6px;font-size:14px;color:var(--mute)}
+.xlist button,.tline li,.rows .r,.out,.trip div{font-variant-ligatures:none}
+.attrgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-bottom:4px}
+@media(min-width:760px){.attrgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.srclines{border-radius:10px;list-style:none;margin:0;padding:8px 0;background:var(--codebg);font:13px/1.7 "JetBrains Mono",monospace;font-variant-ligatures:none;counter-reset:ln;overflow-x:auto}
+.srclines li{padding:0 10px;white-space:pre;max-width:none}
+.srclines li::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.2em;color:var(--mute)}
+.srclines li.cur{background:var(--hit)}
+#attr .trip{grid-template-columns:minmax(0,1fr)}
+.xnote{margin:10px 0 0;max-width:none}
+.xgrid .flow{margin-bottom:12px}
+.xgrid .code code{white-space:pre}
+.tline{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.tline li{border-radius:6px;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:4px 14px;padding:6px 8px;background:var(--codebg);font:13px/1.45 "JetBrains Mono",monospace;max-width:none}
+.tline li.bad{background:color-mix(in srgb,var(--red) 12%,var(--card));color:var(--red)}
+@media(max-width:600px){.tline li{grid-template-columns:minmax(0,1fr)}}
+.rows{display:grid;gap:6px;margin-bottom:10px}
+.rows .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:13px "JetBrains Mono",monospace}
+.rows .r button,.wbtn{border-radius:10px;min-height:40px;padding:4px 12px;border:1px solid var(--rule);background:var(--card);font:14px Inter,sans-serif}

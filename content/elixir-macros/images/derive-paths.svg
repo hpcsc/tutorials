@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  How @derive makes an implementation: defstruct reads the attribute, and Protocol.derive/4 selects a path for each protocol.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 572" width="900" height="572" role="img"
+     aria-label="The module Lending.Loan has @derive [Toolkit.Describe, {JSON.Encoder, only: [:loan_id, :book_id]}] and defstruct [:loan_id, :book_id, :member_phone]. Step 1: @derive stores the list in a module attribute. Step 2: defstruct reads @derive and calls Protocol.__derive__/3 once for each protocol in the list. Step 3: Protocol.derive/4 checks each protocol in this order. First, does the protocol define the macro __deriving__/2? If yes, it calls the macro, and the macro returns code for this struct. JSON.Encoder takes this path and gets JSON.Encoder.Lending.Loan, with encode/2 that matches the fields loan_id and book_id. If no, does the Any implementation define __deriving__/3? If yes, it calls this old form, which Elixir plans to deprecate. If no, does an Any implementation exist? If yes, Module.create/3 makes a module whose functions call the Any implementation. Toolkit.Describe takes this path and gets Toolkit.Describe.Lending.Loan, whose describe/1 calls Toolkit.Describe.Any.describe/1. If no, it raises ArgumentError.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="572" class="bg"/>
+  <text x="24" y="32" class="title">How @derive makes an implementation</text>
+  <text x="24" y="52" class="lead">@derive is a plain module attribute. defstruct reads it and makes one implementation module for each protocol in the list.</text>
+
+  <rect x="24" y="76" width="410" height="104" rx="6" class="you"/>
+  <text x="36" y="98" class="monos">defmodule Lending.Loan do</text>
+  <rect x="30" y="102" width="398" height="18" rx="3" class="hl"/>
+  <text x="49.2" y="115" class="monos">@derive [Toolkit.Describe,</text>
+  <text x="108.6" y="132" class="monos">{JSON.Encoder, only: [:loan_id, :book_id]}]</text>
+  <rect x="30" y="136" width="398" height="18" rx="3" class="hl"/>
+  <text x="49.2" y="149" class="monos">defstruct [:loan_id, :book_id, :member_phone]</text>
+  <text x="36" y="166" class="monos">end</text>
+
+  <path d="M438,111 L470,111" class="edge" marker-end="url(#arrow)"/>
+  <circle cx="484" cy="111" r="9" class="dot-ok"/>
+  <text x="484" y="115" class="dot-t" text-anchor="middle">1</text>
+  <text x="500" y="115">@derive stores the list in a module attribute.</text>
+  <text x="500" y="131" class="s m">Nothing else happens at this line.</text>
+
+  <path d="M438,145 L470,153" class="edge" marker-end="url(#arrow)"/>
+  <circle cx="484" cy="155" r="9" class="dot-ok"/>
+  <text x="484" y="159" class="dot-t" text-anchor="middle">2</text>
+  <text x="500" y="159">defstruct reads @derive and calls Protocol.__derive__/3,</text>
+  <text x="500" y="175" class="s m">once for each protocol in the list. The fields are known now.</text>
+
+  <circle cx="34" cy="210" r="9" class="dot-ok"/>
+  <text x="34" y="214" class="dot-t" text-anchor="middle">3</text>
+  <text x="50" y="215" class="head">Protocol.derive/4 checks each protocol in this order</text>
+
+  <rect x="24" y="232" width="360" height="74" rx="5" class="module"/>
+  <text x="36" y="265">Does the protocol define</text>
+  <text x="36" y="282">the macro <tspan class="mono">__deriving__/2</tspan>?</text>
+  <path d="M388,269 L426,269" class="edge" marker-end="url(#arrow)"/>
+  <text x="394" y="262" class="s m">yes</text>
+  <rect x="430" y="232" width="446" height="74" rx="5" class="okbox"/>
+  <text x="442" y="254">It calls the macro. The macro returns code for this struct.</text>
+  <text x="442" y="276" class="monob">JSON.Encoder.Lending.Loan</text>
+  <text x="442" y="294" class="mono">encode(%{loan_id: l, book_id: b}, encoder)</text>
+
+  <path d="M204,306 L204,324" class="edge" marker-end="url(#arrow)"/>
+  <text x="212" y="320" class="s m">no</text>
+
+  <rect x="24" y="328" width="360" height="40" rx="5" class="module"/>
+  <text x="36" y="353">Does the Any implementation define <tspan class="mono">__deriving__/3</tspan>?</text>
+  <path d="M388,348 L426,348" class="edge" marker-end="url(#arrow)"/>
+  <text x="394" y="341" class="s m">yes</text>
+  <rect x="430" y="328" width="446" height="40" rx="5" class="off"/>
+  <text x="442" y="353" class="m">It calls this old form. Elixir plans to deprecate it.</text>
+
+  <path d="M204,368 L204,386" class="edge" marker-end="url(#arrow)"/>
+  <text x="212" y="382" class="s m">no</text>
+
+  <rect x="24" y="390" width="360" height="74" rx="5" class="module"/>
+  <text x="36" y="431">Does an Any implementation exist?</text>
+  <path d="M388,427 L426,427" class="edge" marker-end="url(#arrow)"/>
+  <text x="394" y="420" class="s m">yes</text>
+  <rect x="430" y="390" width="446" height="74" rx="5" class="okbox"/>
+  <text x="442" y="412">Module.create/3 makes a module. Each function calls Any.</text>
+  <text x="442" y="434" class="monob">Toolkit.Describe.Lending.Loan</text>
+  <text x="442" y="452" class="mono">describe(e) → Toolkit.Describe.Any.describe(e)</text>
+
+  <path d="M204,464 L204,482" class="edge-bad" marker-end="url(#arrow-bad)"/>
+  <text x="212" y="478" class="s m">no</text>
+
+  <rect x="24" y="486" width="360" height="40" rx="5" class="badbox"/>
+  <text x="36" y="511" class="bad">raises ArgumentError: cannot derive</text>
+
+  <text x="430" y="502" class="s m">JSON.Encoder writes new code that knows the fields.</text>
+  <text x="430" y="519" class="s m">Toolkit.Describe gives each derived struct a call of the same Any code.</text>
+
+  <text x="24" y="556" class="m">A script compiled Lending.Loan against the example project. JSON.encode!/1 returned {"loan_id":"L1","book_id":"b1"}.</text>
+</svg>

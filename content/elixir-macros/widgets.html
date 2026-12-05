@@ -1,0 +1,150 @@
+<!-- @desk -->
+<section id="explorer" class="band desk" aria-labelledby="explorer-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="explorer-h">The expansion explorer</h2>
+      <p>Select a line of code, then step through the stages. Each stage shows what the code looks like at that time: the source, the AST, the code that the macro returns, the compiled result, and the run. The outputs come from Elixir 1.20.4.</p>
+    </div>
+    <div class="xgrid">
+      <div class="card">
+        <h3>Code</h3>
+        <div class="xlist" id="x-list" role="group" aria-label="Code"></div>
+      </div>
+      <div class="card">
+        <ol class="flow" id="x-flow" aria-label="Stages">
+          <li data-st="source">Source</li>
+          <li data-st="ast">Parser: AST</li>
+          <li data-st="expand">Macro expansion</li>
+          <li data-st="compiled">Compiler</li>
+          <li data-st="run">Run time</li>
+        </ol>
+        <p class="xmacro" id="x-macro"></p>
+        <h3 id="x-title"></h3>
+        <div class="code"><pre><code class="lang-elixir" id="x-code"></code></pre></div>
+        <p class="xnote" id="x-note"></p>
+        <div class="stepper">
+          <button type="button" id="x-prev">Back</button>
+          <button type="button" id="x-next">Next</button>
+          <span id="x-count"></span>
+        </div>
+      </div>
+    </div>
+    <p class="note">In the AST, meta stands for the metadata list, to keep the trees short.</p>
+  </div>
+</section>
+
+<!-- @w-hygiene -->
+<div class="w" id="hyg">
+  <h4>Hygiene, with and without var!</h4>
+  <p>Select how the macro defines <code>value</code>. The caller has its own <code>value = :mine</code> before the call.</p>
+  <div class="seg" role="group" aria-label="Macro version">
+    <button type="button" data-h="clean" aria-pressed="true">value = unquote(expression)</button>
+    <button type="button" data-h="leak" aria-pressed="false">var!(value) = unquote(expression)</button>
+  </div>
+  <div class="trip" id="hyg-out"></div>
+  <p class="verdict" id="hyg-v"></p>
+</div>
+
+<!-- @w-order -->
+<div class="w" id="order">
+  <h4>Where use goes, and what init/0 builds</h4>
+  <p>Select the place of <code>use</code> and the body of the generated <code>init/0</code>. The result comes from the compiler.</p>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Place of use">
+      <button type="button" data-o="before" aria-pressed="true">use before defstruct</button>
+      <button type="button" data-o="after" aria-pressed="false">use after defstruct</button>
+    </div>
+    <div class="seg" role="group" aria-label="Body of init">
+      <button type="button" data-b="literal" aria-pressed="true">%__MODULE__{}</button>
+      <button type="button" data-b="call" aria-pressed="false">struct(__MODULE__)</button>
+    </div>
+  </div>
+  <div class="code"><pre><code class="lang-elixir" id="order-code"></code></pre></div>
+  <div class="out" id="order-out"></div>
+</div>
+
+<!-- @w-dsl -->
+<div class="w" id="dsl">
+  <h4>Write a router and watch it compile</h4>
+  <p>Add or remove route lines. The model runs the module body from top to bottom, the same way as <code>Toolkit.Router</code>, and shows <code>@routes</code> after each line.</p>
+  <div class="rows" id="dsl-rows"></div>
+  <div class="ctl">
+    <label for="dsl-cmd">Command
+      <select id="dsl-cmd"><option>LendBook</option><option>ReturnBook</option><option>RegisterMember</option></select>
+    </label>
+    <label for="dsl-agg">Aggregate
+      <select id="dsl-agg"><option>Book</option><option>Member</option></select>
+    </label>
+    <button type="button" class="wbtn" id="dsl-add">Add the route line</button>
+  </div>
+  <ol class="tline" id="dsl-line"></ol>
+  <div class="ctl" style="margin-top:12px">
+    <label for="dsl-call">Dispatch a command when the program runs
+      <select id="dsl-call"><option>LendBook</option><option>ReturnBook</option><option>RegisterMember</option></select>
+    </label>
+  </div>
+  <div class="out" id="dsl-out"></div>
+</div>
+
+<!-- @w-protocol -->
+<div class="w" id="proto">
+  <h4>Call the protocol with three structs</h4>
+  <p>Select a struct. The protocol finds the implementation from the struct type.</p>
+  <div class="seg" role="group" aria-label="Struct">
+    <button type="button" data-p="lent" aria-pressed="true">%Lending.BookLent{}</button>
+    <button type="button" data-p="returned" aria-pressed="false">%Lending.BookReturned{}</button>
+    <button type="button" data-p="lend" aria-pressed="false">%Lending.LendBook{}</button>
+  </div>
+  <div class="out" id="proto-out"></div>
+</div>
+
+<!-- @w-registry -->
+<div class="w" id="reg">
+  <h4>Start, call and stop processes by name</h4>
+  <p>This model follows <code>Registry</code> and <code>Agent</code>. The process ids are examples.</p>
+  <div class="seg" role="group" aria-label="Action">
+    <button type="button" data-r="start:book-b1">Start "book-b1"</button>
+    <button type="button" data-r="start:book-b2">Start "book-b2"</button>
+    <button type="button" data-r="call:book-b1">Call "book-b1"</button>
+    <button type="button" data-r="stop:book-b1">Stop "book-b1"</button>
+  </div>
+  <div class="trip" id="reg-out"></div>
+</div>
+
+<!-- @w-deps -->
+<div class="w" id="deps">
+  <h4>Change a function body in book.ex</h4>
+  <p>Select the version of <code>route/2</code>, then change <code>book.ex</code>. The model shows the files that <code>mix compile --verbose</code> compiled in the example.</p>
+  <div class="seg" role="group" aria-label="Version of route">
+    <button type="button" data-d="name" aria-pressed="true">route stores the module name</button>
+    <button type="button" data-d="literals" aria-pressed="false">route calls Macro.expand_literals/2</button>
+  </div>
+  <button type="button" class="wbtn" id="deps-go">Change book.ex and compile</button>
+  <div class="out" id="deps-out"></div>
+</div>
+
+<!-- @d-show -->
+<div class="try"><p>Try it in the <a href="#explorer">expansion explorer</a>: select <code>Toolkit.Debug.show(x * 21)</code>, and step to the macro expansion. Then select <code>if</code> and the pipe: <code>Kernel</code> writes them with the same mechanism.</p></div>
+
+<!-- @d-use -->
+<div class="try"><p>Try it in the <a href="#explorer">expansion explorer</a>: select <code>use Toolkit.Router</code>. The macro expansion has two steps: <code>Kernel.use/2</code>, then <code>Toolkit.Router.__using__/1</code>.</p></div>
+
+<!-- @w-attr -->
+<div class="w" id="attr">
+  <h4>Step through the compile of Lending.Limits</h4>
+  <p>Each step runs one line of the module body. The model shows the rows of the <code>set</code> table that the script saw after that line, and the functions that exist so far.</p>
+  <div class="attrgrid">
+    <ol class="srclines" id="attr-src"></ol>
+    <div>
+      <div class="trip" id="attr-out"></div>
+    </div>
+  </div>
+  <div class="stepper">
+    <button type="button" id="attr-prev">Back</button>
+    <button type="button" id="attr-next">Next</button>
+    <span id="attr-count"></span>
+  </div>
+</div>
+
+<!-- @d-attr -->
+<div class="try"><p>Try it in the <a href="#explorer">expansion explorer</a>: select <code>@max_loans 3</code>. The same <code>@</code> becomes a write in the module body and a literal in the function body.</p></div>

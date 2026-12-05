@@ -222,3 +222,11 @@ footer p{max-width:1240px;margin:0 auto}
 .tutorials .facts b{color:var(--ink);font-weight:600}
 .tutorials .red .topics span{color:var(--red);background:var(--red-soft)}
 .none{color:var(--mute);margin:12px 0 0}
+.notfound h2{font-size:20px;margin:40px 0 12px}
+.notfound .home{display:inline-block;padding:10px 18px;border-radius:10px;background:var(--slate);color:var(--on-slate);font-weight:600;text-decoration:none}
+.notfound .home:hover{filter:brightness(1.1)}
+.titles{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:760px}
+.titles li{max-width:none;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 16px}
+.titles a{font-weight:600;text-decoration:none;color:var(--ink)}
+.titles a:hover{text-decoration:underline}
+.titles span{display:block;font-size:14px;color:var(--mute)}

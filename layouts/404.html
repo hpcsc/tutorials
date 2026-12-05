@@ -1,0 +1,16 @@
+{{ define "main" }}
+<main class="band notfound">
+  <div class="in">
+    <p class="crumb"><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></p>
+    <h1>Page Not Found</h1>
+    <p class="lede">The site has no page at this address. The page moved, or the link has an error.</p>
+    <p><a class="home" href="{{ site.Home.RelPermalink }}">Go to all tutorials</a></p>
+    <h2>Tutorials</h2>
+    <ol class="titles">
+      {{- range site.RegularPages.ByWeight }}
+      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ with .Params.deck }}<span>{{ . }}</span>{{ end }}</li>
+      {{- end }}
+    </ol>
+  </div>
+</main>
+{{ end }}

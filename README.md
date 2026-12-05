@@ -41,6 +41,7 @@ You can also start the workflow from the **Actions** tab.
 | `layouts/baseof.html` | The head of each page: the fonts and the shared CSS |
 | `layouts/home.html` | The catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
 | `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial |
+| `layouts/404.html` | The page for an address that has no page, with a link to each tutorial |
 | `layouts/_partials/` | The steps that turn the Markdown into the sections of a tutorial page |
 | `layouts/_markup/` | How the page shows headings, code blocks, images and tables |
 | `assets/css/base.css` | The styles of the home page and the styles that all tutorials share |

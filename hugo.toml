@@ -1,4 +1,4 @@
-baseURL = 'https://example.org/'
+baseURL = 'https://tutorials.pnguyen.au/'
 languageCode = 'en'
 title = 'Tutorials'
 disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']

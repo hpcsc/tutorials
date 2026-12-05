@@ -19,6 +19,17 @@ task serve
 
 `task build BASE_URL=https://example.org/` builds the site for a host at that URL.
 
+## Deploy the Site
+
+The workflow `.github/workflows/deploy.yml` deploys the site to GitHub Pages after each push to `main`. It installs the tools from `mise.toml` and runs `task build` with the URL of the site. The Pages steps use the actions of GitHub, because they need the Pages tokens.
+
+Before the first deploy, do these steps on GitHub one time:
+
+1. Open **Settings** > **Pages** of the repository.
+2. Set **Source** to **GitHub Actions**.
+
+You can also start the workflow from the **Actions** tab.
+
 ## Files
 
 | Path | What it holds |
@@ -26,6 +37,7 @@ task serve
 | `hugo.toml` | The site config. The content mount reads only the files of a tutorial, not its example project. |
 | `mise.toml` | The versions of Hugo and Task |
 | `Taskfile.yml` | The tasks to serve, build and clean the site |
+| `.github/workflows/deploy.yml` | The deploy to GitHub Pages |
 | `layouts/baseof.html` | The head of each page: the fonts and the shared CSS |
 | `layouts/home.html` | The catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
 | `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial |

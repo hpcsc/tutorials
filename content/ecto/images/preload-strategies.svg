@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Three ways to load an association, and the queries that each way sends.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 372" width="956" height="372" role="img"
+     aria-label="Three ways to load the category of five products. Left: Repo.preload inside a loop sends one query for the products and then one query for the category of each product, six queries in all. Middle: Repo.preload on the whole list sends two queries: one for the products, and one for the categories of all products with WHERE id = ANY. Right: a join with preload sends one query, and each row has the columns of the product and the columns of its category.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="372" class="bg"/>
+  <text x="24" y="32" class="title">Three ways to load the category of five products</text>
+  <text x="24" y="52" class="lead">Ecto never loads an association by itself. Each way sends a different number of queries.</text>
+  <rect x="24" y="68" width="276" height="290" rx="6" class="frame"/>
+  <text x="162" y="92" class="b" text-anchor="middle">Repo.preload in a loop</text>
+  <text x="162" y="346" class="bad" text-anchor="middle">6 queries</text>
+  <rect x="340" y="68" width="276" height="290" rx="6" class="frame"/>
+  <text x="478" y="92" class="b" text-anchor="middle">Repo.preload on the list</text>
+  <text x="478" y="346" class="ok" text-anchor="middle">2 queries</text>
+  <rect x="656" y="68" width="276" height="290" rx="6" class="frame"/>
+  <text x="794" y="92" class="b" text-anchor="middle">A join with preload</text>
+  <text x="794" y="346" class="ok" text-anchor="middle">1 query</text>
+  <rect x="40" y="106" width="244" height="34" rx="6" class="lib"/>
+  <text x="162.0" y="127.0" class="monob" text-anchor="middle">SELECT ... FROM "products"</text>
+  <rect x="40" y="152" width="244" height="28" rx="6" class="badbox"/>
+  <text x="162" y="170" class="mono" text-anchor="middle">SELECT ... WHERE (c0."id" = $1)</text>
+  <rect x="40" y="188" width="244" height="28" rx="6" class="badbox"/>
+  <text x="162" y="206" class="mono" text-anchor="middle">SELECT ... WHERE (c0."id" = $1)</text>
+  <rect x="40" y="224" width="244" height="28" rx="6" class="badbox"/>
+  <text x="162" y="242" class="mono" text-anchor="middle">SELECT ... WHERE (c0."id" = $1)</text>
+  <rect x="40" y="260" width="244" height="28" rx="6" class="badbox"/>
+  <text x="162" y="278" class="mono" text-anchor="middle">SELECT ... WHERE (c0."id" = $1)</text>
+  <rect x="40" y="296" width="244" height="28" rx="6" class="badbox"/>
+  <text x="162" y="314" class="mono" text-anchor="middle">SELECT ... WHERE (c0."id" = $1)</text>
+  <rect x="356" y="106" width="244" height="34" rx="6" class="lib"/>
+  <text x="478.0" y="127.0" class="monob" text-anchor="middle">SELECT ... FROM "products"</text>
+  <rect x="356" y="152" width="244" height="44" rx="6" class="okbox"/>
+  <text x="478" y="170" class="mono" text-anchor="middle">SELECT ... "categories"</text>
+  <text x="478" y="187" class="mono" text-anchor="middle">WHERE id = ANY($1)</text>
+  <text x="478" y="222" class="s m" text-anchor="middle">one query for the categories</text>
+  <text x="478" y="238" class="s m" text-anchor="middle">of all products together</text>
+  <rect x="672" y="106" width="244" height="44" rx="6" class="okbox"/>
+  <text x="794" y="124" class="mono" text-anchor="middle">SELECT ... FROM "products"</text>
+  <text x="794" y="141" class="mono" text-anchor="middle">INNER JOIN "categories"</text>
+  <text x="696" y="178" class="s b">product</text>
+  <text x="816" y="178" class="s b">category</text>
+  <rect x="688" y="186" width="212" height="24" rx="3" class="module"/>
+  <text x="696" y="202" class="s">Pen</text>
+  <text x="816" y="202" class="s">Office</text>
+  <rect x="688" y="214" width="212" height="24" rx="3" class="module"/>
+  <text x="696" y="230" class="s">Pencil</text>
+  <text x="816" y="230" class="s">Office</text>
+  <rect x="688" y="242" width="212" height="24" rx="3" class="module"/>
+  <text x="696" y="258" class="s">Hammer</text>
+  <text x="816" y="258" class="s">Tools</text>
+  <text x="794" y="296" class="s m" text-anchor="middle">each row repeats the columns</text>
+  <text x="794" y="312" class="s m" text-anchor="middle">of its category</text>
+</svg>

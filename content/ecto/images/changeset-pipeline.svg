@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The path of a changeset: cast, validate, then the database constraints at the Repo call.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 366" width="956" height="366" role="img"
+     aria-label="The path of a changeset. The params from outside go to cast/3, which keeps the allowed keys and converts the types. The validate functions add an error for each broken rule. If the changeset is not valid, Repo.insert returns the error tuple with action insert, and no SQL goes out. If it is valid, Repo.insert sends the INSERT to PostgreSQL. Without a violation, the result is the ok tuple with the struct. If PostgreSQL reports a violation and a constraint function matches the name of the constraint, the result is the error tuple with the changeset. If no function matches, Ecto raises Ecto.ConstraintError. PostgreSQL reports one violation at a time.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="366" class="bg"/>
+  <text x="24" y="32" class="title">A changeset meets the database only at the Repo call</text>
+  <text x="24" y="52" class="lead">Each step before Repo.insert is a plain function. The database adds its own errors to the same changeset.</text>
+  <rect x="24" y="118" width="140" height="64" rx="6" class="module"/>
+  <text x="94.0" y="138.0" class="b" text-anchor="middle">Params</text>
+  <text x="94.0" y="154.0" class="s m" text-anchor="middle">%{"sku" =&gt; ...,</text>
+  <text x="94.0" y="170.0" class="s m" text-anchor="middle">"stock" =&gt; "-1"}</text>
+  <rect x="190" y="118" width="150" height="64" rx="6" class="lib"/>
+  <text x="265.0" y="138.0" class="b" text-anchor="middle">cast/3</text>
+  <text x="265.0" y="154.0" class="s m" text-anchor="middle">keeps the allowed keys,</text>
+  <text x="265.0" y="170.0" class="s m" text-anchor="middle">converts the types</text>
+  <rect x="366" y="118" width="150" height="64" rx="6" class="lib"/>
+  <text x="441.0" y="138.0" class="b" text-anchor="middle">validate_*</text>
+  <text x="441.0" y="154.0" class="s m" text-anchor="middle">adds an error for</text>
+  <text x="441.0" y="170.0" class="s m" text-anchor="middle">each broken rule</text>
+  <rect x="542" y="124" width="96" height="52" rx="6" class="gen"/>
+  <text x="590.0" y="154.0" class="b" text-anchor="middle">valid?</text>
+  <rect x="664" y="110" width="120" height="80" rx="6" class="rm"/>
+  <text x="724" y="138" class="b" text-anchor="middle">PostgreSQL</text>
+  <text x="724" y="156" class="s m" text-anchor="middle">INSERT INTO</text>
+  <text x="724" y="172" class="s m" text-anchor="middle">"products" ...</text>
+  <path d="M164,150 L186,150" class="edge" marker-end="url(#arrow)"/>
+  <path d="M340,150 L362,150" class="edge" marker-end="url(#arrow)"/>
+  <path d="M516,150 L538,150" class="edge" marker-end="url(#arrow)"/>
+  <path d="M638,150 L660,150" class="edge" marker-end="url(#arrow)"/>
+  <text x="649" y="142" class="label" text-anchor="middle">yes</text>
+  <path d="M590,176 L590,262" class="edge" marker-end="url(#arrow)"/>
+  <text x="604" y="214" class="label">no</text>
+  <rect x="470" y="266" width="240" height="56" rx="6" class="badbox"/>
+  <text x="590.0" y="290.0" class="b" text-anchor="middle">{:error, changeset}</text>
+  <text x="590.0" y="306.0" class="s m" text-anchor="middle">action: :insert, no SQL goes out</text>
+  <rect x="812" y="70" width="140" height="52" rx="6" class="okbox"/>
+  <text x="882.0" y="92.0" class="b" text-anchor="middle">{:ok, %Product{}}</text>
+  <text x="882.0" y="108.0" class="s m" text-anchor="middle">no violation</text>
+  <rect x="812" y="124" width="140" height="52" rx="6" class="badbox"/>
+  <text x="882.0" y="146.0" class="b" text-anchor="middle">{:error, changeset}</text>
+  <text x="882.0" y="162.0" class="s m" text-anchor="middle">a *_constraint matches</text>
+  <rect x="812" y="182" width="140" height="64" rx="6" class="badbox"/>
+  <text x="882.0" y="202.0" class="b" text-anchor="middle">raise</text>
+  <text x="882.0" y="218.0" class="s m" text-anchor="middle">Ecto.ConstraintError:</text>
+  <text x="882.0" y="234.0" class="s m" text-anchor="middle">no function matches</text>
+  <path d="M784,130 L808,96" class="edge" marker-end="url(#arrow)"/>
+  <path d="M784,150 L808,150" class="edge" marker-end="url(#arrow)"/>
+  <path d="M784,170 L808,214" class="edge" marker-end="url(#arrow)"/>
+  <text x="882" y="266" class="s m" text-anchor="middle">PostgreSQL reports one</text>
+  <text x="882" y="282" class="s m" text-anchor="middle">violation at a time</text>
+  <text x="24" y="352" class="s m">Ecto matches a violation by the name of the constraint: unique_constraint(:sku) expects products_sku_index.</text>
+</svg>

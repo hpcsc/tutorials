@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The queue rules of DBConnection.ConnectionPool: the shortest wait of each interval decides slow mode, and slow mode drops long waits.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 376" width="956" height="376" role="img"
+     aria-label="A timeline in intervals of 2,000 ms with queue_target 50 ms. In the first interval the waits are short, and the shortest wait is below the target. In the second interval every caller waits longer than 50 ms, so even the shortest wait is above the target. At the check at 4 seconds the pool goes into slow mode. In slow mode, the pool drops each caller that waited longer than 100 ms, two times the target. The dropped caller gets DBConnection.ConnectionError with the reason queue_timeout. A caller that waited less gets the connection. The pool checks the waits when a connection comes back and at the end of each interval. Slow mode ends when the shortest wait of an interval is below the target again.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="376" class="bg"/>
+  <text x="24" y="32" class="title">Slow mode drops the callers that wait too long</text>
+  <text x="24" y="52" class="lead">queue_target 50 ms, queue_interval 2,000 ms. Each bar is the wait of one caller, from its arrival to its connection or its drop.</text>
+  <rect x="60" y="92" width="280" height="150" rx="0" class="okbox"/>
+  <rect x="340" y="92" width="280" height="150" rx="0" class="agg"/>
+  <rect x="620" y="92" width="280" height="150" rx="0" class="badbox"/>
+  <text x="200.0" y="84" class="b" text-anchor="middle">The shortest wait is below 50 ms</text>
+  <text x="480.0" y="84" class="b" text-anchor="middle">Even the shortest wait is above 50 ms</text>
+  <text x="760.0" y="84" class="b" text-anchor="middle">Slow mode: a wait over 100 ms is dropped</text>
+  <path d="M80,108 L86,108" class="edge"/>
+  <circle cx="86" cy="108" r="4.5" class="dot-ok"/>
+  <path d="M140,130 L150,130" class="edge"/>
+  <circle cx="150" cy="130" r="4.5" class="dot-ok"/>
+  <path d="M200,152 L204,152" class="edge"/>
+  <circle cx="204" cy="152" r="4.5" class="dot-ok"/>
+  <path d="M270,174 L279,174" class="edge"/>
+  <circle cx="279" cy="174" r="4.5" class="dot-ok"/>
+  <path d="M352,108 L372,108" class="edge"/>
+  <circle cx="372" cy="108" r="4.5" class="dot-ok"/>
+  <path d="M410,130 L445,130" class="edge"/>
+  <circle cx="445" cy="130" r="4.5" class="dot-ok"/>
+  <path d="M470,152 L520,152" class="edge"/>
+  <circle cx="520" cy="152" r="4.5" class="dot-ok"/>
+  <path d="M540,174 L600,174" class="edge"/>
+  <circle cx="600" cy="174" r="4.5" class="dot-ok"/>
+  <path d="M590,108 L650,108" class="edge-bad"/>
+  <path d="M645,103 L655,113 M645,113 L655,103" class="edge-bad" style="stroke-dasharray:none;stroke-width:2"/>
+  <path d="M640,130 L652,130" class="edge"/>
+  <circle cx="652" cy="130" r="4.5" class="dot-ok"/>
+  <path d="M690,152 L760,152" class="edge-bad"/>
+  <path d="M755,147 L765,157 M755,157 L765,147" class="edge-bad" style="stroke-dasharray:none;stroke-width:2"/>
+  <path d="M765,174 L774,174" class="edge"/>
+  <circle cx="774" cy="174" r="4.5" class="dot-ok"/>
+  <path d="M820,196 L880,196" class="edge-bad"/>
+  <path d="M875,191 L885,201 M875,201 L885,191" class="edge-bad" style="stroke-dasharray:none;stroke-width:2"/>
+  <path d="M850,218 L860,218" class="edge"/>
+  <circle cx="860" cy="218" r="4.5" class="dot-ok"/>
+  <path d="M60,258 L920,258" class="edge" marker-end="url(#arrow)"/>
+  <path d="M60,252 L60,264" class="edge"/>
+  <text x="60" y="280" class="s" text-anchor="middle">0 s</text>
+  <path d="M340,252 L340,264" class="edge"/>
+  <text x="340" y="280" class="s" text-anchor="middle">2 s</text>
+  <path d="M620,252 L620,264" class="edge"/>
+  <text x="620" y="280" class="s" text-anchor="middle">4 s</text>
+  <path d="M900,252 L900,264" class="edge"/>
+  <text x="900" y="280" class="s" text-anchor="middle">6 s</text>
+  <text x="340" y="298" class="s m" text-anchor="middle">check: record the shortest wait</text>
+  <text x="620" y="298" class="s m" text-anchor="middle">check: the shortest wait was over 50 ms, so slow mode starts</text>
+  <circle cx="70" cy="330" r="4.5" class="dot-ok"/>
+  <text x="82" y="334" class="s">the caller gets a connection</text>
+  <path d="M285,325 L295,335 M285,335 L295,325" class="edge-bad" style="stroke-dasharray:none;stroke-width:2"/>
+  <text x="304" y="334" class="s">the pool drops the caller: DBConnection.ConnectionError, :queue_timeout</text>
+  <text x="24" y="362" class="s m">The pool checks the waits when a connection comes back and at the end of each interval. When the shortest wait of an interval is below the target again, slow mode ends.</text>
+</svg>

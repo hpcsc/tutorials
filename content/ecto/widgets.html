@@ -1,0 +1,215 @@
+<!-- @desk -->
+<section id="desk" class="band desk" aria-labelledby="desk-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="desk-h">The Repo desk</h2>
+      <p>A live model of the path of a Repo call. On the left, form params go through <code>Product.changeset/2</code> and <code>Repo.insert/2</code>. In the middle, caller processes ask the pool for a connection. The log shows each step and the SQL that it sends.</p>
+    </div>
+    <ol class="flow" id="rd-flow" aria-label="Steps of the last Repo.insert call">
+      <li data-st="cast">cast/3</li>
+      <li data-st="validate">validate_*</li>
+      <li data-st="queue">Pool queue</li>
+      <li data-st="checkout">Checkout</li>
+      <li data-st="sql">INSERT on the socket</li>
+      <li data-st="constraint">Constraints</li>
+      <li data-st="result">Result</li>
+    </ol>
+    <div class="dgrid">
+      <div class="card">
+        <h3>Repo.insert(changeset)</h3>
+        <p class="hint">Select a case, or type the params of a form. The strings go to <code>Product.changeset/2</code>.</p>
+        <div class="presets" id="rd-presets">
+          <button class="btn" type="button" data-p="ok"><b>A valid product</b><small>Ruler, RUL-0001</small></button>
+          <button class="btn" type="button" data-p="bad"><b>Bad input</b><small>A short name, a bad SKU, a negative price</small></button>
+          <button class="btn" type="button" data-p="text"><b>Text in the number fields</b><small>"abc" and "five"</small></button>
+          <button class="btn" type="button" data-p="dup"><b>A SKU that exists</b><small>PEN-0001 is in the table</small></button>
+          <button class="btn" type="button" data-p="neg"><b>A negative stock</b><small>The check constraint</small></button>
+          <button class="btn" type="button" data-p="both"><b>A SKU that exists and a negative stock</b><small>Two violations in one row</small></button>
+        </div>
+        <form id="rd-form">
+          <label for="rd-name">"name" <input type="text" id="rd-name" value="Ruler" autocomplete="off"></label>
+          <label for="rd-sku">"sku" <input type="text" id="rd-sku" value="RUL-0001" autocomplete="off"></label>
+          <label for="rd-price">"price" <input type="text" id="rd-price" value="2.50" autocomplete="off"></label>
+          <label for="rd-stock">"stock" <input type="text" id="rd-stock" value="4" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" id="rd-cons" checked> The changeset calls <code>unique_constraint/2</code> and <code>check_constraint/3</code></label>
+          <button class="btn main" type="submit">Repo.insert</button>
+        </form>
+        <h3>Table <code>products</code></h3>
+        <div class="tw"><table class="cat"><thead><tr><th>id</th><th>name</th><th>sku</th><th>stock</th></tr></thead><tbody id="rd-rows"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3>The pool</h3>
+        <div class="ctl">
+          <label for="rd-size">pool_size
+            <select id="rd-size"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option></select>
+          </label>
+          <label for="rd-target">queue_target
+            <select id="rd-target"><option value="50" selected>50 ms</option><option value="100">100 ms</option><option value="200">200 ms</option></select>
+          </label>
+          <label for="rd-interval">queue_interval
+            <select id="rd-interval"><option value="500">500 ms</option><option value="1000">1,000 ms</option><option value="2000" selected>2,000 ms</option></select>
+          </label>
+          <label for="rd-speed">Speed
+            <select id="rd-speed"><option value="1" selected>Real time</option><option value="0.25">Slow motion: 1/4</option></select>
+          </label>
+        </div>
+        <div class="presets rd-callers" id="rd-callers">
+          <button class="btn" type="button" data-c="all"><b>Repo.all(Product)</b><small>Holds a connection for 30 ms</small></button>
+          <button class="btn" type="button" data-c="report"><b>A report</b><small>SELECT pg_sleep(2): 2 s</small></button>
+          <button class="btn" type="button" data-c="tx"><b>Repo.transact</b><small>Holds a connection until you commit</small></button>
+          <button class="btn" type="button" data-c="fill"><b>A transaction on each free connection</b><small>Then start a caller</small></button>
+          <button class="btn" type="button" data-c="overload"><b>Overload</b><small>pool_size 2, queue_interval 500: 60 callers, one each 25 ms, 100 ms each</small></button>
+          <button class="btn" type="button" data-c="reset"><b>Reset the pool</b><small>Settings stay</small></button>
+        </div>
+        <p class="pv" id="rd-clock"></p>
+        <h3>Connections</h3>
+        <ul class="plist" id="rd-conns"></ul>
+        <h3>Queue</h3>
+        <ol class="plist" id="rd-queue"></ol>
+        <p class="hint rd-codel" id="rd-codel"></p>
+        <p class="pv" id="rd-count"></p>
+      </div>
+      <div class="card rd">
+        <h3>The changeset</h3>
+        <div class="out rd-cs" id="rd-cs"></div>
+        <h3>The SQL</h3>
+        <div class="out rd-cs" id="rd-sql"></div>
+        <h3>The result</h3>
+        <div class="out rd-cs" id="rd-result"></div>
+      </div>
+      <div class="card lg">
+        <h3>Log</h3>
+        <ol class="log" id="rd-log" aria-live="polite"></ol>
+      </div>
+    </div>
+    <p class="note">The desk is a JavaScript model, not Ecto. It copies the cast rules, the validations and the error order of <code>Product.changeset/2</code>, and the queue rules of <code>DBConnection.ConnectionPool</code> 2.10.3: the shortest wait of each interval, slow mode, the drop after two times <code>queue_target</code>, and the 15 s <code>timeout</code> from the start of the checkout. It simplifies these points: the queries take fixed times; a disconnected connection comes back after 20 ms; a price with an exponent, such as <code>1e3</code>, counts as invalid here, but Ecto accepts it; the table checks only the SKU and the stock. Its overload button gives the same counts as <a href="#how-the-pool-decides-to-drop-a-caller">the measured run</a>: 32 callers served and 28 dropped.</p>
+  </div>
+</section>
+
+<!-- @d-pool -->
+<div class="try"><p>Try it in the <a href="#desk">Repo desk</a>: select <b>A transaction on each free connection</b>, then <b>Repo.all(Product)</b>. Watch the wait of the caller grow, and the checks at the end of each interval. After two or three checks, the pool drops the caller. Then select <b>Overload</b> to see slow mode drop callers when connections come back.</p></div>
+
+<!-- @d-changeset -->
+<div class="try"><p>Try it in the <a href="#desk">Repo desk</a>: select <b>Bad input</b>, and see that no SQL goes out. Then select <b>A SKU that exists</b>: the changeset is valid, the <code>INSERT</code> goes out, and the error comes back from PostgreSQL. Clear the check box of the constraint functions to see <code>Ecto.ConstraintError</code>.</p></div>
+
+<!-- @w-path -->
+<div class="w" id="path">
+  <h4>Follow one Repo.all call</h4>
+  <p>Step through <code>Repo.all(from p in Product, where: p.stock &lt; ^limit)</code>. Select the second call to see what the cache saves.</p>
+  <div class="seg" role="group" aria-label="Call">
+    <button type="button" data-pc="first" aria-pressed="true">The first call of this query shape</button>
+    <button type="button" data-pc="again" aria-pressed="false">A later call, on another connection</button>
+  </div>
+  <ol class="stations" id="path-st">
+    <li data-s="planner">Planner<br><small>your process</small></li>
+    <li data-s="cache">Query cache<br><small>ETS table</small></li>
+    <li data-s="pool">Pool<br><small>pool process</small></li>
+    <li data-s="socket">Socket<br><small>your process</small></li>
+    <li data-s="pg">PostgreSQL</li>
+    <li data-s="decode">Decode<br><small>your process</small></li>
+  </ol>
+  <p class="steptext" id="path-text" aria-live="polite"></p>
+  <div class="stepper">
+    <button type="button" id="path-prev">Back</button>
+    <button type="button" id="path-next">Next</button>
+    <span id="path-count"></span>
+  </div>
+</div>
+
+<!-- @w-cast -->
+<div class="w" id="cast">
+  <h4>Cast a value to a field type</h4>
+  <p>Select a type and an input. The result is what <code>Ecto.Type.cast/2</code> returned in the example.</p>
+  <div class="ctl">
+    <label for="cast-type">Type
+      <select id="cast-type"></select>
+    </label>
+    <label for="cast-in">Input
+      <select id="cast-in"></select>
+    </label>
+  </div>
+  <div class="out" id="cast-out"></div>
+</div>
+
+<!-- @w-lock -->
+<div class="w" id="lock">
+  <h4>Two processes rename the same product</h4>
+  <p>Both processes load the Ruler with <code>lock_version: 1</code>. Process A renames it first, then process B. Select the version of the update.</p>
+  <div class="seg" role="group" aria-label="Version of the update">
+    <button type="button" data-l="none" aria-pressed="false">No optimistic lock</button>
+    <button type="button" data-l="raise" aria-pressed="false">optimistic_lock/2</button>
+    <button type="button" data-l="field" aria-pressed="true">optimistic_lock/2 and stale_error_field</button>
+  </div>
+  <div class="trip" id="lock-out"></div>
+  <p class="verdict" id="lock-v"></p>
+</div>
+
+<!-- @w-query -->
+<div class="w" id="query">
+  <h4>Compose a search</h4>
+  <p>Turn the filters on and off. Each filter adds one <code>where/3</code>. The SQL, the parameters and the rows come from the example.</p>
+  <fieldset>
+    <legend>Filters for search_products/1</legend>
+    <label class="check"><input type="checkbox" id="q-name" checked> name: "pe"</label>
+    <label class="check"><input type="checkbox" id="q-price"> max_price: Decimal.new("10")</label>
+    <label class="check"><input type="checkbox" id="q-status"> status: :active</label>
+  </fieldset>
+  <div class="trip qtrip" id="q-out"></div>
+</div>
+
+<!-- @w-pin -->
+<div class="w" id="pin">
+  <h4>A pinned value, a literal, or an error</h4>
+  <p>Select the condition of <code>from p in Product, where: ...</code>. The SQL comes from <code>Repo.to_sql/2</code> in the example.</p>
+  <div class="xlist" id="pin-list" role="group" aria-label="Condition"></div>
+  <div class="out" id="pin-out"></div>
+</div>
+
+<!-- @w-preload -->
+<div class="w" id="preload">
+  <h4>Count the queries of a preload</h4>
+  <p>Select how the code loads the category of each product, and the number of products.</p>
+  <div class="seg" role="group" aria-label="Way to load">
+    <button type="button" data-pr="loop" aria-pressed="true">Repo.preload in a loop</button>
+    <button type="button" data-pr="list" aria-pressed="false">Repo.preload on the list</button>
+    <button type="button" data-pr="join" aria-pressed="false">A join with preload</button>
+  </div>
+  <div class="range">
+    <label for="pr-n">Products</label>
+    <input type="range" id="pr-n" min="1" max="100" value="5">
+    <span id="pr-nv"></span>
+  </div>
+  <div class="out" id="pr-out"></div>
+  <ol class="evlist prlist" id="pr-sql"></ol>
+</div>
+
+<!-- @w-tx -->
+<div class="w" id="tx">
+  <h4>How a transaction ends</h4>
+  <p>Select what the function inside <code>Repo.transact/2</code> does. Each case inserts a category first. The SQL and the result come from a script that ran against the example.</p>
+  <div class="xlist" id="tx-list" role="group" aria-label="The function"></div>
+  <div class="trip" id="tx-out"></div>
+</div>
+
+<!-- @w-reverse -->
+<div class="w" id="reverse">
+  <h4>What mix ecto.rollback runs</h4>
+  <p>Select a command in <code>change/0</code>. The model shows the command that Ecto runs backward, from the rules in <code>Ecto.Migration.Runner</code>.</p>
+  <div class="xlist" id="rev-list" role="group" aria-label="Command in change/0"></div>
+  <div class="out" id="rev-out"></div>
+</div>
+
+<!-- @w-sandbox -->
+<div class="w" id="sandbox">
+  <h4>Which process can use the connection of the test</h4>
+  <p>Select a process that runs <code>Repo.aggregate(Category, :count)</code> in a test with <code>async: true</code>. The test inserted one category.</p>
+  <div class="seg" role="group" aria-label="Process">
+    <button type="button" data-sb="test" aria-pressed="true">The test process</button>
+    <button type="button" data-sb="task" aria-pressed="false">Task.async</button>
+    <button type="button" data-sb="spawn" aria-pressed="false">spawn</button>
+    <button type="button" data-sb="allow" aria-pressed="false">spawn, then allow</button>
+    <button type="button" data-sb="genserver" aria-pressed="false">A GenServer of the application</button>
+    <button type="button" data-sb="shared" aria-pressed="false">spawn, in shared mode</button>
+  </div>
+  <div class="out" id="sb-out"></div>
+</div>

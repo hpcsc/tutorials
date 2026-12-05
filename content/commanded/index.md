@@ -1,9 +1,11 @@
 ---
 title: "Event Sourcing in Elixir With Commanded"
+linkTitle: Commanded
 deck: "Pure Functions Decide, OTP Processes Run Them"
 topics: [Elixir, Event sourcing, CQRS, OTP]
 accent: red
-weight: 2
+series: [Elixir from another language]
+weight: 7
 ---
 # Event Sourcing in Elixir With Commanded: Pure Functions Decide, OTP Processes Run Them
 

@@ -4,6 +4,8 @@
   <div class="in">
     <h1>{{ site.Title }}</h1>
     <div class="lede">{{ .Content }}</div>
+    {{- range site.Taxonomies.series.ByCount }}{{ partial "series-band.html" . }}{{ end }}
+    <h2 class="catalog-head">All tutorials</h2>
     <div class="tools">
       <input class="search" type="search" placeholder="Search the tutorials" aria-label="Search the tutorials">
       <div class="filters" role="group" aria-label="Topic">

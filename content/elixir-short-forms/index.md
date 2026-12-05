@@ -1,7 +1,9 @@
 ---
 title: "Elixir Short Forms for Python, Go, and C# Developers"
+linkTitle: Short forms
 deck: "How Blocks, Keyword Lists and Operators Become Function Calls"
 topics: [Elixir, Syntax]
+series: [Elixir from another language]
 weight: 2
 ---
 # Elixir Short Forms for Python, Go, and C# Developers: How Blocks, Keyword Lists and Operators Become Function Calls

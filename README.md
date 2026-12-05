@@ -39,8 +39,10 @@ You can also start the workflow from the **Actions** tab.
 | `Taskfile.yml` | The tasks to serve, build and clean the site |
 | `.github/workflows/deploy.yml` | The deploy to GitHub Pages |
 | `layouts/baseof.html` | The head of each page: the fonts and the shared CSS |
-| `layouts/home.html` | The catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
+| `layouts/home.html` | A band for each series, then the catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
 | `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial |
+| `layouts/term.html` | The page of a series: its parts in order |
+| `layouts/taxonomy.html` | The list of all series |
 | `layouts/404.html` | The page for an address that has no page, with a link to each tutorial |
 | `layouts/_partials/` | The steps that turn the Markdown into the sections of a tutorial page |
 | `layouts/_markup/` | How the page shows headings, code blocks, images and tables |
@@ -49,6 +51,7 @@ You can also start the workflow from the **Actions** tab.
 | `assets/js/home.js` | The search and the topic filters of the home page |
 | `assets/js/theme.js` | The button that switches between the light and dark themes |
 | `content/<tutorial>/` | One folder for each tutorial |
+| `content/series/<series>/_index.md` | The name, the short description and the intro text of a series |
 
 The site has a light theme and a dark theme. It follows the colour scheme of the system until a reader selects a theme with the button at the top right. The browser stores that choice. Each colour variable in `base.css` holds both values in `light-dark()`.
 
@@ -70,19 +73,32 @@ Make a folder in `content/` with these files:
 ```yaml
 ---
 title: "The Title"
+linkTitle: Short name
 deck: "The Subtitle"
 topics: [Elixir, Event sourcing]
 accent: red
+series: [Elixir from another language]
 weight: 3
 ---
 ```
 
 | Field | What it does |
 | --- | --- |
+| `linkTitle` | The short name of the tutorial in the path of its series |
 | `deck` | Optional. The subtitle below the title. |
 | `topics` | The topic labels on the card and in the title band. The home page makes a filter for each topic. A topic label on a tutorial page opens the home page with that filter. |
 | `accent` | Optional. `red` gives the card a red top bar and red topic labels. Without it, they are slate. |
-| `weight` | The position of the card on the home page, and the order of the previous and next links |
+| `series` | Optional. The series of the tutorial. The name must be the `title` of a series in `content/series/`. |
+| `weight` | The position of the card on the home page and in its series, and the order of the previous and next links |
+
+### A Series
+
+A series is a list of tutorials to read in order. To make one:
+
+1. Make `content/series/<series>/_index.md`. Its `title` is the name of the series. Its `description` is one line for the band on the home page. Its text is the intro of the series page.
+2. Add `series: [<name>]` and a `linkTitle` to the front matter of each tutorial of the series.
+
+The home page shows a band for each series, with the parts in the order of `weight`. Each card and each tutorial page shows the part, for example "Part 3 of 7". The previous and next links of a tutorial stay inside its series.
 
 ### The Card on the Home Page
 

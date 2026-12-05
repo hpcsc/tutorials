@@ -1,0 +1,19 @@
+{{- $series := .Page }}
+{{- $parts := .Pages.ByWeight }}
+{{- $minutes := 0 }}
+{{- range $parts }}{{ $minutes = add $minutes .ReadingTime }}{{ end }}
+<section class="series-band" aria-labelledby="series-{{ urlize $series.Title }}">
+  <p class="kicker">Series</p>
+  <div class="series-head">
+    <h2 id="series-{{ urlize $series.Title }}"><a href="{{ $series.RelPermalink }}">{{ $series.Title }}</a></h2>
+    <p class="series-facts">{{ len $parts }} tutorials · {{ partial "duration.html" $minutes }}</p>
+  </div>
+  {{- with $series.Params.description }}
+  <p class="series-lede">{{ . }}</p>
+  {{- end }}
+  <ol class="path">
+    {{- range $i, $p := $parts }}
+    <li{{ if eq $i 0 }} class="first"{{ end }}><a href="{{ $p.RelPermalink }}" title="{{ $p.Title }}"><span class="num">{{ add $i 1 }}</span>{{ $p.LinkTitle }}</a>{{ if eq $i 0 }}<small>Start here</small>{{ end }}</li>
+    {{- end }}
+  </ol>
+</section>

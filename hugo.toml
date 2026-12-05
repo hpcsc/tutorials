@@ -1,12 +1,15 @@
 baseURL = 'https://tutorials.pnguyen.au/'
 languageCode = 'en'
 title = 'Tutorials'
-disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
+disableKinds = ['rss', 'sitemap']
+
+[taxonomies]
+series = 'series'
 
 [[module.mounts]]
 source = 'content'
 target = 'content'
-files = ['_index.md', '*/index.md', '*/images/*', '*/widgets.html', '*/app.js', '*/tutorial.css']
+files = ['_index.md', '*/index.md', '*/images/*', '*/widgets.html', '*/app.js', '*/tutorial.css', 'series/_index.md', 'series/*/_index.md']
 
 [markup.goldmark.renderer]
 unsafe = true

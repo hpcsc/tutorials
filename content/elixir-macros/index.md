@@ -1,7 +1,9 @@
 ---
 title: "The Magic in Elixir Libraries Is Code Generated at Compile Time"
+linkTitle: Macros
 topics: [Elixir, Metaprogramming]
-weight: 1
+series: [Elixir from another language]
+weight: 3
 ---
 # The Magic in Elixir Libraries Is Code Generated at Compile Time
 

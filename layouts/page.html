@@ -1,9 +1,13 @@
 {{ define "main" }}
 {{- $widgets := partial "widgets.html" . }}
 {{- $body := partial "tutorial-body.html" (dict "page" . "widgets" $widgets) }}
+{{- $part := partial "series-part.html" . }}
 <header class="band top">
   <div class="in">
     <p class="crumb"><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></p>
+    {{- with $part }}
+    <p class="part"><a href="{{ .series.RelPermalink }}">{{ .series.Title }}</a> · Part {{ .number }} of {{ .total }}</p>
+    {{- end }}
     {{- with .Params.topics }}
     <ul class="topics" aria-label="Topics">
       {{- range . }}<li><a href="{{ site.Home.RelPermalink }}#topic={{ urlize . }}">{{ . }}</a></li>{{ end -}}
@@ -24,17 +28,19 @@
   <main>
     <div class="about">{{ $body.about }}</div>
     {{ $body.sections }}
-    {{- $tutorials := site.RegularPages.ByWeight }}
+    {{- $list := site.RegularPages.ByWeight }}
+    {{- $scope := "tutorial" }}
+    {{- with $part }}{{ $list = .parts }}{{ $scope = "in the series" }}{{ end }}
     {{- $at := 0 }}
-    {{- range $i, $p := $tutorials }}{{ if eq $p $ }}{{ $at = $i }}{{ end }}{{ end }}
+    {{- range $i, $p := $list }}{{ if eq $p $ }}{{ $at = $i }}{{ end }}{{ end }}
     <nav class="pager" aria-label="Tutorials">
       {{- if gt $at 0 }}
-      {{- with index $tutorials (sub $at 1) }}
-      <a href="{{ .RelPermalink }}" rel="prev"><small>Previous tutorial</small>{{ .Title }}</a>
+      {{- with index $list (sub $at 1) }}
+      <a href="{{ .RelPermalink }}" rel="prev"><small>Previous {{ $scope }}</small>{{ .Title }}</a>
       {{- end }}
       {{- end }}
-      {{- with index $tutorials (add $at 1) }}
-      <a href="{{ .RelPermalink }}" rel="next"><small>Next tutorial</small>{{ .Title }}</a>
+      {{- with index $list (add $at 1) }}
+      <a href="{{ .RelPermalink }}" rel="next"><small>Next {{ $scope }}</small>{{ .Title }}</a>
       {{- end }}
       <a href="{{ site.Home.RelPermalink }}"><small>{{ site.Title }}</small>All tutorials</a>
     </nav>

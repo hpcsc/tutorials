@@ -1,0 +1,9 @@
+{{ define "main" }}
+<main class="band catalog">
+  <div class="in">
+    <p class="crumb"><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></p>
+    <h1>{{ .Title }}</h1>
+    {{- range .Data.Terms.ByCount }}{{ partial "series-band.html" . }}{{ end }}
+  </div>
+</main>
+{{ end }}

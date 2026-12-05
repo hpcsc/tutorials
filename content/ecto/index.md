@@ -1,7 +1,9 @@
 ---
 title: "Ecto for Python, Go, and C# Developers"
+linkTitle: Ecto
 deck: "Data Mapping, Queries, and Transactions Without an ORM"
 topics: [Elixir, Ecto, Databases]
+series: [Elixir from another language]
 weight: 4
 ---
 # Ecto for Python, Go, and C# Developers: Data Mapping, Queries, and Transactions Without an ORM

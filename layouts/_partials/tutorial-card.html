@@ -16,6 +16,9 @@
   {{- with .Params.topics }}
   <ul class="topics" aria-label="Topics">{{ range . }}<li><span>{{ . }}</span></li>{{ end }}</ul>
   {{- end }}
+  {{- with partial "series-part.html" . }}
+  <p class="part"><b>Part {{ .number }} of {{ .total }}</b> · {{ .series.Title }}</p>
+  {{- end }}
   <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
   {{- with .Params.deck }}
   <p class="deck">{{ . }}</p>

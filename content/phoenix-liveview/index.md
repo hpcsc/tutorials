@@ -1,8 +1,10 @@
 ---
 title: "Phoenix LiveView for Python, Go, and C# Developers"
+linkTitle: LiveView
 deck: "Server State, Events, Diffs, and Real-Time Pages"
 topics: [Elixir, Phoenix, LiveView, Web]
 accent: red
+series: [Elixir from another language]
 weight: 6
 ---
 # Phoenix LiveView for Python, Go, and C# Developers: Server State, Events, Diffs, and Real-Time Pages

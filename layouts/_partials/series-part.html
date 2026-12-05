@@ -1,0 +1,9 @@
+{{- $part := dict }}
+{{- with .GetTerms "series" }}
+  {{- $series := index . 0 }}
+  {{- $parts := $series.Pages.ByWeight }}
+  {{- range $i, $p := $parts }}
+    {{- if eq $p $ }}{{ $part = dict "series" $series "parts" $parts "number" (add $i 1) "total" (len $parts) }}{{ end }}
+  {{- end }}
+{{- end }}
+{{- return $part }}

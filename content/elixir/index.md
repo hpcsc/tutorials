@@ -1,7 +1,9 @@
 ---
 title: "Elixir for Python, Go, and C# Developers"
+linkTitle: Elixir
 deck: "Syntax, Concepts, and the Erlang Runtime"
 topics: [Elixir, OTP, Syntax]
+series: [Elixir from another language]
 weight: 1
 ---
 # Elixir for Python, Go, and C# Developers: Syntax, Concepts, and the Erlang Runtime

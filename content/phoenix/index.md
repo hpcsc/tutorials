@@ -1,8 +1,10 @@
 ---
 title: "Phoenix for Python, Go, and C# Web Developers"
+linkTitle: Phoenix
 deck: "Requests, Ecto, LiveView, and Deployment"
 topics: [Elixir, Phoenix, Web]
 accent: red
+series: [Elixir from another language]
 weight: 5
 ---
 # Phoenix for Python, Go, and C# Web Developers: Requests, Ecto, LiveView, and Deployment

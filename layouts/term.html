@@ -1,0 +1,21 @@
+{{ define "main" }}
+{{- $parts := .Pages.ByWeight }}
+{{- $minutes := 0 }}
+{{- range $parts }}{{ $minutes = add $minutes .ReadingTime }}{{ end }}
+<header class="band top">
+  <div class="in">
+    <p class="crumb"><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></p>
+    <p class="kicker">Series</p>
+    <h1>{{ .Title }}</h1>
+    <p class="series-facts">{{ len $parts }} tutorials · {{ partial "duration.html" $minutes }}</p>
+    <div class="intro">{{ .Content }}</div>
+  </div>
+</header>
+<main class="band series-page">
+  <div class="in">
+    <ol class="tutorials parts">
+      {{- range $parts }}{{ partial "tutorial-card.html" . }}{{ end }}
+    </ol>
+  </div>
+</main>
+{{ end }}

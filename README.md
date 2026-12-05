@@ -119,7 +119,7 @@ The site reads the Markdown in these ways:
 - The `###` headings in a section are the subsections in the rail.
 - A `###` heading inside `<details class="deep">` is a deep dive. The rail shows it in italics.
 - The text `Section N` or `section N` becomes a link to section N.
-- A link to `../other-tutorial/index.md#heading` becomes a link to that page.
+- A link to `../other-tutorial/index.md#heading` becomes a link to that page. If that page does not exist, the build stops with an error.
 
 ### Widgets
 

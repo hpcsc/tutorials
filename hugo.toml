@@ -20,8 +20,5 @@ typographer = false
 [markup.goldmark.parser]
 wrapStandAloneImageWithinParagraph = false
 
-[markup.goldmark.renderHooks.link]
-useEmbedded = 'always'
-
 [markup.highlight]
 noClasses = false

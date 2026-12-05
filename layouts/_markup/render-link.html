@@ -1,0 +1,12 @@
+{{- $href := .Destination }}
+{{- $url := urls.Parse .Destination }}
+{{- if and (not $url.IsAbs) (strings.HasSuffix $url.Path ".md") }}
+  {{- with .PageInner.GetPage $url.Path }}
+    {{- $href = .RelPermalink }}
+    {{- with $url.Fragment }}{{ $href = printf "%s#%s" $href . }}{{ end }}
+  {{- else }}
+    {{- errorf "%s: the link %q goes to a page that does not exist" .Page.File.Path .Destination }}
+  {{- end }}
+{{- end -}}
+<a href="{{ $href }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>
+{{- /* Removes the line break at the end of this file, so no space follows the link. */ -}}

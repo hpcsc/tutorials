@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A page load renders two times: once over HTTP, once in the LiveView process that serves the page.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 610" width="956" height="610" role="img"
+     aria-label="Three lifelines from left to right: the browser, the process of the HTTP request, and the LiveView process. Step 1: the browser sends GET /stock. The process of the HTTP request runs mount/3 with connected? false and render/1, and sends a full HTML page. Then that process ends, and its assigns go away. Step 2: the browser opens a WebSocket to /live and sends phx_join. The LiveView process runs mount/3 with connected? true, subscribes to the topic stock, runs render/1, and replies with the static parts and the dynamic values. Step 3: a click on Sell one sends an event. handle_event/3 changes stock and sold, and the reply is a diff with only these two values. Step 4: another process calls StockLive.restock(2). handle_info/2 changes stock, and the server pushes a diff with ref null. The LiveView process lives while the page is open.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="610" class="bg"/>
+  <text x="24" y="32" class="title">A page load renders two times</text>
+  <text x="24" y="52" class="lead">The first render answers the HTTP request. The second render starts the process that serves the page while it is open.</text>
+  <rect x="50" y="72" width="140" height="34" rx="6" class="you"/>
+  <text x="120" y="94" class="b" text-anchor="middle">Browser</text>
+  <rect x="300" y="72" width="200" height="34" rx="6" class="lib"/>
+  <text x="400" y="94" class="b" text-anchor="middle">Process of the HTTP request</text>
+  <rect x="600" y="72" width="180" height="34" rx="6" class="app"/>
+  <text x="690" y="94" class="b" text-anchor="middle">LiveView process</text>
+  <path d="M120,106 L120,584" class="off"/>
+  <path d="M400,106 L400,232" class="off"/>
+  <path d="M690,106 L690,276" class="off"/>
+  <path d="M120,142 L393,142" class="edge" marker-end="url(#arrow)"/>
+  <text x="260" y="134" class="b" text-anchor="middle">1  GET /stock</text>
+  <rect x="394" y="148" width="12" height="66" rx="2" class="app"/>
+  <text x="416" y="166" class="mono">mount/3, connected? false</text>
+  <text x="416" y="186" class="mono">render/1</text>
+  <path d="M393,206 L122,206" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="260" y="199" text-anchor="middle">a full HTML page</text>
+  <path d="M392,226 L408,242 M408,226 L392,242" class="edge-bad"/>
+  <text x="416" y="239" class="s m">the process ends; its assigns go away</text>
+  <path d="M120,282 L683,282" class="edge" marker-end="url(#arrow)"/>
+  <text x="405" y="274" class="b" text-anchor="middle">2  WebSocket to /live, then phx_join</text>
+  <rect x="684" y="288" width="12" height="296" rx="2" class="app"/>
+  <text x="706" y="306" class="mono">mount/3, connected? true</text>
+  <text x="706" y="326" class="mono">subscribe to "stock"</text>
+  <text x="706" y="346" class="mono">render/1</text>
+  <path d="M683,362 L122,362" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="405" y="355" text-anchor="middle">the static parts and the dynamic values</text>
+  <path d="M120,404 L683,404" class="edge" marker-end="url(#arrow)"/>
+  <text x="405" y="396" class="b" text-anchor="middle">3  event: a click on Sell one</text>
+  <text x="706" y="420" class="mono">handle_event/3</text>
+  <text x="706" y="438" class="s m">changes stock and sold</text>
+  <path d="M683,454 L122,454" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="405" y="447" class="mono" text-anchor="middle">diff {"1":"2","2":"1"}</text>
+  <rect x="784" y="478" width="160" height="46" rx="6" class="pm"/>
+  <text x="864" y="497" class="s m" text-anchor="middle">another process</text>
+  <text x="864" y="514" class="mono" text-anchor="middle">StockLive.restock(2)</text>
+  <path d="M784,501 L698,501" class="edge" marker-end="url(#arrow)"/>
+  <text x="745" y="493" class="b" text-anchor="middle">4</text>
+  <text x="674" y="492" class="mono" text-anchor="end">handle_info/2</text>
+  <text x="674" y="510" class="s m" text-anchor="end">changes stock</text>
+  <path d="M683,552 L122,552" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="365" y="545" class="mono" text-anchor="middle">diff {"1":"4"}, ref null</text>
+  <text x="690" y="600" class="s m" text-anchor="middle">lives while the page is open</text>
+</svg>

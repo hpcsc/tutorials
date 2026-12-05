@@ -1,0 +1,209 @@
+<!-- @desk -->
+<section id="wire" class="band desk" aria-labelledby="wire-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="wire-h">The LiveView connection</h2>
+      <p>This is the stock page of the example as a live model. Load the page, connect the WebSocket, sell, and send a restock from another process. Sell at stock 0 to crash the process. The middle column shows the frames in the shapes that the real client and server sent.</p>
+    </div>
+    <ol class="flow" id="wf" aria-label="Stages">
+      <li data-st="http">HTTP render</li>
+      <li data-st="join">Join</li>
+      <li data-st="event">Event and diff</li>
+      <li data-st="push">Push from the server</li>
+      <li data-st="crash">Crash and join again</li>
+    </ol>
+    <div class="wgrid">
+      <div class="card">
+        <h3>Browser</h3>
+        <div class="wbar">
+          <button type="button" class="btn" id="w-load">Load /stock</button>
+          <button type="button" class="btn" id="w-connect">Connect the WebSocket</button>
+        </div>
+        <div class="page" id="w-page" aria-live="polite"></div>
+        <p class="hint" id="w-root"></p>
+      </div>
+      <div class="card">
+        <h3>Frames</h3>
+        <p class="hint">Newest at the bottom. <b>B</b> is the browser, <b>S</b> is the server, <b>H</b> is plain HTTP.</p>
+        <ol class="frames" id="w-frames"></ol>
+      </div>
+      <div class="card">
+        <h3>LiveView process</h3>
+        <dl class="kv" id="w-proc"></dl>
+        <table class="assigns"><thead><tr><th>Assign</th><th>Value</th></tr></thead><tbody id="w-assigns"></tbody></table>
+        <div class="wbar">
+          <button type="button" class="btn" id="w-restock"><b>StockLive.restock(2)</b><small>in another process</small></button>
+        </div>
+        <h3>What ran</h3>
+        <ol class="trace" id="w-trace" aria-live="polite"></ol>
+      </div>
+    </div>
+    <p class="note">The model copies <code>ShopWeb.StockLive</code>, the order of work in LiveView 1.2.15, and the frames, refs and page ID that <code>example/scripts/record_frames.mjs</code> recorded. It simplifies: it shortens the tokens to <code>…</code>, it leaves out the heartbeat every 30 seconds and the <code>_track_static</code> URLs, and the process IDs are examples. The real client also waits 1 second before it joins again after a crash.</p>
+  </div>
+</section>
+
+<!-- @w-life -->
+<div class="w" id="life">
+  <h4>Which callbacks run</h4>
+  <p>Select what happens to the supplier list page. The model shows the processes, the callbacks in their order, and what the browser gets.</p>
+  <div class="seg" role="group" aria-label="Trigger">
+    <button type="button" data-l="load" aria-pressed="true">First page load</button>
+    <button type="button" data-l="click" aria-pressed="false">A click</button>
+    <button type="button" data-l="info" aria-pressed="false">A PubSub message</button>
+    <button type="button" data-l="patch" aria-pressed="false">A patch link</button>
+    <button type="button" data-l="navigate" aria-pressed="false">A navigate link</button>
+    <button type="button" data-l="crash" aria-pressed="false">A crash</button>
+    <button type="button" data-l="drop" aria-pressed="false">The network drops</button>
+  </div>
+  <ol class="steps" id="life-out"></ol>
+  <p class="verdict" id="life-v"></p>
+</div>
+
+<!-- @d-wire -->
+<div class="try"><p>Try it in the <a href="#wire">LiveView connection</a> model at the top: connect the WebSocket, and sell one. The join reply carries the static parts in <code>"p"</code>, and the diff of the sale carries only holes <code>"1"</code> and <code>"2"</code>. Then select <b>StockLive.restock(2)</b>: the push has the ref <code>null</code>.</p></div>
+
+<!-- @w-track -->
+<div class="w" id="track">
+  <h4>Which holes render again</h4>
+  <p>Select the assigns that changed. The model applies the rule of the compiled template. The results match <code>test/shop_web/change_tracking_test.exs</code>.</p>
+  <div class="seg" role="group" aria-label="Template">
+    <button type="button" data-t="tag" aria-pressed="true">price_tag/1</button>
+    <button type="button" data-t="var" aria-pressed="false">price_tag_with_variable/1</button>
+  </div>
+  <fieldset class="checks">
+    <legend>Changed assigns</legend>
+    <label class="check"><input type="checkbox" data-c="product"> product</label>
+    <label class="check"><input type="checkbox" data-c="stock" checked> stock</label>
+    <label class="check"><input type="checkbox" data-c="price"> price</label>
+  </fieldset>
+  <ol class="holes" id="track-holes"></ol>
+  <div class="out" id="track-out"></div>
+</div>
+
+<!-- @w-params -->
+<div class="w" id="params">
+  <h4>What a click sends</h4>
+  <p>Select an element. The model builds the params the same way as <code>extractMeta</code> in the LiveView client: first each <code>phx-value-*</code> attribute, then the <code>value</code> property of the element, then the value of a <code>JS.push</code>.</p>
+  <div class="seg" role="group" aria-label="Element">
+    <button type="button" data-p="plain" aria-pressed="true">button</button>
+    <button type="button" data-p="valueid" aria-pressed="false">button with phx-value-id</button>
+    <button type="button" data-p="valueattr" aria-pressed="false">button with value</button>
+    <button type="button" data-p="link" aria-pressed="false">link with phx-value-id</button>
+    <button type="button" data-p="checkbox" aria-pressed="false">checkbox</button>
+    <button type="button" data-p="push" aria-pressed="false">JS.push with value</button>
+  </div>
+  <label class="check" id="params-checked-l" hidden><input type="checkbox" id="params-checked" checked> The checkbox is checked</label>
+  <div class="trip" id="params-out"></div>
+  <p class="verdict" id="params-v"></p>
+</div>
+
+<!-- @w-form -->
+<div class="w" id="formw">
+  <h4>Type into the supplier form</h4>
+  <p>Type, leave a field, and submit. The model sends the events with the debounce of each field, adds <code>_unused_</code> keys for the fields that you did not use, and shows the errors that <code>&lt;.input&gt;</code> shows.</p>
+  <div class="fgrid">
+    <div class="mini">
+      <label for="fw-name">Name <input type="text" id="fw-name" autocomplete="off"></label>
+      <p class="ferr" id="fw-name-err"></p>
+      <label for="fw-email">Email <input type="text" id="fw-email" autocomplete="off"></label>
+      <p class="ferr" id="fw-email-err"></p>
+      <div class="wbar">
+        <button type="button" class="btn main" id="fw-save">Save</button>
+        <button type="button" class="btn" id="fw-reset">Reset the form</button>
+      </div>
+    </div>
+    <div class="trip one" id="fw-out"></div>
+  </div>
+</div>
+
+<!-- @w-nav -->
+<div class="w" id="nav">
+  <h4>Three kinds of navigation</h4>
+  <p>Select a link on the supplier list. The frames come from the recorded session.</p>
+  <div class="seg" role="group" aria-label="Navigation">
+    <button type="button" data-n="patch" aria-pressed="true">patch: By email</button>
+    <button type="button" data-n="navigate" aria-pressed="false">navigate: New supplier</button>
+    <button type="button" data-n="cross" aria-pressed="false">navigate to another live_session</button>
+    <button type="button" data-n="href" aria-pressed="false">href to the home page</button>
+  </div>
+  <div class="trip" id="nav-out"></div>
+</div>
+
+<!-- @w-stream -->
+<div class="w" id="stream">
+  <h4>The memory of one page</h4>
+  <p>Move the slider. The bars show the memory of the LiveView process after a garbage collection, as the test measured it. The scale is logarithmic.</p>
+  <div class="range">
+    <button type="button" id="st-prev" aria-label="Fewer suppliers">−</button>
+    <input type="range" id="st-n" min="0" max="4" value="3" aria-label="Number of suppliers">
+    <button type="button" id="st-next" aria-label="More suppliers">+</button>
+  </div>
+  <div id="st-bars"></div>
+  <div class="out" id="st-out"></div>
+</div>
+
+<!-- @d-pubsub -->
+<div class="try"><p>Try it in the <a href="#wire">LiveView connection</a> model: select <b>StockLive.restock(2)</b> before you connect. The HTTP render did not subscribe, so the broadcast reaches no page. Connect, and select it again: <code>handle_info/2</code> runs, and the server pushes a diff.</p></div>
+
+<!-- @w-mailbox -->
+<div class="w" id="mbox">
+  <h4>One process, one message at a time</h4>
+  <p>Select the version of the stats page, then select <b>Load the stats</b> and select <b>Add one</b> a few times. The slow query takes 2 seconds in this model.</p>
+  <div class="seg" role="group" aria-label="Version">
+    <button type="button" data-m="slow" aria-pressed="true">a slow call in handle_event/3</button>
+    <button type="button" data-m="async" aria-pressed="false">start_async/3 and handle_async/3</button>
+  </div>
+  <div class="wbar">
+    <button type="button" class="btn" id="mb-load">Load the stats</button>
+    <button type="button" class="btn" id="mb-add">Add one</button>
+    <button type="button" class="btn" id="mb-reset">Reset</button>
+  </div>
+  <div class="trip">
+    <div><b>The process</b><span id="mb-state"></span></div>
+    <div><b>The mailbox</b><span id="mb-queue"></span></div>
+    <div><b>The page</b><span id="mb-page"></span></div>
+  </div>
+  <ol class="mlog" id="mb-log" aria-live="polite"></ol>
+</div>
+
+<!-- @w-js -->
+<div class="w" id="jsw">
+  <h4>A JS command or a round trip</h4>
+  <p>Select the time of a round trip to the server, then open the details both ways.</p>
+  <label for="js-lat">Round trip
+    <select id="js-lat">
+      <option value="20">20 ms: same city</option>
+      <option value="150" selected>150 ms: another continent</option>
+      <option value="600">600 ms: a slow mobile network</option>
+    </select>
+  </label>
+  <div class="wbar">
+    <button type="button" class="btn" id="js-local"><b>Details</b><small>phx-click={JS.toggle(to: "#details")}</small></button>
+    <button type="button" class="btn" id="js-server"><b>Details</b><small>phx-click="toggle_details"</small></button>
+  </div>
+  <div class="mini" id="js-details" hidden>Shipped from Sydney.</div>
+  <ol class="mlog" id="js-log" aria-live="polite"></ol>
+</div>
+
+<!-- @w-conn -->
+<div class="w" id="conn">
+  <h4>When the connection or the process fails</h4>
+  <p>Select a situation. The times come from the defaults of the Phoenix and LiveView clients.</p>
+  <div class="seg" role="group" aria-label="Situation">
+    <button type="button" data-k="idle" aria-pressed="true">Idle</button>
+    <button type="button" data-k="blocked" aria-pressed="false">WebSocket blocked</button>
+    <button type="button" data-k="drop" aria-pressed="false">Network drops</button>
+    <button type="button" data-k="crash" aria-pressed="false">Process crashes</button>
+    <button type="button" data-k="mount" aria-pressed="false">mount/3 crashes</button>
+    <button type="button" data-k="deploy" aria-pressed="false">Deploy</button>
+  </div>
+  <div class="trip" id="conn-out"></div>
+  <div class="range" id="conn-range">
+    <label for="conn-try">Attempt <span id="conn-n">1</span></label>
+    <input type="range" id="conn-try" min="1" max="12" value="1">
+  </div>
+  <div class="out" id="conn-delay"></div>
+</div>
+
+<!-- @d-crash -->
+<div class="try"><p>Try it in the <a href="#wire">LiveView connection</a> model: connect, sell three times, and sell once more. The server sends <code>phx_error</code>, the root element gets <code>phx-server-error</code>, and after 1 second the client joins again with a new join ref. The new process starts from a stock of 3.</p></div>

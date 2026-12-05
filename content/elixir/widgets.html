@@ -1,0 +1,260 @@
+<!-- @desk -->
+<section id="beam" class="band desk" aria-labelledby="beam-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="beam-h">The BEAM</h2>
+      <p>A live model of one node with two schedulers. You act as the shell: spawn processes, send messages, start busy loops and crash <code>Counter</code>. Then watch the run queues, the mailboxes, the heaps and the supervisor. <a href="#3-how-the-beam-runs-your-code">Section 3</a> explains the rules.</p>
+    </div>
+    <div class="bgrid">
+      <div class="card bctl">
+        <h3>Act as the shell</h3>
+        <div class="presets">
+          <button class="btn" type="button" id="b-spawn"><b>spawn(fn -&gt; loop() end)</b><small>A worker that receives any message</small></button>
+          <button class="btn" type="button" id="b-busy"><b>spawn(&amp;Spin.forever/0)</b><small>A busy loop that never waits</small></button>
+          <button class="btn" type="button" id="b-kill"><b>Kill all busy loops</b><small>Process.exit(pid, :kill) for each loop</small></button>
+        </div>
+        <form id="b-send">
+          <label for="b-to">Send to
+            <select id="b-to"></select>
+          </label>
+          <label for="b-msg">Message
+            <select id="b-msg">
+              <option value="increment">:increment</option>
+              <option value="get">{:get, self()}</option>
+              <option value="map">%{id: 7, name: "Ann", roles: [:admin, :dev]}</option>
+              <option value="list">Enum.to_list(1..100)</option>
+              <option value="big">big, a binary of 1,000 bytes</option>
+            </select>
+          </label>
+          <button class="btn main" type="submit">send(pid, message)</button>
+        </form>
+        <div class="presets bgap">
+          <button class="btn" type="button" id="b-cast"><b>Counter.increment()</b><small>GenServer.cast/2: no wait</small></button>
+          <button class="btn" type="button" id="b-call"><b>Counter.get()</b><small>GenServer.call/3: waits for the reply</small></button>
+          <button class="btn" type="button" id="b-crash"><b>Crash Counter</b><small>Process.exit(Process.whereis(Counter), :kill)</small></button>
+        </div>
+        <div class="opts">
+          <div class="brun">
+            <button class="btn" type="button" id="b-pause">Pause</button>
+            <button class="btn" type="button" id="b-step">Step</button>
+            <button class="btn" type="button" id="b-reset">Reset</button>
+          </div>
+          <label for="b-speed">Speed
+            <select id="b-speed">
+              <option value="800">Slow</option>
+              <option value="350" selected>Normal</option>
+              <option value="120">Fast</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="card bsch">
+        <h3>Schedulers</h3>
+        <p class="hint">Each scheduler runs one process for a maximum of 4,000 reductions. One step of the model runs 500 reductions on each scheduler.</p>
+        <div id="b-scheds"></div>
+      </div>
+      <div class="card bproc">
+        <h3>Processes</h3>
+        <div class="tw"><table class="ptab"><thead><tr><th>Process</th><th>Status, as <code>Process.info/2</code> shows it</th><th>Mailbox</th><th>Heap in words</th><th>Reductions</th></tr></thead><tbody id="b-procs"></tbody></table></div>
+        <h3>Shared binary area</h3>
+        <ul class="plist" id="b-bins"></ul>
+        <button class="btn bdrop" type="button" id="b-drop"><b>big = nil</b><small>The shell drops its reference</small></button>
+      </div>
+      <div class="card blog">
+        <h3>Log</h3>
+        <ol class="log" id="b-log" aria-live="polite"></ol>
+      </div>
+    </div>
+    <p class="note">The desk is a JavaScript model, not the BEAM. It copies the budget of 4,000 reductions, the run queues, the copy of each message, the collection of one heap at a time, the reference count of large binaries, the link between <code>Counter</code> and its supervisor, and the limit of 3 restarts in 5 seconds. It simplifies these parts: the shell is outside the model and keeps <code>big</code> until you drop it; each message costs a fixed number of reductions; a new process goes to the shorter run queue; a scheduler with an empty run queue takes the first process of the other run queue; the live data after a collection is an estimate; and the restart limit uses the time of your clock.</p>
+  </div>
+</section>
+
+<!-- @w-slice -->
+<div class="w" id="slice">
+  <h4>When Counter gets the CPU</h4>
+  <p>One scheduler runs busy loops. Then <code>Counter</code> gets a message and goes to the end of the run queue. Select the number of loops and the kind of scheduler.</p>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Busy loops">
+      <button type="button" data-n="0" aria-pressed="false">0 loops</button>
+      <button type="button" data-n="1" aria-pressed="false">1</button>
+      <button type="button" data-n="2" aria-pressed="false">2</button>
+      <button type="button" data-n="3" aria-pressed="true">3</button>
+      <button type="button" data-n="4" aria-pressed="false">4</button>
+    </div>
+    <div class="seg" role="group" aria-label="Scheduler">
+      <button type="button" data-m="beam" aria-pressed="true">BEAM: preempt after 4,000 reductions</button>
+      <button type="button" data-m="coop" aria-pressed="false">Cooperative, like asyncio: a task runs until it waits</button>
+    </div>
+  </div>
+  <ol class="slices" id="slice-line" aria-label="Time slices"></ol>
+  <div class="out" id="slice-out"></div>
+</div>
+
+<!-- @d-slice -->
+<div class="try"><p>Try it in <a href="#beam">the BEAM desk</a>: start three busy loops. Each scheduler runs a loop for 4,000 reductions, then puts it at the end of its run queue. Then select <b>Counter.increment()</b>, and see how long <code>Counter</code> waits in the run queue before it runs.</p></div>
+
+<!-- @w-copy -->
+<div class="w" id="copy">
+  <h4>Send a value to another process</h4>
+  <p>Select a value. The numbers come from <code>:erts_debug.size/1</code> in the sender and in the receiver, on Erlang/OTP 29 with 64-bit words.</p>
+  <div class="seg" role="group" aria-label="Value">
+    <button type="button" data-c="atom" aria-pressed="true">:increment</button>
+    <button type="button" data-c="get" aria-pressed="false">{:get, self()}</button>
+    <button type="button" data-c="map" aria-pressed="false">%{id: 7, ...}</button>
+    <button type="button" data-c="list" aria-pressed="false">Enum.to_list(1..100)</button>
+    <button type="button" data-c="b64" aria-pressed="false">64 bytes</button>
+    <button type="button" data-c="b1000" aria-pressed="false">1,000 bytes</button>
+    <button type="button" data-c="pair" aria-pressed="false">{list, list}</button>
+  </div>
+  <div class="trip" id="copy-out"></div>
+  <p class="verdict" id="copy-v"></p>
+</div>
+
+<!-- @d-copy -->
+<div class="try"><p>Try it in <a href="#beam">the BEAM desk</a>: spawn a worker, and send it <code>big</code>, the binary of 1,000 bytes. The log shows 8 words copied, and the reference count in the shared binary area goes up. Send more messages until the heap of the worker is full: only its collection drops the reference and lowers the count.</p></div>
+
+<!-- @w-compare -->
+<div class="w" id="cmp">
+  <h4>Compare two values</h4>
+  <p>Select two values. The results come from Elixir 1.20.4.</p>
+  <div class="ctl">
+    <label for="cmp-l">Left <select id="cmp-l"></select></label>
+    <label for="cmp-r">Right <select id="cmp-r"></select></label>
+  </div>
+  <div class="trip" id="cmp-out"></div>
+  <p class="verdict" id="cmp-v"></p>
+</div>
+
+<!-- @w-length -->
+<div class="w" id="len">
+  <h4>Count the length of a string</h4>
+  <p>Type a string, or select an example. Each language counts a different unit.</p>
+  <div class="seg" role="group" aria-label="Example strings">
+    <button type="button" data-s="hello" aria-pressed="false">héllo</button>
+    <button type="button" data-s="thumb" aria-pressed="true">👍🏽</button>
+    <button type="button" data-s="family" aria-pressed="false">👨‍👩‍👧</button>
+    <button type="button" data-s="comb" aria-pressed="false">e + U+0301</button>
+    <button type="button" data-s="jp" aria-pressed="false">日本</button>
+  </div>
+  <label for="len-in">String <input type="text" id="len-in" value="👍🏽"></label>
+  <div class="trip lentrip" id="len-out"></div>
+  <p class="note" id="len-note"></p>
+</div>
+
+<!-- @w-match -->
+<div class="w" id="match">
+  <h4>Match a pattern against a value</h4>
+  <p>Select a pattern and a value. The model shows what <code>pattern = value</code> binds, or the error. <code>expected</code> is <code>:ok</code>. The results come from Elixir 1.20.4.</p>
+  <div class="ctl">
+    <label for="match-p">Pattern <select id="match-p"></select></label>
+    <label for="match-v">Value <select id="match-v"></select></label>
+  </div>
+  <div class="out" id="match-out"></div>
+</div>
+
+<!-- @w-clauses -->
+<div class="w" id="sign">
+  <h4>Find the clause of Sign.describe/1</h4>
+  <p>Select an argument. Elixir tries the clauses from top to bottom, and runs the first clause whose pattern and guard match.</p>
+  <div class="seg" role="group" aria-label="Argument">
+    <button type="button" data-a="-3" aria-pressed="true">-3</button>
+    <button type="button" data-a="0" aria-pressed="false">0</button>
+    <button type="button" data-a="5" aria-pressed="false">5</button>
+    <button type="button" data-a="0.0" aria-pressed="false">0.0</button>
+    <button type="button" data-a="2.5" aria-pressed="false">2.5</button>
+    <button type="button" data-a="&quot;7&quot;" aria-pressed="false">"7"</button>
+  </div>
+  <ol class="clauses" id="sign-list"></ol>
+  <div class="out" id="sign-out"></div>
+</div>
+
+<!-- @w-stream -->
+<div class="w" id="stream">
+  <h4>Step through Enum and Stream</h4>
+  <p>The pipeline is <code>1..10 |&gt; map(&amp;(&amp;1 * 2)) |&gt; filter(&amp;(rem(&amp;1, 3) == 0)) |&gt; take(3)</code>. Select the module, then step through the work.</p>
+  <div class="seg" role="group" aria-label="Module">
+    <button type="button" data-st="enum" aria-pressed="true">Enum: eager</button>
+    <button type="button" data-st="stream" aria-pressed="false">Stream: lazy</button>
+  </div>
+  <ol class="stations" id="stream-st">
+    <li data-k="src">1..10</li>
+    <li data-k="map">map</li>
+    <li data-k="filter">filter</li>
+    <li data-k="take">take(3)</li>
+  </ol>
+  <div class="trip" id="stream-out"></div>
+  <p class="steptext" id="stream-text" aria-live="polite"></p>
+  <div class="stepper">
+    <button type="button" id="stream-prev">Back</button>
+    <button type="button" id="stream-next">Next</button>
+    <span id="stream-count"></span>
+  </div>
+</div>
+
+<!-- @w-with -->
+<div class="w" id="with">
+  <h4>Follow the with chain of Bank.transfer/4</h4>
+  <p>The accounts are <code>%{"ann" =&gt; 100, "bo" =&gt; 0}</code>. Select the arguments. The results come from the <code>Bank</code> module of the example project.</p>
+  <div class="ctl">
+    <label for="with-from">from <select id="with-from"><option>ann</option><option>bo</option><option>cy</option></select></label>
+    <label for="with-to">to <select id="with-to"><option>ann</option><option selected>bo</option><option>cy</option></select></label>
+    <label for="with-amt">amount <select id="with-amt"><option>30</option><option>100</option><option>150</option></select></label>
+  </div>
+  <ol class="clauses" id="with-list"></ol>
+  <div class="out" id="with-out"></div>
+</div>
+
+<!-- @d-spawn -->
+<div class="try"><p>Try it in <a href="#beam">the BEAM desk</a>: spawn a worker, and send it some messages. A worker that waits in <code>receive</code> is in no run queue. Each message puts it at the end of the run queue of its scheduler, and it waits again when its mailbox is empty.</p></div>
+
+<!-- @w-mailbox -->
+<div class="w" id="mbox">
+  <h4>Run a receive on a mailbox</h4>
+  <p>Select the pattern of the <code>receive</code>, then run it. <code>receive</code> reads the mailbox from the first message.</p>
+  <div class="ctl">
+    <label for="mbox-p">Pattern
+      <select id="mbox-p">
+        <option value="reply">{:reply, value} -&gt; value</option>
+        <option value="tick">:tick -&gt; :tick</option>
+        <option value="log">{:log, text} -&gt; text</option>
+        <option value="error">{:error, reason} -&gt; reason</option>
+      </select>
+    </label>
+    <label for="mbox-new">New message
+      <select id="mbox-new">
+        <option value="error">{:error, :closed}</option>
+        <option value="reply">{:reply, 99}</option>
+        <option value="tick">:tick</option>
+      </select>
+    </label>
+  </div>
+  <div class="ctl">
+    <button type="button" class="btn main" id="mbox-run">Run receive</button>
+    <button type="button" class="btn" id="mbox-send">Send the new message</button>
+    <button type="button" class="btn" id="mbox-reset">Reset</button>
+  </div>
+  <ol class="evlist" id="mbox-list" aria-label="Mailbox"></ol>
+  <div class="out" id="mbox-out"></div>
+</div>
+
+<!-- @w-strategy -->
+<div class="w" id="strat">
+  <h4>Crash a child of a supervisor</h4>
+  <p>The supervisor started <code>Repo</code>, <code>Counter</code> and <code>Mailer</code> in this order. Select a strategy, then crash a child. The restart limit is the default: 3 restarts in 5 seconds.</p>
+  <div class="seg" role="group" aria-label="Strategy">
+    <button type="button" data-g="one_for_one" aria-pressed="true">:one_for_one</button>
+    <button type="button" data-g="one_for_all" aria-pressed="false">:one_for_all</button>
+    <button type="button" data-g="rest_for_one" aria-pressed="false">:rest_for_one</button>
+  </div>
+  <ol class="stations" id="strat-st"></ol>
+  <div class="ctl">
+    <button type="button" class="btn" data-x="0">Crash Repo</button>
+    <button type="button" class="btn" data-x="1">Crash Counter</button>
+    <button type="button" class="btn" data-x="2">Crash Mailer</button>
+    <button type="button" class="btn" id="strat-reset">Reset</button>
+  </div>
+  <div class="out" id="strat-out"></div>
+</div>
+
+<!-- @d-crash -->
+<div class="try"><p>Try it in <a href="#beam">the BEAM desk</a>: start a busy loop on each scheduler, select <b>Counter.increment()</b> a few times, then crash <code>Counter</code> before it runs. The messages in its mailbox are lost. <code>Greeter.Supervisor</code> gets an <code>:EXIT</code> message, and starts a new <code>Counter</code> with a new pid and the count 0. Crash it four times in 5 seconds, and the supervisor stops.</p></div>

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  How Elixir source code becomes machine code: four compile steps, one load step, then run time.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 312" width="956" height="312" role="img"
+     aria-label="Six boxes from left to right. Compile time, with mix compile: step 1, the parser turns lib/geometry.ex into an AST of tuples. Step 2, macro expansion turns the AST into an AST without macros. Step 3, the Elixir compiler translates it to the Erlang abstract format. Step 4, the Erlang compiler optimises the code and writes the bytecode to Elixir.Geometry.beam under _build. Load time: step 5, the loader and BeamAsm translate the bytecode of the whole module into machine code for x86-64 or ARM64. Run time: the schedulers run the machine code. Brackets mark steps 1 to 3 as the Elixir compiler and step 4 as the Erlang compiler.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="312" class="bg"/>
+  <text x="24" y="32" class="title">From source code to machine code</text>
+  <text x="24" y="52" class="lead">Elixir compiles each module to BEAM bytecode. The BEAM turns the bytecode into machine code when it loads the module.</text>
+
+  <path d="M24,94 L24,86 L620,86 L620,94" class="bracket"/>
+  <text x="322" y="78" class="b" text-anchor="middle">compile time: mix compile</text>
+  <path d="M648,94 L648,86 L776,86 L776,94" class="bracket"/>
+  <text x="712" y="78" class="b" text-anchor="middle">load time</text>
+  <path d="M804,94 L804,86 L932,86 L932,94" class="bracket"/>
+  <text x="868" y="78" class="b" text-anchor="middle">run time</text>
+  <path d="M634,98 L634,300" class="divider"/>
+  <path d="M790,98 L790,300" class="divider"/>
+
+  <rect x="24" y="108" width="128" height="88" rx="6" class="lib"/>
+  <circle cx="88" cy="126" r="9" class="dot-ok"/>
+  <text x="88" y="130" class="dot-t" text-anchor="middle">1</text>
+  <text x="88" y="154" class="b" text-anchor="middle">Parser</text>
+  <text x="88" y="171" class="monos m" text-anchor="middle">lib/geometry.ex</text>
+  <text x="88" y="185" class="s m" text-anchor="middle">to an AST of tuples</text>
+  <path d="M156,152 L176,152" class="edge" marker-end="url(#arrow)"/>
+
+  <rect x="180" y="108" width="128" height="88" rx="6" class="lib"/>
+  <circle cx="244" cy="126" r="9" class="dot-ok"/>
+  <text x="244" y="130" class="dot-t" text-anchor="middle">2</text>
+  <text x="244" y="154" class="b" text-anchor="middle">Macro expansion</text>
+  <text x="244" y="171" class="s m" text-anchor="middle">AST to an AST</text>
+  <text x="244" y="185" class="s m" text-anchor="middle">without macros</text>
+  <path d="M312,152 L332,152" class="edge" marker-end="url(#arrow)"/>
+
+  <rect x="336" y="108" width="128" height="88" rx="6" class="lib"/>
+  <circle cx="400" cy="126" r="9" class="dot-ok"/>
+  <text x="400" y="130" class="dot-t" text-anchor="middle">3</text>
+  <text x="400" y="154" class="b" text-anchor="middle">Translation</text>
+  <text x="400" y="171" class="s m" text-anchor="middle">AST to the Erlang</text>
+  <text x="400" y="185" class="s m" text-anchor="middle">abstract format</text>
+  <path d="M468,152 L488,152" class="edge" marker-end="url(#arrow)"/>
+
+  <rect x="492" y="108" width="128" height="88" rx="6" class="module"/>
+  <circle cx="556" cy="126" r="9" class="dot-ok"/>
+  <text x="556" y="130" class="dot-t" text-anchor="middle">4</text>
+  <text x="556" y="154" class="b" text-anchor="middle">Code generation</text>
+  <text x="556" y="171" class="s m" text-anchor="middle">optimises the code,</text>
+  <text x="556" y="185" class="s m" text-anchor="middle">writes the bytecode</text>
+  <path d="M624,152 L644,152" class="edge" marker-end="url(#arrow)"/>
+
+  <rect x="648" y="108" width="128" height="88" rx="6" class="agg"/>
+  <circle cx="712" cy="126" r="9" class="dot-ok"/>
+  <text x="712" y="130" class="dot-t" text-anchor="middle">5</text>
+  <text x="712" y="154" class="b" text-anchor="middle">Loader + BeamAsm</text>
+  <text x="712" y="171" class="s m" text-anchor="middle">whole module</text>
+  <text x="712" y="185" class="s m" text-anchor="middle">to machine code</text>
+  <path d="M780,152 L800,152" class="edge" marker-end="url(#arrow)"/>
+
+  <rect x="804" y="108" width="128" height="88" rx="6" class="rm"/>
+  <text x="868" y="154" class="b" text-anchor="middle">Schedulers</text>
+  <text x="868" y="171" class="s m" text-anchor="middle">run the</text>
+  <text x="868" y="185" class="s m" text-anchor="middle">machine code</text>
+
+  <text x="88" y="218" class="monos" text-anchor="middle">{:def, meta, [...]}</text>
+  <text x="88" y="236" class="s m" text-anchor="middle">quote shows the AST</text>
+  <text x="244" y="218" class="s m" text-anchor="middle">macros: <tspan class="monos">if</tspan>, <tspan class="monos">def</tspan>, <tspan class="monos">|&gt;</tspan></text>
+  <text x="556" y="218" class="monos" text-anchor="middle">_build/dev/lib/</text>
+  <text x="556" y="236" class="monos" text-anchor="middle">greeter/ebin/</text>
+  <text x="556" y="254" class="monos" text-anchor="middle">Elixir.Geometry.beam</text>
+  <text x="712" y="218" class="monos" text-anchor="middle">x86-64, ARM64</text>
+
+  <path d="M24,266 L24,274 L464,274 L464,266" class="bracket"/>
+  <text x="244" y="292" class="b" text-anchor="middle">Elixir compiler</text>
+  <path d="M492,266 L492,274 L620,274 L620,266" class="bracket"/>
+  <text x="556" y="292" class="b" text-anchor="middle">Erlang compiler</text>
+</svg>

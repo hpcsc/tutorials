@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  What runs inside one BEAM node: scheduler threads with run queues, processes, and the areas that all processes share.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 426" width="956" height="426" role="img"
+     aria-label="One OS process, the BEAM node. Inside it, two scheduler threads, each with a run queue. Scheduler 1 runs a process and has two processes in its run queue. Scheduler 2 runs a process and has one in its run queue. Three processes wait in receive outside the run queues and use no CPU. Each process has a stack and a heap in one block, a mailbox, and a count of reductions. Below the schedulers, areas that all processes share: the binaries of more than 64 bytes with a reference count, the atom table, ETS tables, and the code and literals of the loaded modules. Beside them, the dirty CPU and dirty I/O schedulers for long native code.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="426" class="bg"/>
+  <text x="24" y="32" class="title">One OS process, two schedulers, many processes</text>
+  <text x="24" y="52" class="lead">The operating system sees one process. Inside it, each scheduler thread runs one Elixir process at a time.</text>
+
+  <rect x="24" y="70" width="908" height="336" rx="8" class="frame"/>
+  <text x="40" y="94" class="head">OS process: the BEAM node</text>
+
+  <rect x="40" y="106" width="360" height="86" rx="6" class="lib"/>
+  <text x="54" y="126" class="head">Scheduler 1 (thread)</text>
+  <text x="54" y="143" class="s m">runs:</text>
+  <rect x="54" y="149" width="88" height="30" rx="5" class="agg"/>
+  <text x="98" y="168" class="mono" text-anchor="middle">&lt;0.120.0&gt;</text>
+  <text x="174" y="143" class="s m">run queue:</text>
+  <rect x="174" y="149" width="88" height="30" rx="5" class="agg"/>
+  <text x="218" y="168" class="mono" text-anchor="middle">&lt;0.121.0&gt;</text>
+  <rect x="272" y="149" width="88" height="30" rx="5" class="agg"/>
+  <text x="316" y="168" class="mono" text-anchor="middle">&lt;0.122.0&gt;</text>
+
+  <rect x="40" y="204" width="360" height="86" rx="6" class="lib"/>
+  <text x="54" y="224" class="head">Scheduler 2 (thread)</text>
+  <text x="54" y="241" class="s m">runs:</text>
+  <rect x="54" y="247" width="88" height="30" rx="5" class="agg"/>
+  <text x="98" y="266" class="mono" text-anchor="middle">&lt;0.130.0&gt;</text>
+  <text x="174" y="241" class="s m">run queue:</text>
+  <rect x="174" y="247" width="88" height="30" rx="5" class="agg"/>
+  <text x="218" y="266" class="mono" text-anchor="middle">&lt;0.131.0&gt;</text>
+
+  <rect x="420" y="106" width="200" height="184" rx="6" class="off"/>
+  <text x="434" y="126" class="b">waiting in <tspan class="mono">receive</tspan>:</text>
+  <text x="434" y="143" class="s m">no CPU</text>
+  <rect x="476" y="160" width="88" height="30" rx="5" class="agg"/>
+  <text x="520" y="179" class="mono" text-anchor="middle">&lt;0.140.0&gt;</text>
+  <rect x="476" y="200" width="88" height="30" rx="5" class="agg"/>
+  <text x="520" y="219" class="mono" text-anchor="middle">&lt;0.141.0&gt;</text>
+  <rect x="476" y="240" width="88" height="30" rx="5" class="agg"/>
+  <text x="520" y="259" class="mono" text-anchor="middle">&lt;0.142.0&gt;</text>
+
+  <rect x="640" y="106" width="276" height="184" rx="6" class="agg"/>
+  <text x="654" y="127" class="monob">&lt;0.120.0&gt;</text>
+  <text x="734" y="127" class="s m">one process, enlarged</text>
+  <rect x="654" y="138" width="248" height="50" rx="4" class="you"/>
+  <text x="666" y="156" class="b">stack + heap (one block)</text>
+  <rect x="666" y="164" width="224" height="16" rx="2" class="module"/>
+  <rect x="666" y="164" width="72" height="16" rx="2" class="lib"/>
+  <text x="702" y="176" class="s" text-anchor="middle">heap</text>
+  <rect x="826" y="164" width="64" height="16" rx="2" class="lib"/>
+  <text x="858" y="176" class="s" text-anchor="middle">stack</text>
+  <path d="M744,172 L768,172" class="edge-m" marker-end="url(#arrow-m)"/>
+  <path d="M820,172 L796,172" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="654" y="196" width="248" height="38" rx="4" class="you"/>
+  <text x="666" y="219" class="b">mailbox</text>
+  <rect x="740" y="205" width="38" height="20" rx="3" class="event"/>
+  <text x="759" y="219" class="monos" text-anchor="middle">msg</text>
+  <rect x="784" y="205" width="38" height="20" rx="3" class="event"/>
+  <text x="803" y="219" class="monos" text-anchor="middle">msg</text>
+  <rect x="828" y="205" width="38" height="20" rx="3" class="event"/>
+  <text x="847" y="219" class="monos" text-anchor="middle">msg</text>
+  <rect x="654" y="242" width="248" height="40" rx="4" class="you"/>
+  <text x="666" y="259" class="b">reductions: 1,250 of 4,000</text>
+  <rect x="666" y="266" width="224" height="8" rx="2" class="module"/>
+  <rect x="666" y="266" width="70" height="8" rx="2" class="dot-ok"/>
+
+  <text x="40" y="320" class="head">Areas that all processes share</text>
+  <rect x="40" y="330" width="139" height="60" rx="6" class="module"/>
+  <text x="50" y="355" class="b">binaries &gt; 64 bytes</text>
+  <text x="50" y="373" class="s m">with reference counts</text>
+  <rect x="187" y="330" width="139" height="60" rx="6" class="module"/>
+  <text x="197" y="355" class="b">atom table</text>
+  <text x="197" y="373" class="s m">max 1,048,576 atoms</text>
+  <rect x="334" y="330" width="139" height="60" rx="6" class="module"/>
+  <text x="344" y="355" class="b">ETS tables</text>
+  <text x="344" y="373" class="s m">key-value tables</text>
+  <rect x="481" y="330" width="139" height="60" rx="6" class="module"/>
+  <text x="491" y="355" class="b">code and literals</text>
+  <text x="491" y="373" class="s m">of loaded modules</text>
+
+  <rect x="640" y="306" width="276" height="84" rx="6" class="pm"/>
+  <text x="654" y="334" class="b">dirty CPU schedulers</text>
+  <text x="654" y="352" class="b">dirty I/O schedulers (10)</text>
+  <text x="654" y="373" class="s m">for long native code (NIFs)</text>
+</svg>

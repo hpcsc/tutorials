@@ -1,0 +1,135 @@
+<!-- @desk -->
+<section id="explorer" class="band desk" aria-labelledby="explorer-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="explorer-h">The long-form explorer</h2>
+      <p>Select a line of Elixir, then step from the written form to the long form. Each step removes one short form and names it, and the marked text is the text that the step adds. All steps give the same tree, and the last step shows it.</p>
+    </div>
+    <div class="lgrid">
+      <div class="card">
+        <h3>Line</h3>
+        <div class="llist" id="l-list" role="group" aria-label="Line of code"></div>
+      </div>
+      <div class="card">
+        <ol class="flow lflow" id="l-flow" aria-label="Steps"></ol>
+        <h3 id="l-title"></h3>
+        <div class="code"><pre><code class="lang-elixir" id="l-code"></code></pre></div>
+        <p class="lnote" id="l-note"></p>
+        <div class="lcallee" id="l-callee" hidden></div>
+        <div class="stepper">
+          <button type="button" id="l-prev">Back</button>
+          <button type="button" id="l-next">Next</button>
+          <span id="l-count"></span>
+        </div>
+      </div>
+    </div>
+    <p class="note">The tree is the output of <code>Code.string_to_quoted!/1</code> in Elixir 1.20.4, with an empty metadata list <code>[]</code> in each node. <code>quote</code> gives the same tree with other metadata, and with a context in each variable. A test of the example project parses each step, and checks that all steps of a line give this tree. The explorer stops at the parser. The macros run later, when the code compiles.</p>
+  </div>
+</section>
+
+<!-- @d-if -->
+<div class="try"><p>Try it in the <a href="#explorer" data-pick="if">long-form explorer</a>: select <code>if count &gt; 0 do … end</code> and step to the tree. Then select <code>def greet(name) when … do … end</code>: the same four short forms make a function definition.</p></div>
+
+<!-- @w-branches -->
+<div class="w" id="br">
+  <h4>Which branches run?</h4>
+  <p>Select the kind of <code>if</code> and the value of <code>condition</code>. Each branch prints a line. The output comes from the example project.</p>
+  <div class="seg" role="group" aria-label="Kind of if">
+    <button type="button" data-k="function" aria-pressed="true">MyIf.function_if (a function)</button>
+    <button type="button" data-k="macro" aria-pressed="false">MyIf.macro_if (a macro)</button>
+    <button type="button" data-k="kernel" aria-pressed="false">if (Kernel)</button>
+  </div>
+  <div class="seg" role="group" aria-label="Condition">
+    <button type="button" data-c="true" aria-pressed="true">condition = true</button>
+    <button type="button" data-c="nil" aria-pressed="false">condition = nil</button>
+  </div>
+  <div class="code"><pre><code class="lang-elixir" id="br-code"></code></pre></div>
+  <div class="trip" id="br-out"></div>
+  <p class="verdict" id="br-v"></p>
+</div>
+
+<!-- @w-block -->
+<div class="w reading" id="blk">
+  <h4>Where does the block go?</h4>
+  <p>Select a line. The parser column shows the call with all its parentheses and brackets. The result comes from Elixir 1.20.4, with <code>x = true</code>.</p>
+  <div class="seg ropts" role="group" aria-label="Line"></div>
+  <div class="trip rout"></div>
+</div>
+
+<!-- @w-keyword -->
+<div class="w" id="kw">
+  <h4>One keyword list, four readers</h4>
+  <p>Select the options. The widget shows the long form, what <code>Keyword.get/2</code> and <code>Map.new/1</code> make of the list, and what <code>Listing.join/2</code> of the example project returns. The outputs come from Elixir 1.20.4.</p>
+  <div class="seg kwopts" id="kw-opts" role="group" aria-label="Options"></div>
+  <div class="trip" id="kw-out"></div>
+</div>
+
+<!-- @w-parens -->
+<div class="w reading" id="par">
+  <h4>Where do the arguments end?</h4>
+  <p>Select a line. The parser column shows the call with all its parentheses. The result comes from Elixir 1.20.4.</p>
+  <div class="seg ropts" role="group" aria-label="Line"></div>
+  <div class="trip rout"></div>
+</div>
+
+<!-- @w-dot -->
+<div class="w" id="dot">
+  <h4>One dot, five values</h4>
+  <p>Select the value of <code>x</code> and the form of the dot. The code runs in a compiled function, so the compiler does not know the type of <code>x</code>. The output and the warnings come from Elixir 1.20.4.</p>
+  <div class="seg" id="dot-v" role="group" aria-label="Value of x"></div>
+  <div class="seg" id="dot-f" role="group" aria-label="Form of the dot"></div>
+  <div class="out" id="dot-out"></div>
+</div>
+
+<!-- @w-capture -->
+<div class="w" id="cap">
+  <h4>From a capture to a function</h4>
+  <p>Select a capture. The widget shows the same function with <code>fn</code>, its arity, its kind and a call. The outputs and the compile errors come from Elixir 1.20.4.</p>
+  <div class="seg" id="cap-opts" role="group" aria-label="Capture"></div>
+  <div class="trip" id="cap-out"></div>
+</div>
+
+<!-- @d-pipe -->
+<div class="try"><p>Try it in the <a href="#explorer" data-pick="pipe">long-form explorer</a>: select <code>text |&gt; String.trim() |&gt; String.upcase()</code>. The parser keeps both pipes, and the last step shows the call that the macro returns.</p></div>
+
+<!-- @w-truthy -->
+<div class="w" id="tr">
+  <h4>What counts as false?</h4>
+  <p>Select a value. The left column shows four Elixir expressions with this value, and the right column shows the same tests in Python. Both columns come from real runs.</p>
+  <div class="seg" id="tr-opts" role="group" aria-label="Value"></div>
+  <div class="trip" id="tr-out"></div>
+</div>
+
+<!-- @d-sigil -->
+<div class="try"><p>Try it in the <a href="#explorer" data-pick="sigil">long-form explorer</a>: select <code>~w(pen ink)a</code>. The sigil becomes a call of <code>sigil_w/2</code>, and the macro returns a literal list.</p></div>
+
+<!-- @w-time -->
+<div class="w" id="tm">
+  <h4>When does the expression run?</h4>
+  <p>Move the times. The model returns what each function gives at the call. It follows the rules that <code>test/stamp_test.exs</code> checks, and the Python run in the text.</p>
+  <div class="tmgrid">
+    <label for="tm-compile">mix compile runs at <output id="tm-compile-v"></output>
+      <input type="range" id="tm-compile" min="480" max="720" step="15" value="600">
+    </label>
+    <label for="tm-start">The program starts at <output id="tm-start-v"></output>
+      <input type="range" id="tm-start" min="480" max="780" step="15" value="660">
+    </label>
+    <label for="tm-call">The call happens at <output id="tm-call-v"></output>
+      <input type="range" id="tm-call" min="480" max="840" step="15" value="720">
+    </label>
+  </div>
+  <div class="trip" id="tm-out"></div>
+  <p class="note">This is a model with example times. The program cannot start before the compile, and the call cannot happen before the start.</p>
+</div>
+
+<!-- @w-match -->
+<div class="w" id="mt">
+  <h4>A case tries its clauses in order</h4>
+  <p>Select a value. The <code>case</code> has seven clauses, and <code>expected</code> is <code>1</code>. The result comes from Elixir 1.20.4.</p>
+  <div class="seg" id="mt-opts" role="group" aria-label="Value"></div>
+  <ol class="clauses" id="mt-list"></ol>
+  <div class="out" id="mt-out"></div>
+</div>
+
+<!-- @d-dsl -->
+<div class="try"><p>Try it in the <a href="#explorer" data-pick="scope">long-form explorer</a>: select the Phoenix <code>scope</code>, then <code>use ShopWeb, :controller</code> and the Ecto <code>from</code>. Each line of a DSL is a call with the same short forms.</p></div>

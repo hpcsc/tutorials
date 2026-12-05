@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Where each short form goes: the parser removes four of them, macros and the compiler handle the rest.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 372" width="956" height="372" role="img"
+     aria-label="Four stages from left to right: the source text, the parser, macro expansion and the compiler. The parser removes short forms 1 to 4: optional parentheses, keyword syntax, optional brackets and do-end blocks. It writes each operator as a call with the operator as its name, which is short form 5. Macro expansion runs if, def, the pipe and the DSL macros of libraries. The compiler finds the function behind each call that is left, for example Kernel.&gt; for the operator &gt;, and writes BEAM bytecode. The long-form explorer shows the work of the parser, and the macros tutorial shows macro expansion.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="372" class="bg"/>
+  <text x="24" y="32" class="title">Where each short form goes</text>
+  <text x="24" y="52" class="lead">The parser removes four short forms before any macro runs. Macros and the compiler handle the calls that are left.</text>
+  <path d="M260,94 L260,86 L460,86 L460,94" class="bracket"/>
+  <text x="360.0" y="78" class="b" text-anchor="middle">the long-form explorer</text>
+  <path d="M496,94 L496,86 L696,86 L696,94" class="bracket"/>
+  <text x="596.0" y="78" class="b" text-anchor="middle">the macros tutorial</text>
+  <rect x="24" y="104" width="200" height="60" rx="6" class="module"/>
+  <text x="124.0" y="130" class="b" text-anchor="middle">Source text</text>
+  <text x="124.0" y="147" class="s m" text-anchor="middle">the code that you write</text>
+  <path d="M228,134 L256,134" class="edge" marker-end="url(#arrow)"/>
+  <rect x="260" y="104" width="200" height="60" rx="6" class="app"/>
+  <text x="360.0" y="130" class="b" text-anchor="middle">Parser</text>
+  <text x="360.0" y="147" class="s m" text-anchor="middle">text to AST</text>
+  <path d="M464,134 L492,134" class="edge" marker-end="url(#arrow)"/>
+  <rect x="496" y="104" width="200" height="60" rx="6" class="lib"/>
+  <text x="596.0" y="130" class="b" text-anchor="middle">Macro expansion</text>
+  <text x="596.0" y="147" class="s m" text-anchor="middle">macros run: AST to AST</text>
+  <path d="M700,134 L728,134" class="edge" marker-end="url(#arrow)"/>
+  <rect x="732" y="104" width="200" height="60" rx="6" class="lib"/>
+  <text x="832.0" y="130" class="b" text-anchor="middle">Compiler</text>
+  <text x="832.0" y="147" class="s m" text-anchor="middle">AST to BEAM bytecode</text>
+  <text x="32" y="192" class="mono">if count &gt; 0 do</text>
+  <text x="32" y="210" class="mono" xml:space="preserve">  :some</text>
+  <text x="32" y="228" class="mono">else</text>
+  <text x="32" y="246" class="mono" xml:space="preserve">  :none</text>
+  <text x="32" y="264" class="mono">end</text>
+  <text x="32" y="300" class="mono">IO.puts "hi"</text>
+  <text x="32" y="318" class="mono">String.split(t, ",", trim: true)</text>
+  <text x="268" y="192" class="b">removes</text>
+  <text x="268" y="211" class="s">1  optional parentheses</text>
+  <text x="268" y="230" class="s">2  keyword syntax</text>
+  <text x="268" y="249" class="s">3  optional brackets</text>
+  <text x="268" y="268" class="s">4  do … end blocks</text>
+  <text x="268" y="287" class="b">writes</text>
+  <text x="268" y="306" class="mono">5  a &gt; b as {:&gt;, meta, [a, b]}</text>
+  <text x="504" y="192" class="b">runs the macros</text>
+  <text x="504" y="211" class="mono">if, unless, def, defmodule</text>
+  <text x="504" y="230" class="mono">|&gt;, &amp;&amp;, ||, &lt;&gt;, @, use</text>
+  <text x="504" y="249" class="mono">scope, get, field, from, test</text>
+  <text x="504" y="268" class="s m">each one returns other code</text>
+  <text x="740" y="192" class="b">finds each function</text>
+  <text x="740" y="211" class="mono">&gt; is Kernel.&gt;/2 (imported)</text>
+  <text x="740" y="230" class="mono">for, case, &amp; are special</text>
+  <text x="740" y="249" class="s m">forms of the compiler</text>
+  <text x="740" y="268" class="s m">writes .beam files</text>
+  <rect x="24" y="322" width="908" height="30" rx="4" class="hl"/>
+  <text x="36" y="342" class="s">Short forms 1 to 4 give the same tree as their long forms. An operator stays a call node until a macro expands it or the compiler finds its function.</text>
+</svg>

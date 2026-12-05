@@ -1,0 +1,198 @@
+<!-- @desk -->
+<section id="desk" class="band desk" aria-labelledby="desk-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="desk-h">The request path</h2>
+      <p>Select a request, then step through the example. Each step shows the plug or the function that runs, the fields of <code>%Plug.Conn{}</code> that it changed, and the process that does the work. The order and the values come from a trace of a production build of the example.</p>
+    </div>
+    <ol class="flow" id="rp-flow" aria-label="Stages">
+      <li data-st="bandit">Bandit</li>
+      <li data-st="endpoint">Endpoint</li>
+      <li data-st="router">Router</li>
+      <li data-st="pipeline">Pipeline</li>
+      <li data-st="controller">Controller</li>
+      <li data-st="view">View</li>
+      <li data-st="error">Error page</li>
+      <li data-st="response">Response</li>
+    </ol>
+    <div class="rpgrid">
+      <div class="card">
+        <h3>Request</h3>
+        <div class="presets" id="rp-reqs" role="group" aria-label="Request"></div>
+      </div>
+      <div class="card">
+        <p class="rp-count" id="rp-count" aria-live="polite"></p>
+        <h3 id="rp-title"></h3>
+        <p class="rp-what" id="rp-what"></p>
+        <p class="rp-proc" id="rp-proc"></p>
+        <h4 class="rp-h">Changed in <code>%Plug.Conn{}</code></h4>
+        <div class="tw"><table class="rp-diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody id="rp-diff"></tbody></table></div>
+        <div class="stepper">
+          <button type="button" id="rp-prev">Back</button>
+          <button type="button" id="rp-next">Next</button>
+          <button type="button" id="rp-end">To the end</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>The conn after this step</h3>
+        <dl class="rp-conn" id="rp-conn"></dl>
+      </div>
+      <div class="card rp-wide">
+        <h3>All steps</h3>
+        <ol class="rp-steps" id="rp-steps"></ol>
+      </div>
+    </div>
+    <p class="note">The desk is a JavaScript model of the example. It copies the plugs, their order and the changes to the conn from a trace with <code>:erlang.trace/3</code> of a production build. It simplifies: it shows some fields of the conn only, the keys of <code>private</code> without their values, one example request ID and one example process ID. It leaves out <code>Plug.Conn.WrapperError</code>, which carries an exception from the controller to the endpoint. In development, three more plugs run after <code>Plug.Static</code>, and <code>Plug.Debugger</code> shows the errors in place of the error pages.</p>
+  </div>
+</section>
+
+<!-- @d-path -->
+<div class="try"><p>Try it in the <a href="#desk">request path</a>: select <b>GET an HTML page</b> and step through all 25 steps. Look at the <code>private</code> field: each library keeps its data there, and <code>assigns</code> stays for your own data.</p></div>
+
+<!-- @d-error -->
+<div class="try"><p>Try it in the <a href="#desk">request path</a>: compare <b>GET a supplier that does not exist</b> with <b>GET a path with no route</b>. Both give 404, but only the first has the security headers, and only the first closes the connection.</p></div>
+
+<!-- @d-halt -->
+<div class="try"><p>Try it in the <a href="#desk">request path</a>: select <b>POST JSON without the key</b>. <code>RequireApiKey</code> sets <code>halted: true</code>, and the router returns without a call to <code>OrderController</code>.</p></div>
+
+<!-- @d-fallback -->
+<div class="try"><p>Try it in the <a href="#desk">request path</a>: select <b>POST JSON with an invalid body</b>. <code>create/2</code> returns <code>{:error, changeset}</code>, and <code>FallbackController</code> builds the 422 response.</p></div>
+
+<!-- @d-csrf -->
+<div class="try"><p>Try it in the <a href="#desk">request path</a>: select <b>POST a form without the CSRF token</b>. The request from a browser stops at <code>protect_from_forgery</code>, the fifth plug of the pipeline, with 403.</p></div>
+
+<!-- @w-proc -->
+<div class="w" id="proc">
+  <h4>Which process runs each request</h4>
+  <p>A client sends three requests. Select how the client connects, and whether the second request raises an exception. The model follows <code>Bandit.HTTP1.Handler</code> and <code>Bandit.HTTP2.StreamProcess</code>. The process IDs are examples.</p>
+  <div class="seg" role="group" aria-label="Connection">
+    <button type="button" data-p="keep" aria-pressed="true">HTTP/1.1, one keep-alive connection</button>
+    <button type="button" data-p="new" aria-pressed="false">HTTP/1.1, a new connection for each request</button>
+    <button type="button" data-p="h2" aria-pressed="false">HTTP/2, one connection</button>
+  </div>
+  <label class="check"><input type="checkbox" id="proc-raise"> The second request raises <code>Ecto.NoResultsError</code></label>
+  <ol class="rp-rows" id="proc-out"></ol>
+  <p class="verdict" id="proc-v"></p>
+</div>
+
+<!-- @w-init -->
+<div class="w" id="init">
+  <h4>Where the plug reads the key</h4>
+  <p>The key in the configuration is <code>test-key</code> when the router compiles. Then the key changes to <code>rotated-key</code>, and a client sends <code>Bearer rotated-key</code>. Select where the plug reads the key, and the init mode. The results come from <code>plug_init_mode_test.exs</code>.</p>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Where the plug reads the key">
+      <button type="button" data-i="call" aria-pressed="true">In call/2</button>
+      <button type="button" data-i="init" aria-pressed="false">In init/1</button>
+    </div>
+    <div class="seg" role="group" aria-label="Init mode">
+      <button type="button" data-m="runtime" aria-pressed="true">:runtime (dev, test)</button>
+      <button type="button" data-m="compile" aria-pressed="false">:compile (production)</button>
+    </div>
+  </div>
+  <div class="code"><pre><code class="lang-elixir" id="init-code"></code></pre></div>
+  <div class="trip" id="init-out"></div>
+  <p class="verdict" id="init-v"></p>
+</div>
+
+<!-- @w-route -->
+<div class="w" id="route">
+  <h4>Match a path against the router</h4>
+  <p>Select a method and a path. The model tries the clauses of <code>__match_route__/3</code> in the order of the router, as the compiled code does. The routes are the 27 routes of the example in the test environment.</p>
+  <div class="ctl">
+    <label for="route-method">Method
+      <select id="route-method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+    </label>
+    <label for="route-path">Path
+      <input type="text" id="route-path" value="/suppliers/new" spellcheck="false" autocomplete="off">
+    </label>
+  </div>
+  <div class="seg" role="group" aria-label="Example paths">
+    <button type="button" data-r="GET /suppliers/7">GET /suppliers/7</button>
+    <button type="button" data-r="GET /suppliers/new">GET /suppliers/new</button>
+    <button type="button" data-r="DELETE /api/orders/12">DELETE /api/orders/12</button>
+    <button type="button" data-r="GET /api/orders/new">GET /api/orders/new</button>
+    <button type="button" data-r="GET /products/5/edit">GET /products/5/edit</button>
+    <button type="button" data-r="POST /nope">POST /nope</button>
+  </div>
+  <label class="check"><input type="checkbox" id="route-own"> Add <code>get "/suppliers/:id", SupplierController, :show</code> above <code>resources "/suppliers"</code></label>
+  <ol class="clauses rclauses" id="route-list"></ol>
+  <div class="out" id="route-out"></div>
+</div>
+
+<!-- @w-params -->
+<div class="w" id="params">
+  <h4>Merge the parameters</h4>
+  <p>Edit the query string and the form body of <code>POST /suppliers/7</code>. The model merges them as <code>Plug.Parsers</code> and the router do: the body wins over the query, the path wins over both, and the merge is shallow.</p>
+  <div class="ctl">
+    <label for="params-q">Query string
+      <input type="text" id="params-q" value="id=999&amp;page=2&amp;supplier[name]=query" spellcheck="false" autocomplete="off">
+    </label>
+    <label for="params-b">Form body
+      <input type="text" id="params-b" value="page=3&amp;supplier[email]=body" spellcheck="false" autocomplete="off">
+    </label>
+  </div>
+  <div class="trip" id="params-out"></div>
+</div>
+
+<!-- @w-heex -->
+<div class="w" id="heex">
+  <h4>Render the greeting</h4>
+  <p>Type a name for <code>ShopWeb.Greeting.greeting/1</code>, and select the environment. The model splits the template as the compiler does, and escapes the value as <code>Phoenix.HTML</code> does.</p>
+  <div class="ctl">
+    <label for="heex-name">The value of @name
+      <input type="text" id="heex-name" value="Ann" spellcheck="false" autocomplete="off">
+    </label>
+    <div class="seg" role="group" aria-label="Environment">
+      <button type="button" data-h="test" aria-pressed="true">test and production</button>
+      <button type="button" data-h="dev" aria-pressed="false">development</button>
+    </div>
+  </div>
+  <div class="trip heextrip" id="heex-out"></div>
+</div>
+
+<!-- @w-scope -->
+<div class="w" id="scope">
+  <h4>Call the Catalog with a scope</h4>
+  <p>Ann owns the product Lamp, and Ben owns the product Desk. Select the caller and the call. The model follows the generated functions of <code>Shop.Catalog</code>.</p>
+  <div class="seg" role="group" aria-label="Caller">
+    <button type="button" data-c="ann" aria-pressed="true">Ann</button>
+    <button type="button" data-c="ben" aria-pressed="false">Ben</button>
+    <button type="button" data-c="guest" aria-pressed="false">A guest: current_scope is nil</button>
+  </div>
+  <div class="seg" role="group" aria-label="Call">
+    <button type="button" data-a="list" aria-pressed="true">list_products/1</button>
+    <button type="button" data-a="get" aria-pressed="false">get_product!/2 for Lamp</button>
+    <button type="button" data-a="update" aria-pressed="false">update_product/3 for Lamp</button>
+    <button type="button" data-a="create" aria-pressed="false">create_product/2, then broadcast</button>
+  </div>
+  <div class="code"><pre><code class="lang-elixir" id="scope-code"></code></pre></div>
+  <div class="out" id="scope-out"></div>
+</div>
+
+<!-- @w-config -->
+<div class="w" id="config">
+  <h4>Read a value in a release</h4>
+  <p>The build machine has the value <code>"build"</code> in <code>config/prod.exs</code>. Select where production sets its value, and how the code reads it. The results come from a release of a copy of the example.</p>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Where production sets the value">
+      <button type="button" data-w="runtime" aria-pressed="true">config/runtime.exs sets "prod"</button>
+      <button type="button" data-w="none" aria-pressed="false">only config/prod.exs</button>
+    </div>
+  </div>
+  <div class="seg" role="group" aria-label="How the code reads the value">
+    <button type="button" data-k="fetch" aria-pressed="true">Application.fetch_env!/2 in a function</button>
+    <button type="button" data-k="attr" aria-pressed="false">@value Application.get_env/2</button>
+    <button type="button" data-k="compile" aria-pressed="false">@value Application.compile_env/2</button>
+  </div>
+  <div class="code"><pre><code class="lang-elixir" id="config-code"></code></pre></div>
+  <div class="trip" id="config-out"></div>
+</div>
+
+<!-- @w-recycle -->
+<div class="w" id="recycle">
+  <h4>Send a second request with the same conn</h4>
+  <p>Select the headers of the first request. <code>Phoenix.ConnTest</code> recycles the conn before the second request. The response of the first request sets the cookie <code>_shop_key</code>.</p>
+  <div class="hchecks" id="recycle-in"></div>
+  <div class="trip" id="recycle-out"></div>
+  <p class="verdict" id="recycle-v"></p>
+</div>

@@ -1,0 +1,44 @@
+/* VOICE everyday learning: a calm technical tutorial with working models beside the text
+   IDEA the request path: one conn goes through a list of functions, in one process
+   PICTURE the request path desk: select a request, step through the plugs, and watch the fields of the conn change
+   COLOUR light and dark themes from the variables in base.css; dark: ground #161d23, cards #212b33, red #ff6a5f, slate #7cc3e3
+   TYPE Inter 700 for titles, Inter for text, JetBrains Mono for code; rounded cards
+   LAYOUT title band, then the desk across the full width; below, a contents rail and one reading column; a phone stacks */
+.rpgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.rpgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.rpgrid>.card:nth-child(3),.rp-wide{grid-column:1/-1}}
+@media(min-width:1140px){.rpgrid{grid-template-columns:minmax(0,270px) minmax(0,1.3fr) minmax(0,1fr)}.rpgrid>.card:nth-child(3){grid-column:auto}}
+.rp-wide{grid-column:1/-1}
+#rp-reqs .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#rp-reqs .btn[aria-pressed=true] small{color:var(--bg);opacity:.8}
+.rp-count{margin:0 0 4px;font-size:13px;color:var(--mute)}
+.rp-what{margin:0 0 10px;max-width:none}
+.rp-proc{margin:0 0 12px;padding:8px 10px;background:var(--slate-soft);border-radius:8px;font-size:14px;max-width:none}
+.rp-h{font:600 15px/1.3 Inter,sans-serif;margin:0 0 4px}
+.rp-diff td,.rp-diff th{font-size:13px}
+.rp-diff td{font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere;font-variant-ligatures:none}
+.rp-diff td:first-child{white-space:nowrap}
+.rp-conn{margin:0;display:grid;gap:2px}
+.rp-conn div{display:grid;grid-template-columns:minmax(0,118px) minmax(0,1fr);gap:8px;padding:4px 6px;border-radius:6px}
+.rp-conn div.chg{background:var(--hit)}
+.rp-conn dt{font:600 12.5px/1.5 "JetBrains Mono",monospace;color:var(--mute)}
+.rp-conn dd{margin:0;font:12.5px/1.5 "JetBrains Mono",monospace;overflow-wrap:anywhere;font-variant-ligatures:none}
+.rp-steps{list-style:none;margin:0;padding:0;display:grid;gap:4px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.rp-steps li{max-width:none}
+.rp-steps button{width:100%;min-height:36px;display:flex;gap:8px;align-items:center;text-align:left;padding:4px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--card);font:12.5px/1.35 "JetBrains Mono",monospace;font-variant-ligatures:none}
+.rp-steps .n{flex:none;min-width:1.6em;color:var(--mute);font-family:Inter,sans-serif;font-weight:600}
+.rp-steps li.done button{border-color:var(--slate);color:var(--slate)}
+.rp-steps li.cur button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rp-steps li.cur .n{color:var(--bg)}
+.rp-steps li.err button{border-color:var(--red)}
+.flow li[data-st=error].on{background:var(--red);border-color:var(--red);color:var(--on-red)}
+.rp-rows{margin:12px 0 0;padding-left:22px;display:grid;gap:6px}
+.rp-rows li{max-width:none;font-size:15px}
+.rclauses{max-height:340px;overflow-y:auto}
+.rclauses li{grid-template-columns:28px minmax(0,1fr) minmax(0,110px)}
+.rclauses li.own{border-left:3px solid var(--red)}
+.heextrip div{white-space:pre-wrap}
+.badtrip div:nth-child(3){border-left:3px solid var(--red)}
+.verdict.bad{color:var(--red)}
+.hchecks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:12px}
+#proc .check,#route .check{margin-bottom:4px}
+#route-out,#scope-out{white-space:pre-line}

@@ -1,0 +1,12 @@
+<Layouts.app flash={@flash}>
+  <.header>
+    Edit Supplier {@supplier.id}
+    <:subtitle>Use this form to manage supplier records in your database.</:subtitle>
+  </.header>
+
+  <.supplier_form
+    changeset={@changeset}
+    action={~p"/suppliers/#{@supplier}"}
+    return_to={~p"/suppliers"}
+  />
+</Layouts.app>

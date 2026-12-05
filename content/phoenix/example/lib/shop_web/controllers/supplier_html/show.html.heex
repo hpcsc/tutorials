@@ -1,0 +1,19 @@
+<Layouts.app flash={@flash}>
+  <.header>
+    Supplier {@supplier.id}
+    <:subtitle>This is a supplier record from your database.</:subtitle>
+    <:actions>
+      <.button navigate={~p"/suppliers"}>
+        <.icon name="hero-arrow-left" />
+      </.button>
+      <.button variant="primary" navigate={~p"/suppliers/#{@supplier}/edit?return_to=show"}>
+        <.icon name="hero-pencil-square" /> Edit supplier
+      </.button>
+    </:actions>
+  </.header>
+
+  <.list>
+    <:item title="Name">{@supplier.name}</:item>
+    <:item title="Email">{@supplier.email}</:item>
+  </.list>
+</Layouts.app>

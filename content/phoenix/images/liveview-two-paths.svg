@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The two requests of one LiveView page take two different paths through the endpoint.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 372" width="956" height="372" role="img"
+     aria-label="Two paths for one LiveView page. First, the HTTP GET /products goes through the endpoint plugs, the router, the browser pipeline and require_authenticated_user, and Phoenix.LiveView.Plug renders the page with mount/3, where connected? is false. Second, the WebSocket to /live/websocket stops at socket_dispatch, the first plug of the endpoint. Phoenix.LiveView.Socket starts a LiveView process. The on_mount hook require_authenticated checks the user, and mount/3 runs again with connected? true. The router pipeline does not run for the WebSocket.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="372" class="bg"/>
+  <text x="24" y="32" class="title">A LiveView page uses two connections</text>
+  <text x="24" y="52" class="lead">The HTTP GET goes through the router pipeline. The WebSocket stops at socket_dispatch, so on_mount must check the user.</text>
+  <text x="24" y="92" class="head">1. HTTP GET /products</text>
+  <rect x="24" y="104" width="160" height="56" rx="6" class="lib"/>
+  <text x="104.0" y="128" class="b" text-anchor="middle">Endpoint plugs</text>
+  <text x="104.0" y="146" class="s m" text-anchor="middle">Plug.SSL to Plug.Session</text>
+  <path d="M184,132 L200,132" class="edge" marker-end="url(#arrow)"/>
+  <rect x="204" y="104" width="150" height="56" rx="6" class="lib"/>
+  <text x="279.0" y="128" class="b" text-anchor="middle">ShopWeb.Router</text>
+  <text x="279.0" y="146" class="s m" text-anchor="middle">match and pipeline</text>
+  <path d="M354,132 L370,132" class="edge" marker-end="url(#arrow)"/>
+  <rect x="374" y="104" width="190" height="56" rx="6" class="you"/>
+  <text x="469.0" y="128" class="b" text-anchor="middle">:browser and</text>
+  <text x="469.0" y="146" class="s m" text-anchor="middle">require_authenticated_user</text>
+  <path d="M564,132 L580,132" class="edge" marker-end="url(#arrow)"/>
+  <rect x="584" y="104" width="196" height="56" rx="6" class="rm"/>
+  <text x="682.0" y="128" class="b" text-anchor="middle">Phoenix.LiveView.Plug</text>
+  <text x="682.0" y="146" class="s m" text-anchor="middle">mount/3, connected? false</text>
+  <path d="M780,132 L796,132" class="edge" marker-end="url(#arrow)"/>
+  <rect x="800" y="104" width="132" height="56" rx="6" class="module"/>
+  <text x="866.0" y="128" class="b" text-anchor="middle">a full HTML page</text>
+  <text x="866.0" y="146" class="s m" text-anchor="middle">with the LiveView JS</text>
+  <text x="24" y="214" class="head">2. WebSocket /live/websocket</text>
+  <rect x="24" y="226" width="160" height="56" rx="6" class="lib"/>
+  <text x="104" y="250" class="monob" text-anchor="middle">socket_dispatch</text>
+  <text x="104" y="268" class="s m" text-anchor="middle">the first plug: it halts</text>
+  <rect x="204" y="226" width="360" height="56" rx="6" class="off"/>
+  <text x="384" y="250" class="bad" text-anchor="middle">the router and the pipelines do not run</text>
+  <text x="384" y="268" class="s m" text-anchor="middle">require_authenticated_user never sees this request</text>
+  <path d="M104,282 L104,316 L222,316" class="edge" marker-end="url(#arrow)"/>
+  <rect x="226" y="296" width="196" height="56" rx="6" class="lib"/>
+  <text x="324" y="320" class="b" text-anchor="middle">Phoenix.LiveView.Socket</text>
+  <text x="324" y="338" class="s m" text-anchor="middle">reads the session cookie</text>
+  <path d="M422,324 L438,324" class="edge" marker-end="url(#arrow)"/>
+  <rect x="442" y="296" width="270" height="56" rx="6" class="rm"/>
+  <text x="577" y="320" class="b" text-anchor="middle">LiveView process</text>
+  <text x="577" y="338" class="s m" text-anchor="middle">on_mount checks the user, then mount/3</text>
+  <path d="M712,324 L728,324" class="edge" marker-end="url(#arrow)"/>
+  <rect x="732" y="296" width="200" height="56" rx="6" class="module"/>
+  <text x="832" y="320" class="b" text-anchor="middle">events and diffs</text>
+  <text x="832" y="338" class="s m" text-anchor="middle">over the open WebSocket</text>
+  <path d="M832,160 L832,184 L12,184 L12,254 L20,254" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="470" y="178" class="label" text-anchor="middle">the JavaScript of the page opens the WebSocket</text>
+</svg>

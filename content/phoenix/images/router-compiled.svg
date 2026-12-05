@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  What the router DSL becomes when ShopWeb.Router compiles.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 400" width="956" height="400" role="img"
+     aria-label="Left: the route lines of ShopWeb.Router. Right: the functions that the hook writes. __match_route__/3 has one clause for each route, in the order of the router, and a last clause that returns :error. Each clause matches the method and the list of path segments, and returns the pipeline function, the controller and the action. Each different pipe_through list becomes one private function, such as __pipe_through0__/1 for the browser pipeline. call/2 decodes the path, calls __match_route__/3, runs the pipeline function and calls the controller, or raises NoRouteError.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="400" class="bg"/>
+  <text x="24" y="32" class="title">The router is a DSL that writes functions</text>
+  <text x="24" y="52" class="lead">The route lines only collect values. A @before_compile hook writes these functions at the end of the module.</text>
+  <rect x="24" y="76" width="372" height="300" rx="6" class="you"/>
+  <text x="40" y="98" class="b">lib/shop_web/router.ex</text>
+  <text x="40" y="122.0" class="mono">pipeline :browser do</text>
+  <text x="40" y="137.5" class="mono" xml:space="preserve">  plug :accepts, ["html"]</text>
+  <text x="40" y="153.0" class="mono" xml:space="preserve">  ...</text>
+  <text x="40" y="168.5" class="mono">end</text>
+  <text x="40" y="184.0" class="mono">pipeline :api do ... end</text>
+  <text x="40" y="215.0" class="mono">scope "/", ShopWeb do</text>
+  <text x="40" y="230.5" class="mono" xml:space="preserve">  pipe_through :browser</text>
+  <text x="40" y="246.0" class="mono" xml:space="preserve">  get "/", PageController, :home</text>
+  <text x="40" y="261.5" class="mono" xml:space="preserve">  resources "/suppliers",</text>
+  <text x="40" y="277.0" class="mono" xml:space="preserve">    SupplierController</text>
+  <text x="40" y="292.5" class="mono">end</text>
+  <text x="40" y="308.0" class="mono">scope "/api", ShopWeb do</text>
+  <text x="40" y="323.5" class="mono" xml:space="preserve">  pipe_through :api</text>
+  <text x="40" y="339.0" class="mono" xml:space="preserve">  resources "/orders", ...</text>
+  <text x="40" y="354.5" class="mono">end</text>
+  <path d="M398,226 L436,226" class="edge" marker-end="url(#arrow)"/>
+  <text x="417" y="216" class="s m" text-anchor="middle">hook</text>
+  <rect x="440" y="76" width="492" height="166" rx="6" class="gen"/>
+  <text x="456" y="98" class="b">__match_route__/3: one clause for each route, in order</text>
+  <text x="456" y="122" class="mono" xml:space="preserve">("GET", [], _)                        -&gt; PageController, :home</text>
+  <text x="456" y="139" class="mono" xml:space="preserve">("GET", ["suppliers"], _)             -&gt; :index</text>
+  <text x="456" y="156" class="mono">("GET", ["suppliers", _1, "edit"], _) -&gt; :edit</text>
+  <text x="456" y="173" class="mono" xml:space="preserve">("GET", ["suppliers", "new"], _)      -&gt; :new</text>
+  <text x="456" y="190" class="mono" xml:space="preserve">("GET", ["suppliers", _1], _)         -&gt; :show</text>
+  <text x="456" y="207" class="mono" xml:space="preserve">...  28 clauses in the test environment</text>
+  <text x="456" y="224" class="mono" xml:space="preserve">(_verb, _path, _host)                 -&gt; :error</text>
+  <rect x="440" y="254" width="240" height="122" rx="6" class="gen"/>
+  <text x="456" y="276" class="monob">__pipe_through0__/1</text>
+  <text x="456" y="294" class="monob">__pipe_through1__/1</text>
+  <text x="456" y="312" class="monob">__pipe_through2__/1</text>
+  <text x="456" y="336" class="s m">one for each different</text>
+  <text x="456" y="352" class="s m">pipe_through list, compiled</text>
+  <text x="456" y="368" class="s m">by Plug.Builder</text>
+  <rect x="692" y="254" width="240" height="122" rx="6" class="gen"/>
+  <text x="708" y="276" class="monob">call/2</text>
+  <text x="708" y="296" class="s m">decodes path_info</text>
+  <text x="708" y="312" class="s m">calls __match_route__/3</text>
+  <text x="708" y="328" class="s m">runs the pipeline function</text>
+  <text x="708" y="344" class="s m">calls the controller,</text>
+  <text x="708" y="360" class="s m">or raises NoRouteError</text>
+</svg>

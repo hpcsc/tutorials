@@ -1,0 +1,112 @@
+<!-- @desk -->
+<section id="lens" class="band desk" aria-labelledby="lens-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="lens-h">The shape lens</h2>
+      <p>One function with three shapes. Select the input lines and the chunk size, then step through <code>Payments.totals/2</code>. Each stage names its shape and the law that makes the stage safe. <a href="#6-all-three-shapes-in-one-function">Section 6</a> explains the function.</p>
+    </div>
+    <div class="dgrid">
+      <div class="card">
+        <h3>Input lines</h3>
+        <div class="presets" id="ln-in" role="group" aria-label="Input lines"></div>
+        <h3>Chunk size</h3>
+        <div class="seg" id="ln-size" role="group" aria-label="Chunk size"></div>
+      </div>
+      <div class="card">
+        <ol class="flow lnflow" id="ln-flow" aria-label="Stages"></ol>
+        <h3 id="ln-title"></h3>
+        <div class="code lncode"><pre><code class="lang-elixir" id="ln-code"></code></pre></div>
+        <div id="ln-view" class="lnview" aria-live="polite"></div>
+        <div class="stepper">
+          <button type="button" id="ln-prev">Back</button>
+          <button type="button" id="ln-next">Next</button>
+          <span id="ln-count"></span>
+        </div>
+      </div>
+      <div class="card rd">
+        <h3>The shape of this stage</h3>
+        <p class="lnshape" id="ln-shape"></p>
+        <p class="lnlaw" id="ln-law"></p>
+        <h3>The result for each chunk size</h3>
+        <div class="tw"><table class="lnsizes"><thead><tr><th>Chunk size</th><th><code>Payments.totals/2</code> returns</th></tr></thead><tbody id="ln-sizes"></tbody></table></div>
+        <p class="hint" id="ln-same"></p>
+      </div>
+    </div>
+    <p class="note">The example project ran <code>Payments.totals/2</code> and each stage of it with Elixir 1.20.4, for each input and each chunk size. A test of the example project checks that the data on this page is its output.</p>
+  </div>
+</section>
+
+<!-- @d-desk -->
+<div class="try"><p>Try it in the <a href="#lens">shape lens</a> at the top of the page: select <b>Line 3 has bad cents</b>, and step to the end. Then select <b>No lines</b>, and compare the chunk sizes.</p></div>
+
+<!-- @w-functor -->
+<div class="w" id="fn">
+  <h4>map changes the values and keeps the shape</h4>
+  <p>Select a container and two functions. The first row maps with <code>f</code> and then with <code>g</code>. The second row maps one time with a function that calls <code>f</code> and then <code>g</code>. The example project ran each line of code.</p>
+  <div class="seg" id="fn-c" role="group" aria-label="Container"></div>
+  <div class="fnpick">
+    <div><span class="lbl">f</span><div class="seg" id="fn-f" role="group" aria-label="First function f"></div></div>
+    <div><span class="lbl">g</span><div class="seg" id="fn-g" role="group" aria-label="Second function g"></div></div>
+  </div>
+  <div class="fnrows" id="fn-rows"></div>
+  <p class="verdict" id="fn-v"></p>
+</div>
+
+<!-- @w-order -->
+<div class="w" id="ord">
+  <h4>When does each call run?</h4>
+  <p>Select a form of the code. Each row is one element of the list, and each column is one call. Select <b>Start again</b> to see the calls one at a time. The calls come from <code>Trace.calls/0</code> in the example project.</p>
+  <div class="seg" id="ord-f" role="group" aria-label="Form of the code"></div>
+  <div class="code"><pre><code class="lang-elixir" id="ord-code"></code></pre></div>
+  <div class="ordwrap"><div class="ordgrid" id="ord-grid"></div></div>
+  <p class="steptext" id="ord-text" aria-live="polite"></p>
+  <div class="stepper">
+    <button type="button" id="ord-start">Start again</button>
+    <button type="button" id="ord-prev">Back</button>
+    <button type="button" id="ord-next">Next</button>
+    <button type="button" id="ord-all">Show all</button>
+    <span id="ord-count"></span>
+  </div>
+</div>
+
+<!-- @w-monoid -->
+<div class="w" id="mo">
+  <h4>Group the values in any way</h4>
+  <p>Select a combine function and a grouping. The tree shows each call of the combine function, from the values at the bottom to the result at the top. A dashed box is the empty value. The example project ran the code of each grouping.</p>
+  <div class="seg" id="mo-op" role="group" aria-label="Combine function"></div>
+  <div class="seg" id="mo-g" role="group" aria-label="Grouping"></div>
+  <div class="code"><pre><code class="lang-elixir" id="mo-code"></code></pre></div>
+  <div class="motree" id="mo-tree"></div>
+  <div class="tw"><table class="mot"><thead><tr><th>Grouping</th><th>Result</th><th>Same as <code>Enum.reduce/3</code></th></tr></thead><tbody id="mo-table"></tbody></table></div>
+  <p class="verdict" id="mo-v"></p>
+</div>
+
+<!-- @w-nest -->
+<div class="w" id="ne">
+  <h4>map puts a container inside a container, and bind does not</h4>
+  <p>Select an input and an operation. The step returns a container, so map gives the container of the step inside the container of the input. bind gives the container of the step. The example project ran each line of code.</p>
+  <div class="seg" id="ne-in" role="group" aria-label="Input"></div>
+  <div class="seg" id="ne-op" role="group" aria-label="Operation"></div>
+  <div class="code"><pre><code class="lang-elixir" id="ne-code"></code></pre></div>
+  <div class="nerow" id="ne-row"></div>
+  <p class="out" id="ne-out"></p>
+  <p class="verdict" id="ne-v"></p>
+</div>
+
+<!-- @w-monad -->
+<div class="w" id="mn">
+  <h4>Step through a chain of steps that can fail</h4>
+  <p>Select a line and a form of the code, then step. In the three forms of <code>Payment.parse/1</code>, each step gets the value of the ok result before it, and the first error goes to the end. The form <b>check: all errors</b> runs the two independent steps and collects both errors. The example project ran each Elixir form on each line. The Go form is a comparison, and it did not run.</p>
+  <div class="seg" id="mn-in" role="group" aria-label="Line"></div>
+  <div class="seg" id="mn-form" role="group" aria-label="Form of the code"></div>
+  <ol class="stations mnst" id="mn-st" aria-label="Steps"></ol>
+  <div class="mngrid">
+    <div class="code mncode"><pre><code id="mn-code"></code></pre></div>
+    <div class="mnio" id="mn-io" aria-live="polite"></div>
+  </div>
+  <div class="stepper">
+    <button type="button" id="mn-prev">Back</button>
+    <button type="button" id="mn-next">Next</button>
+    <span id="mn-count"></span>
+  </div>
+</div>

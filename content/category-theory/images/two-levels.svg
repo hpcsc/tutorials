@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Values live on one level and containers on the level above. Result.ok/1, Result.map/2, Result.bind/2 and Result.all/1 move between them.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 412" width="956" height="412" role="img"
+     aria-label="Two horizontal bands: containers, {:ok, a} or {:error, reason}, on top, and values, a, below. Four columns. Result.ok/1 puts a value into a container: 1250 below goes up to {:ok, 1250}. Its signature is a -&gt; result(a). Result.map/2 lifts a function: below, &amp;(&amp;1 * 2) turns 1250 into 2500. A dashed arrow labelled lift goes up to the same function in the top band, where Result.map turns {:ok, 1250} into {:ok, 2500}. Its signature is (a -&gt; b) -&gt; (result(a) -&gt; result(b)). Result.bind/2 lifts a function that crosses the levels: Payment.parse/1 goes from &quot;ann,1250&quot; below up to {:ok, %Payment{...}} above, and in the top band Result.bind(&amp;Payment.parse/1) turns {:ok, &quot;ann,1250&quot;} into {:ok, %Payment{...}}. Its signature is (a -&gt; result(b)) -&gt; (result(a) -&gt; result(b)). Result.all/1 swaps two containers: in the top band, the list of results [{:ok, 1}, {:ok, 2}] becomes the result of a list {:ok, [1, 2]}. Enum.map/2 and then Result.all/1 is traverse. Its signature is [result(a)] -&gt; result([a]).">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="412" class="bg"/>
+  <text x="24" y="32" class="title">Two levels: values and containers</text>
+  <text x="24" y="52" class="lead">F# for Fun and Profit calls the two levels the normal world and the elevated world.</text>
+  <rect x="24" y="124" width="908" height="126" rx="8" class="app"/>
+  <rect x="24" y="270" width="908" height="84" rx="8" class="module"/>
+  <text x="32" y="140" class="s b">containers: {:ok, a} or {:error, reason}</text>
+  <text x="32" y="286" class="s b">values: a</text>
+  <text x="24" y="84" class="monob">Result.ok/1</text>
+  <text x="24" y="100" class="s m">puts a value</text>
+  <text x="24" y="114" class="s m">into a container</text>
+  <text x="24" y="378" class="mono">a -&gt; result(a)</text>
+  <text x="176" y="84" class="monob">Result.map/2</text>
+  <text x="176" y="100" class="s m">lifts a function</text>
+  <text x="176" y="378" class="mono">(a -&gt; b) -&gt;</text>
+  <text x="176" y="394" class="mono" xml:space="preserve">  (result(a) -&gt; result(b))</text>
+  <text x="414" y="84" class="monob">Result.bind/2</text>
+  <text x="414" y="100" class="s m">lifts a function that crosses the levels</text>
+  <text x="414" y="378" class="mono">(a -&gt; result(b)) -&gt;</text>
+  <text x="414" y="394" class="mono" xml:space="preserve">  (result(a) -&gt; result(b))</text>
+  <text x="726" y="84" class="monob">Result.all/1</text>
+  <text x="726" y="100" class="s m">swaps two containers</text>
+  <text x="726" y="378" class="mono">[result(a)] -&gt; result([a])</text>
+  <rect x="54" y="200" width="86" height="24" rx="6" class="you"/>
+  <text x="97.0" y="217" class="mono" text-anchor="middle">{:ok, 1250}</text>
+  <rect x="73" y="304" width="48" height="24" rx="6" class="you"/>
+  <text x="97.0" y="321" class="mono" text-anchor="middle">1250</text>
+  <path d="M97,304 L97,228" class="edge" marker-end="url(#arrow)"/>
+  <rect x="180" y="200" width="86" height="24" rx="6" class="you"/>
+  <text x="223.0" y="217" class="mono" text-anchor="middle">{:ok, 1250}</text>
+  <rect x="312" y="200" width="86" height="24" rx="6" class="you"/>
+  <text x="355.0" y="217" class="mono" text-anchor="middle">{:ok, 2500}</text>
+  <text x="289" y="176" class="mono" text-anchor="middle">Result.map(</text>
+  <text x="289" y="190" class="mono" text-anchor="middle">&amp;(&amp;1 * 2))</text>
+  <path d="M268,212 L308,212" class="edge" marker-end="url(#arrow)"/>
+  <rect x="196" y="304" width="48" height="24" rx="6" class="you"/>
+  <text x="220.0" y="321" class="mono" text-anchor="middle">1250</text>
+  <rect x="334" y="304" width="48" height="24" rx="6" class="you"/>
+  <text x="358.0" y="321" class="mono" text-anchor="middle">2500</text>
+  <text x="289" y="298" class="mono" text-anchor="middle">&amp;(&amp;1 * 2)</text>
+  <path d="M246,316 L330,316" class="edge" marker-end="url(#arrow)"/>
+  <path d="M289,284 L289,218" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="296" y="244" class="s b m">lift</text>
+  <rect x="422" y="150" width="128" height="24" rx="6" class="you"/>
+  <text x="486.0" y="167" class="mono" text-anchor="middle">{:ok, "ann,1250"}</text>
+  <text x="564" y="160" class="mono">Result.bind(</text>
+  <text x="564" y="174" class="mono">&amp;Payment.parse/1)</text>
+  <path d="M486,174 L486,220 L554,220" class="edge" marker-end="url(#arrow)"/>
+  <rect x="558" y="208" width="150" height="24" rx="6" class="you"/>
+  <text x="633.0" y="225" class="mono" text-anchor="middle">{:ok, %Payment{...}}</text>
+  <rect x="422" y="304" width="84" height="24" rx="6" class="you"/>
+  <text x="464.0" y="321" class="mono" text-anchor="middle">"ann,1250"</text>
+  <path d="M474,304 L610,236" class="edge" marker-end="url(#arrow)"/>
+  <text x="526" y="296" class="label">Payment.parse/1</text>
+  <text x="730" y="150" class="s m">a list of results</text>
+  <rect x="730" y="156" width="152" height="24" rx="6" class="you"/>
+  <text x="806.0" y="173" class="mono" text-anchor="middle">[{:ok, 1}, {:ok, 2}]</text>
+  <path d="M766,182 L766,198" class="edge" marker-end="url(#arrow)"/>
+  <text x="778" y="195" class="mono">Result.all/1</text>
+  <rect x="730" y="202" width="104" height="24" rx="6" class="you"/>
+  <text x="782.0" y="219" class="mono" text-anchor="middle">{:ok, [1, 2]}</text>
+  <text x="730" y="242" class="s m">a result of a list</text>
+  <text x="730" y="304" class="s">Enum.map/2 and then</text>
+  <text x="730" y="320" class="s">Result.all/1 is traverse.</text>
+</svg>

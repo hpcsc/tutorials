@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Functions are arrows between types. Composition joins two arrows, and the pipe can group its steps in any way.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 510" width="956" height="510" role="img"
+     aria-label="Top: three types, String.t(), a list of String.t() and non_neg_integer(). The arrow String.split/1 goes from the first type to the second, and the arrow length/1 goes from the second to the third. Function.identity/1 is a loop on the middle type: it returns its input. A long arrow below joins the first type to the third: fn text -&gt; text |&gt; String.split() |&gt; length() end, the composition of the two arrows. Bottom: the pipeline text |&gt; String.trim() |&gt; String.split() |&gt; length(), drawn twice. The first time, a frame groups String.trim() and String.split() into the named function words/1. The second time, a frame groups String.split() and length() into word_count/1. Any group of steps can become a named function, and the result does not change. For the text &quot;  a b c &quot;, both forms return 3.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="510" class="bg"/>
+  <text x="24" y="32" class="title">Functions are arrows between types</text>
+  <text x="24" y="52" class="lead">In code, the objects of a category are types and the arrows are functions. The pipe joins the arrows.</text>
+  <rect x="60" y="120" width="150" height="32" rx="6" class="lib"/>
+  <text x="135" y="141" class="monob" text-anchor="middle">String.t()</text>
+  <rect x="403" y="120" width="150" height="32" rx="6" class="lib"/>
+  <text x="478" y="141" class="monob" text-anchor="middle">[String.t()]</text>
+  <rect x="746" y="120" width="150" height="32" rx="6" class="lib"/>
+  <text x="821" y="141" class="monob" text-anchor="middle">non_neg_integer()</text>
+  <path d="M214,136 L399,136" class="edge" marker-end="url(#arrow)"/>
+  <text x="306" y="128" class="label" text-anchor="middle">String.split/1</text>
+  <path d="M557,136 L742,136" class="edge" marker-end="url(#arrow)"/>
+  <text x="650" y="128" class="label" text-anchor="middle">length/1</text>
+  <path d="M455,120 C443,82 515,82 503,118" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="478" y="82" class="label" text-anchor="middle">Function.identity/1</text>
+  <path d="M135,154 C135,214 821,214 821,158" class="edge" marker-end="url(#arrow)"/>
+  <text x="478" y="226" class="label" text-anchor="middle">fn text -&gt; text |&gt; String.split() |&gt; length() end</text>
+  <text x="478" y="246" class="s m" text-anchor="middle">Composition gives one arrow from two arrows. The identity arrow returns its input.</text>
+  <path d="M24,264 L932,264" class="divider"/>
+  <text x="24" y="292" class="head">The pipe is associative: you can group its steps in any way</text>
+  <rect x="134" y="314" width="286" height="44" rx="8" class="frame"/>
+  <text x="277.0" y="376" class="monob" text-anchor="middle">words/1</text>
+  <rect x="40" y="322" width="56" height="28" rx="6" class="you"/>
+  <text x="68.0" y="341" class="mono" text-anchor="middle">text</text>
+  <rect x="140" y="322" width="112" height="28" rx="6" class="you"/>
+  <text x="196.0" y="341" class="mono" text-anchor="middle">String.trim()</text>
+  <rect x="296" y="322" width="118" height="28" rx="6" class="you"/>
+  <text x="355.0" y="341" class="mono" text-anchor="middle">String.split()</text>
+  <rect x="458" y="322" width="74" height="28" rx="6" class="you"/>
+  <text x="495.0" y="341" class="mono" text-anchor="middle">length()</text>
+  <text x="118" y="341" class="mono m" text-anchor="middle">|&gt;</text>
+  <text x="274" y="341" class="mono m" text-anchor="middle">|&gt;</text>
+  <text x="436" y="341" class="mono m" text-anchor="middle">|&gt;</text>
+  <text x="560" y="328" class="monob">text |&gt; words() |&gt; length()</text>
+  <text x="560" y="346" class="mono">defp words(text),</text>
+  <text x="560" y="364" class="mono" xml:space="preserve">  do: text |&gt; String.trim() |&gt; String.split()</text>
+  <rect x="290" y="394" width="248" height="44" rx="8" class="frame"/>
+  <text x="414.0" y="456" class="monob" text-anchor="middle">word_count/1</text>
+  <rect x="40" y="402" width="56" height="28" rx="6" class="you"/>
+  <text x="68.0" y="421" class="mono" text-anchor="middle">text</text>
+  <rect x="140" y="402" width="112" height="28" rx="6" class="you"/>
+  <text x="196.0" y="421" class="mono" text-anchor="middle">String.trim()</text>
+  <rect x="296" y="402" width="118" height="28" rx="6" class="you"/>
+  <text x="355.0" y="421" class="mono" text-anchor="middle">String.split()</text>
+  <rect x="458" y="402" width="74" height="28" rx="6" class="you"/>
+  <text x="495.0" y="421" class="mono" text-anchor="middle">length()</text>
+  <text x="118" y="421" class="mono m" text-anchor="middle">|&gt;</text>
+  <text x="274" y="421" class="mono m" text-anchor="middle">|&gt;</text>
+  <text x="436" y="421" class="mono m" text-anchor="middle">|&gt;</text>
+  <text x="560" y="408" class="monob">text |&gt; String.trim() |&gt; word_count()</text>
+  <text x="560" y="426" class="mono">defp word_count(text),</text>
+  <text x="560" y="444" class="mono" xml:space="preserve">  do: text |&gt; String.split() |&gt; length()</text>
+  <rect x="24" y="474" width="908" height="26" rx="4" class="hl"/>
+  <text x="36" y="491" class="s">Any group of steps can become a named function. The result does not change. For the text "  a b c ", both forms return 3.</text>
+</svg>

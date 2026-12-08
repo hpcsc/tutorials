@@ -120,7 +120,7 @@ main{max-width:900px}
 .code .ss{color:var(--red)}
 .code .nc,.code .nn,.code .na,.code .m,.code .mi,.code .mf,.code .mh,.code .mo,.code .mb{color:var(--slate)}
 .code .k,.code .kd,.code .kn,.code .kr,.code .kc,.code .kp,.code .kt,.code .ow,.code .no{font-weight:600}
-.w{margin:22px 0;padding:16px 18px;border:1px solid var(--rule);border-radius:14px;background:var(--card)}
+div.w{margin:22px 0;padding:16px 18px;border:1px solid var(--rule);border-radius:14px;background:var(--card)}
 .w h4{font:600 17px/1.3 Inter,sans-serif;margin:0 0 4px}
 .w>p{margin:0 0 12px;font-size:15px;color:var(--mute)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}

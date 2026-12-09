@@ -3,7 +3,7 @@
   A monoid lets you keep the totals and add only the new payments.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 420" width="956" height="420" role="img"
-     aria-label="On Monday, Totals.of/1 turns the lines ann,1250 and bob,300 into %{&quot;ann&quot; =&gt; 1250, &quot;bob&quot; =&gt; 300}, the stored totals. On Tuesday, Totals.of/1 turns only the new lines ann,450 and cy,75 into %{&quot;ann&quot; =&gt; 450, &quot;cy&quot; =&gt; 75}. Totals.combine/2 joins the two maps into %{&quot;ann&quot; =&gt; 1700, &quot;bob&quot; =&gt; 300, &quot;cy&quot; =&gt; 75}, the totals after Tuesday. The law is Totals.of(monday ++ tuesday) == Totals.combine(Totals.of(monday), Totals.of(tuesday)). The code does not read the payments of Monday again.">
+     aria-label="On Monday, Totals.of/1 turns the lines ann,1250 and bob,300 into %{&quot;ann&quot; =&gt; 1250, &quot;bob&quot; =&gt; 300}, the stored totals. On Tuesday, Totals.of/1 turns only the new lines ann,450 and cy,75 into %{&quot;ann&quot; =&gt; 450, &quot;cy&quot; =&gt; 75}. Totals.combine/2 joins the two maps into %{&quot;ann&quot; =&gt; 1700, &quot;bob&quot; =&gt; 300, &quot;cy&quot; =&gt; 75}, the totals after Tuesday. The rule is Totals.of(monday ++ tuesday) == Totals.combine(Totals.of(monday), Totals.of(tuesday)). The code does not read the payments of Monday again.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }

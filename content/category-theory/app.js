@@ -42,7 +42,7 @@ const lines = (text, classOf) => text.split('\n').map((line, i) => {
 
 const arrow = label => `<span class="arr">${label}</span>`;
 
-/* The shape lens */
+/* Payments.totals/2, step by step */
 {
   const L = DATA.desk;
   const STAGES = [
@@ -50,29 +50,29 @@ const arrow = label => `<span class="arr">${label}</span>`;
       flow: '1 · Parse',
       title: 'Parse each line',
       marks: ['|> Enum.map(&Payment.parse/1)'],
-      shape: '<b>Functor</b> on the list. Inside each element, <b>monad</b>: <code>Payment.parse/1</code> is a <code>with</code>.',
-      law: () => 'Enum.map/2 keeps the shape: each line gives one result, in the same order. Each Payment.parse/1 stops at its first error.'
+      pattern: '<b>Functor</b>: <code>Enum.map/2</code> on the list. Each call of <code>Payment.parse/1</code> is a <b>monad</b>: a <code>with</code> of three steps.',
+      rule: () => 'Enum.map/2 keeps the structure of the list: each line gives one result, in the same order. Each Payment.parse/1 stops at its first error.'
     },
     {
       flow: '2 · Collect',
       title: 'Collect the results',
       marks: ['|> Result.all()'],
-      shape: '<b>Monad</b>: the first error stops the work.',
-      law: () => 'Result.all/1 goes through the results in order. It returns the first error, or one ok result with all payments.'
+      pattern: '<b>Monad</b>: the first error stops the work.',
+      rule: () => 'Result.all/1 goes through the results in order. It returns the first error, or one ok result with all payments.'
     },
     {
       flow: '3 · Chunks',
       title: 'Total each chunk in a process',
       marks: ['|> Result.map(', '|> Enum.chunk_every(chunk_size)', '|> Task.async_stream(&of/1)'],
-      shape: '<b>Functor</b> on the result, and a <b>monoid</b> inside it.',
-      law: () => 'Result.map/2 calls Totals.of/2 only on an ok result. Totals.of/1 adds up each chunk in its own process, from the empty value %{}.'
+      pattern: '<b>Functor</b>: <code>Result.map/2</code> on the result. Inside it, a <b>monoid</b>: the totals.',
+      rule: () => 'Result.map/2 calls Totals.of/2 only on an ok result. Totals.of/1 adds up each chunk in its own process, from the identity element %{}.'
     },
     {
       flow: '4 · Combine',
       title: 'Combine the parts',
       marks: ['|> Result.map(', '|> Enum.reduce(empty()'],
-      shape: '<b>Monoid</b>: <code>Totals.combine/2</code> and <code>%{}</code>.',
-      law: () => 'Totals.combine/2 is associative, so the chunk size does not change the totals. For no lines, the result is the empty value %{}.'
+      pattern: '<b>Monoid</b>: <code>Totals.combine/2</code> with the identity element <code>%{}</code>.',
+      rule: () => 'Totals.combine/2 is associative, so the chunk size does not change the totals. For no lines, the result is the identity element %{}.'
     }
   ];
   const source = `${L.code}\n\n${L.totals_code}`;
@@ -109,7 +109,7 @@ const arrow = label => `<span class="arr">${label}</span>`;
       ? 'No part to combine. The error of stage 2 is the result.'
       : parts
         ? `Enum.reduce/3 starts from %{} and combines ${parts} ${parts === 1 ? 'part' : 'parts'} with Totals.combine/2.`
-        : 'No part to combine. Enum.reduce/3 returns its start value, the empty value %{}.';
+        : 'No part to combine. Enum.reduce/3 returns its start value, the identity element %{}.';
     return `<p class="lnlead">${esc(lead)}</p><p class="out${run.chunks ? '' : ' bad'}">${esc(run.result)}</p>`;
   };
 
@@ -122,8 +122,8 @@ const arrow = label => `<span class="arr">${label}</span>`;
     $('#ln-title').textContent = s.title;
     $('#ln-code').innerHTML = lines(source, line => s.marks.some(m => line.trim().startsWith(m)) ? 'hl' : '');
     $('#ln-view').innerHTML = view(run, stage);
-    $('#ln-shape').innerHTML = s.shape;
-    $('#ln-law').textContent = s.law(run);
+    $('#ln-pattern').innerHTML = s.pattern;
+    $('#ln-rule').textContent = s.rule(run);
     $('#ln-sizes').innerHTML = L.chunk_sizes.map(n =>
       `<tr${n === size ? ' class="cur"' : ''}><td>${n}</td><td>${esc(L.runs[`${preset} ${n}`].result)}</td></tr>`).join('');
     $('#ln-same').textContent = run.same_for_all_sizes
@@ -139,7 +139,7 @@ const arrow = label => `<span class="arr">${label}</span>`;
   draw();
 }
 
-/* map changes the values and keeps the shape */
+/* map changes the values and keeps the structure */
 {
   const F = DATA.functor;
   let container = 'list', f = 'double', g = 'add_one';
@@ -267,7 +267,7 @@ const arrow = label => `<span class="arr">${label}</span>`;
     }).join('');
     const results = new Set(o.groupings.map(x => x.result));
     let text = o.monoid
-      ? `All four groupings give ${first}. The combine function is associative, and the empty value ${o.empty} changes nothing.`
+      ? `All four groupings give ${first}. The combine operation is associative, and the identity element ${o.empty} changes nothing.`
       : `The four groupings give ${results.size} different results. Subtraction is not associative, so the grouping changes the result.`;
     if (g.combined !== g.result) text += ` Mean.value/1 turns ${g.combined} into ${g.result} at the end.`;
     $('#mo-v').textContent = text;

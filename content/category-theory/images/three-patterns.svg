@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Three shapes in Elixir code: a functor maps, a monoid combines, a monad binds.
+  Three patterns in Elixir code: a monoid combines, a functor maps, a monad binds.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 448" width="956" height="448" role="img"
-     aria-label="Three panels. Functor, map: change the values and keep the shape. Enum.map with a function that doubles turns [1, 2, 3] into [2, 4, 6]: three values in the same order. The signature is map(container(a), (a -&gt; b)) :: container(b). In Elixir: Enum.map/2, Stream.map/2, Map.new/2 and Result.map/2. Monoid, combine: two values in, one value of the same type out. (3 + 1) + 4 and 3 + (1 + 4) both give 8, and the empty value 0 changes nothing. The signatures are combine(m, m) :: m and empty() :: m. In Elixir: + and 0, &lt;&gt; and the empty string, ++ and the empty list, Totals.combine/2 and the empty map. Monad, bind: chain steps that return a container. With the step Payment.parse/1, Result.map/2 turns {:ok, &quot;ann,1250&quot;} into the nested {:ok, {:ok, %Payment{}}}, and Result.bind/2 gives one container: {:ok, %Payment{}}. The signature is bind(container(a), (a -&gt; container(b))) :: container(b). In Elixir: with, Result.bind/2, Enum.flat_map/2 and for.">
+     aria-label="Three panels. Monoid, combine: two values in, one value of the same type out. (3 + 1) + 4 and 3 + (1 + 4) both give 8, and the identity element 0 changes nothing. The signatures are combine(m, m) :: m and empty() :: m. In Elixir: + and 0, &lt;&gt; and the empty string, ++ and the empty list, Totals.combine/2 and the empty map. Functor, map: change the values and keep the structure. Enum.map with a function that doubles turns [1, 2, 3] into [2, 4, 6]: three values in the same order. The signature is map(container(a), (a -&gt; b)) :: container(b). In Elixir: Enum.map/2, Stream.map/2, Map.new/2 and Result.map/2. Monad, bind: chain steps that return a container. With the step Payment.parse/1, Result.map/2 turns {:ok, &quot;ann,1250&quot;} into the nested {:ok, {:ok, %Payment{}}}, and Result.bind/2 gives one container: {:ok, %Payment{}}. The signature is bind(container(a), (a -&gt; container(b))) :: container(b). In Elixir: with, Result.bind/2, Enum.flat_map/2 and for.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -89,58 +89,58 @@
     <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
   <rect x="0" y="0" width="956" height="448" class="bg"/>
-  <text x="24" y="32" class="title">Three shapes in Elixir code</text>
-  <text x="24" y="52" class="lead">Each shape is a function with a fixed signature and a set of laws. The highlighted parts are the values.</text>
+  <text x="24" y="32" class="title">Three patterns in Elixir code</text>
+  <text x="24" y="52" class="lead">Each pattern has a function with a fixed signature, and rules for that function. The highlights show the groups for combine and the values for map.</text>
   <rect x="24" y="72" width="296" height="356" rx="8" class="module"/>
   <rect x="330" y="72" width="296" height="356" rx="8" class="module"/>
   <rect x="636" y="72" width="296" height="356" rx="8" class="module"/>
-  <text x="40" y="100" class="head">Functor: map</text>
-  <text x="40" y="120" class="s m">Change the values, keep the shape.</text>
-  <rect x="44" y="136" width="100" height="30" rx="6" class="you"/>
-  <text x="62.95" y="156" class="mono">[</text>
-  <rect x="67.85000000000001" y="143" width="10.9" height="18" rx="3" class="hl"/>
-  <text x="69.85000000000001" y="156" class="mono">1</text>
-  <text x="76.75000000000001" y="156" class="mono">, </text>
-  <rect x="88.55000000000001" y="143" width="10.9" height="18" rx="3" class="hl"/>
-  <text x="90.55000000000001" y="156" class="mono">2</text>
-  <text x="97.45000000000002" y="156" class="mono">, </text>
-  <rect x="109.25000000000001" y="143" width="10.9" height="18" rx="3" class="hl"/>
-  <text x="111.25000000000001" y="156" class="mono">3</text>
-  <text x="118.15000000000002" y="156" class="mono">]</text>
-  <path d="M94,170 L94,208" class="edge" marker-end="url(#arrow)"/>
-  <text x="106" y="194" class="mono">Enum.map(&amp;(&amp;1 * 2))</text>
-  <rect x="44" y="214" width="100" height="30" rx="6" class="you"/>
-  <text x="62.95" y="234" class="mono">[</text>
-  <rect x="67.85000000000001" y="221" width="10.9" height="18" rx="3" class="hl"/>
-  <text x="69.85000000000001" y="234" class="mono">2</text>
-  <text x="76.75000000000001" y="234" class="mono">, </text>
-  <rect x="88.55000000000001" y="221" width="10.9" height="18" rx="3" class="hl"/>
-  <text x="90.55000000000001" y="234" class="mono">4</text>
-  <text x="97.45000000000002" y="234" class="mono">, </text>
-  <rect x="109.25000000000001" y="221" width="10.9" height="18" rx="3" class="hl"/>
-  <text x="111.25000000000001" y="234" class="mono">6</text>
-  <text x="118.15000000000002" y="234" class="mono">]</text>
-  <text x="156" y="234" class="s m">3 values, same order</text>
-  <text x="346" y="100" class="head">Monoid: combine</text>
-  <text x="346" y="120" class="s m">Two values in, one value of the same type out.</text>
-  <rect x="344" y="145" width="52.300000000000004" height="18" rx="3" class="hl"/>
-  <text x="346" y="158" class="mono">(3 + 1)</text>
-  <text x="394.3" y="158" class="mono" xml:space="preserve"> + 4</text>
-  <path d="M430,154 L458,154" class="edge" marker-end="url(#arrow)"/>
-  <text x="466" y="158" class="mono">4 + 4</text>
-  <path d="M510,154 L538,154" class="edge" marker-end="url(#arrow)"/>
-  <text x="546" y="158" class="monob">8</text>
-  <text x="346" y="194" class="mono">3 + </text>
-  <rect x="371.6" y="181" width="52.300000000000004" height="18" rx="3" class="hl"/>
-  <text x="373.6" y="194" class="mono">(1 + 4)</text>
-  <path d="M430,190 L458,190" class="edge" marker-end="url(#arrow)"/>
-  <text x="466" y="194" class="mono">3 + 5</text>
-  <path d="M510,190 L538,190" class="edge" marker-end="url(#arrow)"/>
-  <text x="546" y="194" class="monob">8</text>
-  <text x="564" y="180" class="ok">same</text>
-  <path d="M560,150 L556,150 L556,190 L560,190" class="bracket"/>
-  <text x="346" y="222" class="s m">The empty value 0 changes nothing:</text>
-  <text x="346" y="242" class="mono">0 + 3 == 3 + 0 == 3</text>
+  <text x="346" y="100" class="head">Functor: map</text>
+  <text x="346" y="120" class="s m">Change the values, keep the structure.</text>
+  <rect x="350" y="136" width="100" height="30" rx="6" class="you"/>
+  <text x="368.95" y="156" class="mono">[</text>
+  <rect x="373.84999999999997" y="143" width="10.9" height="18" rx="3" class="hl"/>
+  <text x="375.84999999999997" y="156" class="mono">1</text>
+  <text x="382.74999999999994" y="156" class="mono">, </text>
+  <rect x="394.54999999999995" y="143" width="10.9" height="18" rx="3" class="hl"/>
+  <text x="396.54999999999995" y="156" class="mono">2</text>
+  <text x="403.44999999999993" y="156" class="mono">, </text>
+  <rect x="415.24999999999994" y="143" width="10.9" height="18" rx="3" class="hl"/>
+  <text x="417.24999999999994" y="156" class="mono">3</text>
+  <text x="424.1499999999999" y="156" class="mono">]</text>
+  <path d="M400,170 L400,208" class="edge" marker-end="url(#arrow)"/>
+  <text x="412" y="194" class="mono">Enum.map(&amp;(&amp;1 * 2))</text>
+  <rect x="350" y="214" width="100" height="30" rx="6" class="you"/>
+  <text x="368.95" y="234" class="mono">[</text>
+  <rect x="373.84999999999997" y="221" width="10.9" height="18" rx="3" class="hl"/>
+  <text x="375.84999999999997" y="234" class="mono">2</text>
+  <text x="382.74999999999994" y="234" class="mono">, </text>
+  <rect x="394.54999999999995" y="221" width="10.9" height="18" rx="3" class="hl"/>
+  <text x="396.54999999999995" y="234" class="mono">4</text>
+  <text x="403.44999999999993" y="234" class="mono">, </text>
+  <rect x="415.24999999999994" y="221" width="10.9" height="18" rx="3" class="hl"/>
+  <text x="417.24999999999994" y="234" class="mono">6</text>
+  <text x="424.1499999999999" y="234" class="mono">]</text>
+  <text x="462" y="234" class="s m">3 values, same order</text>
+  <text x="40" y="100" class="head">Monoid: combine</text>
+  <text x="40" y="120" class="s m">Two values in, one value of the same type out.</text>
+  <rect x="38" y="145" width="52.300000000000004" height="18" rx="3" class="hl"/>
+  <text x="40" y="158" class="mono">(3 + 1)</text>
+  <text x="88.30000000000001" y="158" class="mono" xml:space="preserve"> + 4</text>
+  <path d="M124,154 L152,154" class="edge" marker-end="url(#arrow)"/>
+  <text x="160" y="158" class="mono">4 + 4</text>
+  <path d="M204,154 L232,154" class="edge" marker-end="url(#arrow)"/>
+  <text x="240" y="158" class="monob">8</text>
+  <text x="40" y="194" class="mono">3 + </text>
+  <rect x="65.6" y="181" width="52.300000000000004" height="18" rx="3" class="hl"/>
+  <text x="67.6" y="194" class="mono">(1 + 4)</text>
+  <path d="M124,190 L152,190" class="edge" marker-end="url(#arrow)"/>
+  <text x="160" y="194" class="mono">3 + 5</text>
+  <path d="M204,190 L232,190" class="edge" marker-end="url(#arrow)"/>
+  <text x="240" y="194" class="monob">8</text>
+  <text x="258" y="180" class="ok">same</text>
+  <path d="M254,150 L250,150 L250,190 L254,190" class="bracket"/>
+  <text x="40" y="222" class="s m">The identity element 0 changes nothing:</text>
+  <text x="40" y="242" class="mono">0 + 3 == 3 + 0 == 3</text>
   <text x="652" y="100" class="head">Monad: bind</text>
   <text x="652" y="120" class="s m">Chain steps that return a container.</text>
   <rect x="652" y="134" width="134" height="28" rx="6" class="you"/>
@@ -157,22 +157,22 @@
   <text x="754" y="275" class="mono" text-anchor="middle">{:ok, %Payment{...}}</text>
   <path d="M40,298 L304,298" class="divider"/>
   <text x="40" y="318" class="s b">Signature</text>
-  <text x="40" y="336" class="mono">map(container(a), (a -&gt; b))</text>
-  <text x="40" y="352" class="mono" xml:space="preserve">  :: container(b)</text>
+  <text x="40" y="336" class="mono">combine(m, m) :: m</text>
+  <text x="40" y="352" class="mono">empty() :: m</text>
   <text x="40" y="390" class="s b">In Elixir</text>
-  <text x="40" y="408" class="mono">Enum.map/2</text>
-  <text x="150" y="408" class="mono">Stream.map/2</text>
-  <text x="40" y="424" class="mono">Map.new/2</text>
-  <text x="150" y="424" class="mono">Result.map/2</text>
+  <text x="40" y="408" class="mono">+ and 0</text>
+  <text x="120" y="408" class="mono">&lt;&gt; and ""</text>
+  <text x="40" y="424" class="mono">++ and []</text>
+  <text x="120" y="424" class="mono">Totals.combine/2 and %{}</text>
   <path d="M346,298 L610,298" class="divider"/>
   <text x="346" y="318" class="s b">Signature</text>
-  <text x="346" y="336" class="mono">combine(m, m) :: m</text>
-  <text x="346" y="352" class="mono">empty() :: m</text>
+  <text x="346" y="336" class="mono">map(container(a), (a -&gt; b))</text>
+  <text x="346" y="352" class="mono" xml:space="preserve">  :: container(b)</text>
   <text x="346" y="390" class="s b">In Elixir</text>
-  <text x="346" y="408" class="mono">+ and 0</text>
-  <text x="426" y="408" class="mono">&lt;&gt; and ""</text>
-  <text x="346" y="424" class="mono">++ and []</text>
-  <text x="426" y="424" class="mono">Totals.combine/2 and %{}</text>
+  <text x="346" y="408" class="mono">Enum.map/2</text>
+  <text x="456" y="408" class="mono">Stream.map/2</text>
+  <text x="346" y="424" class="mono">Map.new/2</text>
+  <text x="456" y="424" class="mono">Result.map/2</text>
   <path d="M652,298 L916,298" class="divider"/>
   <text x="652" y="318" class="s b">Signature</text>
   <text x="652" y="336" class="mono">bind(container(a),</text>

@@ -8,9 +8,9 @@ This project is the example for `../index.md`. Its modules are the code blocks o
 | `Payment` | `parse/1`: three steps in a `with` |
 | `PaymentForms` | The same parse as nested `case` expressions, as `Result.bind/2` calls, and as two `with` expressions. `check/1` runs the independent steps and collects all errors. |
 | `Totals` | The monoid of the totals of each customer, and `of/2`, which splits the work across processes |
-| `Payments` | `totals/2`, which uses all three shapes |
+| `Payments` | `totals/2`, which uses all three patterns |
 | `Mean` | The mean as the monoid `{sum, count}`, and the mean of chunk means, which is wrong for chunks of different sizes |
-| `Numbers` | `double/1`, `add_one/1` and `square/1` for the functor laws |
+| `Numbers` | `double/1`, `add_one/1` and `square/1` for the functor rules |
 | `Trace` | `double/1` and `add_one/1` that record each call, and `calls/0` |
 
 ## Run the Example
@@ -26,7 +26,7 @@ The project needs only Elixir. It has no dependencies and no database.
 | Test | What it checks |
 | --- | --- |
 | `test/tutorial_test.exs` | Runs each IEx block of `../index.md` as a doctest, and checks that each other Elixir block of `../index.md` is code from `lib/` or `test/` |
-| `test/laws_test.exs` | Checks the laws of each functor, monoid and monad of the tutorial on 200 random inputs, and checks the counterexamples |
+| `test/laws_test.exs` | Checks the rules of each functor, monoid and monad of the tutorial on 200 random inputs, and checks the counterexamples |
 | `test/widget_data_test.exs` | Checks that the data in `../app.js` is the output of `tools/widget_data.exs` |
 | The other tests | Check the behaviour of the modules |
 

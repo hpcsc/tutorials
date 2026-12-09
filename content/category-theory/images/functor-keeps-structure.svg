@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  A functor map changes the values and keeps the shape of the container.
+  A functor map changes the values and keeps the structure of the container.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 436" width="956" height="436" role="img"
-     aria-label="Four rows show a value before and after a map. [1, 2, 3] with Enum.map(list, &amp;(&amp;1 * 2)) gives [2, 4, 6]: three values stay in the same order. %{&quot;ann&quot; =&gt; 1250, &quot;bob&quot; =&gt; 300} with Map.new(map, fn {k, v} -&gt; {k, v * 2} end) gives %{&quot;ann&quot; =&gt; 2500, &quot;bob&quot; =&gt; 600}: the keys stay. {:ok, 1250} with Result.map(result, &amp;(&amp;1 * 2)) gives {:ok, 2500}: the tag :ok stays. {:error, :not_found} with the same call stays {:error, :not_found}, and the function does not run. A last row in red shows the trap: Enum.map(map, fn {k, v} -&gt; {k, v * 2} end) on the same map gives [{&quot;ann&quot;, 2500}, {&quot;bob&quot;, 600}], a list. The shape changed, because Enum.map/2 is the map of lists, not of maps.">
+     aria-label="Four rows show a value before and after a map. [1, 2, 3] with Enum.map(list, &amp;(&amp;1 * 2)) gives [2, 4, 6]: three values stay in the same order. %{&quot;ann&quot; =&gt; 1250, &quot;bob&quot; =&gt; 300} with Map.new(map, fn {k, v} -&gt; {k, v * 2} end) gives %{&quot;ann&quot; =&gt; 2500, &quot;bob&quot; =&gt; 600}: the keys stay. {:ok, 1250} with Result.map(result, &amp;(&amp;1 * 2)) gives {:ok, 2500}: the tag :ok stays. {:error, :not_found} with the same call stays {:error, :not_found}, and the function does not run. A last row in red shows the trap: Enum.map(map, fn {k, v} -&gt; {k, v * 2} end) on the same map gives [{&quot;ann&quot;, 2500}, {&quot;bob&quot;, 600}], a list. The structure changed, because Enum.map/2 is the map of lists, not of maps.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -89,8 +89,8 @@
     <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
   <rect x="0" y="0" width="956" height="436" class="bg"/>
-  <text x="24" y="32" class="title">map changes the values and keeps the shape</text>
-  <text x="24" y="52" class="lead">The highlighted parts are the values. map changes them. The rest is the shape of the container, and it stays.</text>
+  <text x="24" y="32" class="title">map changes the values and keeps the structure</text>
+  <text x="24" y="52" class="lead">The highlighted parts are the values. map changes them. The rest is the structure of the container, and it stays.</text>
   <text x="24" y="84" class="head">Before</text>
   <text x="376" y="84" class="head" text-anchor="middle">The call</text>
   <text x="492" y="84" class="head">After</text>
@@ -182,7 +182,7 @@
   <text x="376" y="380" class="mono" text-anchor="middle">Enum.map(map, fn {k, v} -&gt;</text>
   <text x="376" y="395" class="mono" text-anchor="middle">{k, v * 2} end)</text>
   <path d="M266,405 L486,405" class="edge" marker-end="url(#arrow)"/>
-  <text x="740" y="392" class="bad">A list: the shape changed.</text>
+  <text x="740" y="392" class="bad">A list: the structure changed.</text>
   <text x="740" y="409" class="s">Enum.map/2 is the map of lists,</text>
   <text x="740" y="426" class="s">not of maps.</text>
 </svg>

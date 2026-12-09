@@ -1,9 +1,9 @@
 <!-- @desk -->
-<section id="lens" class="band desk" aria-labelledby="lens-h">
+<section id="model" class="band desk" aria-labelledby="model-h">
   <div class="in">
     <div class="desk-head">
-      <h2 id="lens-h">The shape lens</h2>
-      <p>One function with three shapes. Select the input lines and the chunk size, then step through <code>Payments.totals/2</code>. Each stage names its shape and the law that makes the stage safe. <a href="#6-all-three-shapes-in-one-function">Section 6</a> explains the function.</p>
+      <h2 id="model-h">Payments.totals/2, step by step</h2>
+      <p>One function that uses the three patterns of this tutorial. Select the input lines and the chunk size, then step through the function. Each stage shows the data, the pattern, and the rule that makes the stage safe. <a href="#5-the-three-patterns-in-one-function">Section 5</a> explains the function.</p>
     </div>
     <div class="dgrid">
       <div class="card">
@@ -24,9 +24,9 @@
         </div>
       </div>
       <div class="card rd">
-        <h3>The shape of this stage</h3>
-        <p class="lnshape" id="ln-shape"></p>
-        <p class="lnlaw" id="ln-law"></p>
+        <h3>The pattern of this stage</h3>
+        <p class="lnpattern" id="ln-pattern"></p>
+        <p class="lnrule" id="ln-rule"></p>
         <h3>The result for each chunk size</h3>
         <div class="tw"><table class="lnsizes"><thead><tr><th>Chunk size</th><th><code>Payments.totals/2</code> returns</th></tr></thead><tbody id="ln-sizes"></tbody></table></div>
         <p class="hint" id="ln-same"></p>
@@ -37,11 +37,11 @@
 </section>
 
 <!-- @d-desk -->
-<div class="try"><p>Try it in the <a href="#lens">shape lens</a> at the top of the page: select <b>Line 3 has bad cents</b>, and step to the end. Then select <b>No lines</b>, and compare the chunk sizes.</p></div>
+<div class="try"><p>Try it in <a href="#model">Payments.totals/2, step by step</a> at the top of the page: select <b>Line 3 has bad cents</b>, and step to the end. Then select <b>No lines</b>, and compare the chunk sizes.</p></div>
 
 <!-- @w-functor -->
 <div class="w" id="fn">
-  <h4>map changes the values and keeps the shape</h4>
+  <h4>map changes the values and keeps the structure</h4>
   <p>Select a container and two functions. The first row maps with <code>f</code> and then with <code>g</code>. The second row maps one time with a function that calls <code>f</code> and then <code>g</code>. The example project ran each line of code.</p>
   <div class="seg" id="fn-c" role="group" aria-label="Container"></div>
   <div class="fnpick">
@@ -72,7 +72,7 @@
 <!-- @w-monoid -->
 <div class="w" id="mo">
   <h4>Group the values in any way</h4>
-  <p>Select a combine function and a grouping. The tree shows each call of the combine function, from the values at the bottom to the result at the top. A dashed box is the empty value. The example project ran the code of each grouping.</p>
+  <p>Select a combine function and a grouping. The tree shows each call of the combine function, from the values at the bottom to the result at the top. A dashed box is the identity element. The example project ran the code of each grouping.</p>
   <div class="seg" id="mo-op" role="group" aria-label="Combine function"></div>
   <div class="seg" id="mo-g" role="group" aria-label="Grouping"></div>
   <div class="code"><pre><code class="lang-elixir" id="mo-code"></code></pre></div>

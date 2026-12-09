@@ -147,21 +147,21 @@ def seq_centered(svg, cx, y, pieces, cls="mono"):
     seq(svg, cx - seq_width(pieces) / 2, y, pieces, cls)
 
 
-# 1. Three shapes
+# 1. Three patterns
 s = Svg(
     956, 448,
-    "Three shapes in Elixir code: a functor maps, a monoid combines, a monad binds.",
-    "Three panels. Functor, map: change the values and keep the shape. Enum.map with a function that doubles turns [1, 2, 3] into [2, 4, 6]: three values in the same order. The signature is map(container(a), (a -> b)) :: container(b). In Elixir: Enum.map/2, Stream.map/2, Map.new/2 and Result.map/2. Monoid, combine: two values in, one value of the same type out. (3 + 1) + 4 and 3 + (1 + 4) both give 8, and the empty value 0 changes nothing. The signatures are combine(m, m) :: m and empty() :: m. In Elixir: + and 0, <> and the empty string, ++ and the empty list, Totals.combine/2 and the empty map. Monad, bind: chain steps that return a container. With the step Payment.parse/1, Result.map/2 turns {:ok, \"ann,1250\"} into the nested {:ok, {:ok, %Payment{}}}, and Result.bind/2 gives one container: {:ok, %Payment{}}. The signature is bind(container(a), (a -> container(b))) :: container(b). In Elixir: with, Result.bind/2, Enum.flat_map/2 and for.",
+    "Three patterns in Elixir code: a monoid combines, a functor maps, a monad binds.",
+    "Three panels. Monoid, combine: two values in, one value of the same type out. (3 + 1) + 4 and 3 + (1 + 4) both give 8, and the identity element 0 changes nothing. The signatures are combine(m, m) :: m and empty() :: m. In Elixir: + and 0, <> and the empty string, ++ and the empty list, Totals.combine/2 and the empty map. Functor, map: change the values and keep the structure. Enum.map with a function that doubles turns [1, 2, 3] into [2, 4, 6]: three values in the same order. The signature is map(container(a), (a -> b)) :: container(b). In Elixir: Enum.map/2, Stream.map/2, Map.new/2 and Result.map/2. Monad, bind: chain steps that return a container. With the step Payment.parse/1, Result.map/2 turns {:ok, \"ann,1250\"} into the nested {:ok, {:ok, %Payment{}}}, and Result.bind/2 gives one container: {:ok, %Payment{}}. The signature is bind(container(a), (a -> container(b))) :: container(b). In Elixir: with, Result.bind/2, Enum.flat_map/2 and for.",
 )
-s.text(24, 32, "Three shapes in Elixir code", "title")
-s.text(24, 52, "Each shape is a function with a fixed signature and a set of laws. The highlighted parts are the values.", "lead")
+s.text(24, 32, "Three patterns in Elixir code", "title")
+s.text(24, 52, "Each pattern has a function with a fixed signature, and rules for that function. The highlights show the groups for combine and the values for map.", "lead")
 panels = [24, 330, 636]
 for x0 in panels:
     s.box(x0, 72, 296, 356, "module", 8)
 
-x0 = panels[0]
+x0 = panels[1]
 s.text(x0 + 16, 100, "Functor: map", "head")
-s.text(x0 + 16, 120, "Change the values, keep the shape.", "s m")
+s.text(x0 + 16, 120, "Change the values, keep the structure.", "s m")
 cx = x0 + 70
 s.box(cx - 50, 136, 100, 30, "you")
 seq_centered(s, cx, 156, [("[", False), ("1", True), (", ", False), ("2", True), (", ", False), ("3", True), ("]", False)])
@@ -171,7 +171,7 @@ s.box(cx - 50, 214, 100, 30, "you")
 seq_centered(s, cx, 234, [("[", False), ("2", True), (", ", False), ("4", True), (", ", False), ("6", True), ("]", False)])
 s.text(cx + 62, 234, "3 values, same order", "s m")
 
-x0 = panels[1]
+x0 = panels[0]
 s.text(x0 + 16, 100, "Monoid: combine", "head")
 s.text(x0 + 16, 120, "Two values in, one value of the same type out.", "s m")
 for y, pieces, middle in [
@@ -185,7 +185,7 @@ for y, pieces, middle in [
     s.text(x0 + 216, y, "8", "monob")
 s.text(x0 + 234, 180, "same", "ok")
 s.path(f"M{x0 + 230},{150} L{x0 + 226},{150} L{x0 + 226},{190} L{x0 + 230},{190}", "bracket")
-s.text(x0 + 16, 222, "The empty value 0 changes nothing:", "s m")
+s.text(x0 + 16, 222, "The identity element 0 changes nothing:", "s m")
 s.text(x0 + 16, 242, "0 + 3 == 3 + 0 == 3", "mono")
 
 x0 = panels[2]
@@ -205,13 +205,13 @@ s.box(x0 + 16, 256, 204, 28, "okbox")
 s.text(x0 + 118, 275, "{:ok, %Payment{...}}", "mono", "middle")
 
 signatures = [
-    ["map(container(a), (a -> b))", "  :: container(b)"],
     ["combine(m, m) :: m", "empty() :: m"],
+    ["map(container(a), (a -> b))", "  :: container(b)"],
     ["bind(container(a),", "     (a -> container(b)))", "  :: container(b)"],
 ]
 in_elixir = [
-    (110, [["Enum.map/2", "Stream.map/2"], ["Map.new/2", "Result.map/2"]]),
     (80, [["+ and 0", '<> and ""'], ["++ and []", "Totals.combine/2 and %{}"]]),
+    (110, [["Enum.map/2", "Stream.map/2"], ["Map.new/2", "Result.map/2"]]),
     (50, [["with", "Result.bind/2"], ["for", "Enum.flat_map/2"]]),
 ]
 for x0, sig, ex in zip(panels, signatures, in_elixir):
@@ -224,7 +224,7 @@ for x0, sig, ex in zip(panels, signatures, in_elixir):
     for j, (first, second) in enumerate(rows):
         s.text(x0 + 16, 408 + j * 16, first, "mono")
         s.text(x0 + 16 + column, 408 + j * 16, second, "mono")
-s.write("three-shapes.svg")
+s.write("three-patterns.svg")
 
 
 # 2. Functions are arrows between types
@@ -277,14 +277,14 @@ s.text(36, 491, "Any group of steps can become a named function. The result does
 s.write("pipe-composition.svg")
 
 
-# 3. map keeps the shape
+# 3. map keeps the structure
 s = Svg(
     956, 436,
-    "A functor map changes the values and keeps the shape of the container.",
-    "Four rows show a value before and after a map. [1, 2, 3] with Enum.map(list, &(&1 * 2)) gives [2, 4, 6]: three values stay in the same order. %{\"ann\" => 1250, \"bob\" => 300} with Map.new(map, fn {k, v} -> {k, v * 2} end) gives %{\"ann\" => 2500, \"bob\" => 600}: the keys stay. {:ok, 1250} with Result.map(result, &(&1 * 2)) gives {:ok, 2500}: the tag :ok stays. {:error, :not_found} with the same call stays {:error, :not_found}, and the function does not run. A last row in red shows the trap: Enum.map(map, fn {k, v} -> {k, v * 2} end) on the same map gives [{\"ann\", 2500}, {\"bob\", 600}], a list. The shape changed, because Enum.map/2 is the map of lists, not of maps.",
+    "A functor map changes the values and keeps the structure of the container.",
+    "Four rows show a value before and after a map. [1, 2, 3] with Enum.map(list, &(&1 * 2)) gives [2, 4, 6]: three values stay in the same order. %{\"ann\" => 1250, \"bob\" => 300} with Map.new(map, fn {k, v} -> {k, v * 2} end) gives %{\"ann\" => 2500, \"bob\" => 600}: the keys stay. {:ok, 1250} with Result.map(result, &(&1 * 2)) gives {:ok, 2500}: the tag :ok stays. {:error, :not_found} with the same call stays {:error, :not_found}, and the function does not run. A last row in red shows the trap: Enum.map(map, fn {k, v} -> {k, v * 2} end) on the same map gives [{\"ann\", 2500}, {\"bob\", 600}], a list. The structure changed, because Enum.map/2 is the map of lists, not of maps.",
 )
-s.text(24, 32, "map changes the values and keeps the shape", "title")
-s.text(24, 52, "The highlighted parts are the values. map changes them. The rest is the shape of the container, and it stays.", "lead")
+s.text(24, 32, "map changes the values and keeps the structure", "title")
+s.text(24, 52, "The highlighted parts are the values. map changes them. The rest is the structure of the container, and it stays.", "lead")
 for x, head in [(24, "Before"), (376, "The call"), (492, "After"), (740, "What stays")]:
     s.text(x, 84, head, "head", "middle" if head == "The call" else None)
 
@@ -322,8 +322,8 @@ s.path("M24,342 L932,342", "divider")
 s.text(24, 364, "The trap", "bad")
 map_row(s, 374, ann_bob, ["Enum.map(map, fn {k, v} ->", "{k, v * 2} end)"],
         [('[{"ann", ', False), ("2500", True), ('}, {"bob", ', False), ("600", True), ("}]", False)],
-        ["A list: the shape changed.", "Enum.map/2 is the map of lists,", "not of maps."], "badbox", "bad")
-s.write("functor-keeps-shape.svg")
+        ["A list: the structure changed.", "Enum.map/2 is the map of lists,", "not of maps."], "badbox", "bad")
+s.write("functor-keeps-structure.svg")
 
 
 # 4. Split the work, then combine the parts
@@ -431,7 +431,7 @@ s.write("monad-two-paths.svg")
 s = Svg(
     956, 420,
     "A monoid lets you keep the totals and add only the new payments.",
-    "On Monday, Totals.of/1 turns the lines ann,1250 and bob,300 into %{\"ann\" => 1250, \"bob\" => 300}, the stored totals. On Tuesday, Totals.of/1 turns only the new lines ann,450 and cy,75 into %{\"ann\" => 450, \"cy\" => 75}. Totals.combine/2 joins the two maps into %{\"ann\" => 1700, \"bob\" => 300, \"cy\" => 75}, the totals after Tuesday. The law is Totals.of(monday ++ tuesday) == Totals.combine(Totals.of(monday), Totals.of(tuesday)). The code does not read the payments of Monday again.",
+    "On Monday, Totals.of/1 turns the lines ann,1250 and bob,300 into %{\"ann\" => 1250, \"bob\" => 300}, the stored totals. On Tuesday, Totals.of/1 turns only the new lines ann,450 and cy,75 into %{\"ann\" => 450, \"cy\" => 75}. Totals.combine/2 joins the two maps into %{\"ann\" => 1700, \"bob\" => 300, \"cy\" => 75}, the totals after Tuesday. The rule is Totals.of(monday ++ tuesday) == Totals.combine(Totals.of(monday), Totals.of(tuesday)). The code does not read the payments of Monday again.",
 )
 s.text(24, 32, "Add new payments to old totals", "title")
 s.text(24, 52, "Totals.of/1 turns ++ on lists into Totals.combine/2 on totals. Keep the totals, and add only the new payments.", "lead")

@@ -1,9 +1,9 @@
 /* VOICE everyday learning: a calm technical tutorial with working models beside the text
-   IDEA three shapes as pictures: a container that keeps its shape, a tree of combine calls, and a chain of steps with an error path
-   PICTURE the shape lens: one function of the example project, stage by stage, with the shape and the law of each stage
+   IDEA three patterns as pictures: a container that keeps its structure, a tree of combine calls, and a chain of steps with an error path
+   PICTURE Payments.totals/2, step by step: one function of the example project, stage by stage, with the pattern and the rule of each stage
    COLOUR light and dark themes from the variables in base.css; dark: ground #161d23, cards #212b33, red #ff6a5f, slate #7cc3e3
    TYPE Inter 700 for titles, Inter for text, JetBrains Mono for code; rounded cards
-   LAYOUT title band, then the lens across the full width; below, a contents rail and one reading column; a phone stacks */
+   LAYOUT title band, then the model across the full width; below, a contents rail and one reading column; a phone stacks */
 .cbox{position:relative;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;padding:14px 10px 8px;margin-top:8px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);max-width:100%;vertical-align:middle}
 .cbox>.ctag{position:absolute;top:-9px;left:8px;padding:0 5px;border-radius:4px;background:inherit;font:600 12px/16px "JetBrains Mono",monospace;color:var(--mute)}
 .cbox.ok{border-color:var(--slate)}
@@ -89,9 +89,9 @@
 .lnchunk .tot{font:600 12.5px "JetBrains Mono",monospace;color:var(--slate);overflow-wrap:anywhere}
 .lnlead{margin:0 0 4px;font-size:14px}
 .lnview .out{margin-top:6px}
-.lnshape{margin:0 0 8px}
-.lnshape b{color:var(--slate)}
-.lnlaw{margin:0 0 12px;font-size:15px}
+.lnpattern{margin:0 0 8px}
+.lnpattern b{color:var(--slate)}
+.lnrule{margin:0 0 12px;font-size:15px}
 .lnsizes td{font-size:13px}
 .lnsizes td:last-child{font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
 .lnsizes tr.cur td{background:var(--slate-soft)}

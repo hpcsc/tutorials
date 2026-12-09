@@ -7,6 +7,9 @@
     <p class="crumb"><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></p>
     {{- with $part }}
     <p class="part"><a href="{{ .series.RelPermalink }}">{{ .series.Title }}</a> · Part {{ .number }} of {{ .total }}</p>
+    <ol class="dots" aria-label="The parts of {{ .series.Title }}">
+      {{- range $i, $p := .parts }}<li><a href="{{ $p.RelPermalink }}" title="Part {{ add $i 1 }}: {{ $p.Title }}"{{ if eq $p $ }} aria-current="page"{{ end }}>{{ add $i 1 }}</a></li>{{ end -}}
+    </ol>
     {{- end }}
     {{- with .Params.topics }}
     <ul class="topics" aria-label="Topics">

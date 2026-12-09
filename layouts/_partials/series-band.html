@@ -13,7 +13,7 @@
   {{- end }}
   <ol class="path">
     {{- range $i, $p := $parts }}
-    <li{{ if eq $i 0 }} class="first"{{ end }}><a href="{{ $p.RelPermalink }}" title="{{ $p.Title }}"><span class="num">{{ add $i 1 }}</span>{{ $p.LinkTitle }}</a>{{ if eq $i 0 }}<small>Start here</small>{{ end }}</li>
+    <li{{ if eq $i 0 }} class="first"{{ end }}><a href="{{ $p.RelPermalink }}" title="{{ $p.Title }}"><span class="num">{{ add $i 1 }}</span><span class="step"><span class="name">{{ $p.LinkTitle }}</span>{{ if eq $i 0 }}<small class="start">Start here</small>{{ end }}<small>{{ $p.ReadingTime }} min</small></span></a></li>
     {{- end }}
   </ol>
 </section>

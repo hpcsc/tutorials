@@ -40,7 +40,7 @@ You can also start the workflow from the **Actions** tab.
 | `.github/workflows/deploy.yml` | The deploy to GitHub Pages |
 | `layouts/baseof.html` | The head of each page: the fonts and the shared CSS |
 | `layouts/home.html` | A band for each series, then the catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
-| `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial |
+| `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial. In a series, the title band has a numbered link to each part. |
 | `layouts/term.html` | The page of a series: its parts in order |
 | `layouts/taxonomy.html` | The list of all series |
 | `layouts/404.html` | The page for an address that has no page, with a link to each tutorial |
@@ -98,7 +98,7 @@ A series is a list of tutorials to read in order. To make one:
 1. Make `content/series/<series>/_index.md`. Its `title` is the name of the series. Its `description` is one line for the band on the home page. Its text is the intro of the series page.
 2. Add `series: [<name>]` and a `linkTitle` to the front matter of each tutorial of the series.
 
-The home page shows a band for each series, with the parts in the order of `weight`. Each card and each tutorial page shows the part, for example "Part 3 of 7". The previous and next links of a tutorial stay inside its series.
+The home page shows a band for each series, with the parts in the order of `weight`. A band that is 740 pixels wide or more shows the parts as a row of numbered steps. A narrower band shows them as a column, so a phone needs no horizontal scroll. Each card and each tutorial page shows the part, for example "Part 3 of 7". A tutorial page also has a numbered link to each part of its series. The previous and next links of a tutorial stay inside its series.
 
 ### The Card on the Home Page
 

@@ -359,7 +359,7 @@ iex> Exchange.AuditLog.count(log)
 10
 ```
 
-In production, a mailbox that grows is the first sign of this problem. The next part of this series shows how to find such a process in production.
+In production, a mailbox that grows is the first sign of this problem. The [next part of this series](../inspect-running-system/index.md#6-find-the-process-that-uses-the-most) shows how to find such a process in production.
 
 ### What to Do Instead
 

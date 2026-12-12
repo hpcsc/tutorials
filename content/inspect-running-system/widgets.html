@@ -1,0 +1,81 @@
+<!-- @desk -->
+<section id="model" class="band desk" aria-labelledby="model-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="model-h">A live node, one command at a time</h2>
+      <p>The example node ran for 30 seconds with a new parcel every 10 ms, and it has three problems. Select a problem, then step through the commands that find its cause. Each output is the real output of the command on that node. <a href="#2-the-example-a-parcel-depot-with-three-problems">Section 2</a> explains the node.</p>
+    </div>
+    <div class="dgrid">
+      <div class="card">
+        <h3>Problem</h3>
+        <div class="presets" id="lv-problem" role="group" aria-label="Problem"></div>
+        <h3>What the operator sees</h3>
+        <p class="lvsymptom" id="lv-symptom"></p>
+      </div>
+      <div class="card">
+        <ol class="flow lvflow" id="lv-flow" aria-label="Commands"></ol>
+        <h3 id="lv-title"></h3>
+        <div class="code lvshell"><pre><code id="lv-shell"></code></pre></div>
+        <div class="stepper">
+          <button type="button" id="lv-prev">Back</button>
+          <button type="button" id="lv-next">Next</button>
+          <span id="lv-count"></span>
+        </div>
+      </div>
+      <div class="card rd">
+        <h3>What the command found</h3>
+        <p class="lvfound" id="lv-found" aria-live="polite"></p>
+        <h3>What the command costs the node</h3>
+        <p class="lvcost" id="lv-cost"></p>
+        <h3>The node after 30 seconds</h3>
+        <div class="tw"><table class="lvtable"><thead><tr><th>Process</th><th>Memory</th><th>Reductions in 1&nbsp;s</th><th>Queue</th></tr></thead><tbody id="lv-table"></tbody></table></div>
+      </div>
+    </div>
+    <p class="note">The tools of the example project started the node, waited 30 seconds and ran each command in it, with Elixir 1.20.4 and Erlang/OTP 29. The table comes from <code>Process.info/2</code> on each process, 1 second apart. Pids, sizes and counts change from run to run. A test runs the node again and checks the facts of each output.</p>
+  </div>
+</section>
+
+<!-- @d-desk -->
+<div class="try"><p>Try it in <a href="#model">A live node, one command at a time</a> at the top of the page: select <b>The CPU is busy</b>, and step to the end. Then compare the first command of each problem.</p></div>
+
+<!-- @w-remote -->
+<div class="w" id="rs">
+  <h4>Where each line of a remote shell runs</h4>
+  <p>Step through a remote shell session. Your node reads each line and shows each result. The target node runs each line. The example project ran this session through a pipe.</p>
+  <div class="rsnodes" id="rs-nodes"></div>
+  <div class="code"><pre><code id="rs-code"></code></pre></div>
+  <p class="steptext" id="rs-text" aria-live="polite"></p>
+  <div class="stepper">
+    <button type="button" id="rs-prev">Back</button>
+    <button type="button" id="rs-next">Next</button>
+    <span id="rs-count"></span>
+  </div>
+</div>
+
+<!-- @w-sort -->
+<div class="w" id="so">
+  <h4>Sort all processes of the node by one key</h4>
+  <p>Select a key. The list shows the eight processes with the largest value, from the run of the example node after 30 seconds. Each key finds a different problem.</p>
+  <div class="seg" id="so-key" role="group" aria-label="Key"></div>
+  <div class="sorows" id="so-rows"></div>
+  <p class="verdict" id="so-v"></p>
+</div>
+
+<!-- @w-mailbox -->
+<div class="w" id="mb">
+  <h4>A request for the state waits behind the mailbox</h4>
+  <p>Select the number of messages in the mailbox of <code>Depot.Mailer</code>. Each message takes 20 ms. The bar shows when <code>:sys.get_state/1</code> got its answer, or when it stopped. The example project sent the messages and measured both calls.</p>
+  <div class="seg" id="mb-queue" role="group" aria-label="Messages in the mailbox"></div>
+  <div class="mbline" id="mb-line"></div>
+  <div class="tw"><table class="mbt"><thead><tr><th>Call</th><th>Time</th><th>Result</th></tr></thead><tbody id="mb-table"></tbody></table></div>
+  <p class="verdict" id="mb-v"></p>
+</div>
+
+<!-- @w-trace -->
+<div class="w" id="tr">
+  <h4>How much output one trace makes</h4>
+  <p>Select a function of the example node. The bars show how many calls the function gets in one second, and how many lines each tool prints. The example project counted the calls with a trace session on the node.</p>
+  <div class="seg" id="tr-fn" role="group" aria-label="Function"></div>
+  <div class="trrows" id="tr-rows"></div>
+  <p class="verdict" id="tr-v"></p>
+</div>

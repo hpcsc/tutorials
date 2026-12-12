@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The supervision tree of the example node Depot, with its three problems.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 470" width="956" height="470" role="img"
+     aria-label="The supervision tree of the example node. Depot.Supervisor, with the strategy one_for_one, has six children: the Registry Depot.Parcels, the DynamicSupervisor Depot.ParcelSupervisor with about 199 Depot.Parcel processes under it, Depot.RateTable, Depot.Quotes, Depot.Mailer and Depot.Traffic. Every 10 ms, Depot.Traffic starts a parcel, calls Depot.Quotes for a price and casts a message to Depot.Mailer. Problem 1 is on Depot.Mailer: it calls Depot.MailServer.send_email/2, which takes 20 ms for each email, so its mailbox grows. Problem 2 is on Depot.Quotes: its cache keeps one entry for each request, because the key holds the time of the request. Problem 3 is on Depot.RateTable: it reads the rates file through :file_server_2, the file does not exist, and it tries again at once, with no delay. Depot.RateTable owns the ETS table :depot_rates, and Depot.Quotes reads the rates from it.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="470" class="bg"/>
+  <text x="24" y="32" class="title">The supervision tree of the example node</text>
+  <text x="24" y="52" class="lead">Six children under Depot.Supervisor. A red number marks the process of each problem. A dashed arrow is a message or a call.</text>
+  <rect x="380" y="72" width="196" height="44" rx="8" class="app"/>
+  <text x="478" y="92" class="monob" text-anchor="middle">Depot.Supervisor</text>
+  <text x="478" y="108" class="s m" text-anchor="middle">one_for_one</text>
+  <path d="M478,116 L478,136 M97.0,136 L857.0,136" class="tree"/>
+  <path d="M97.0,136 L97.0,156" class="tree"/>
+  <rect x="24" y="156" width="146" height="56" rx="8" class="you"/>
+  <text x="97.0" y="180" class="mono" text-anchor="middle">Depot.Parcels</text>
+  <text x="97.0" y="198" class="s m" text-anchor="middle">Registry</text>
+  <path d="M249.0,136 L249.0,156" class="tree"/>
+  <rect x="176" y="156" width="146" height="56" rx="8" class="you"/>
+  <text x="249.0" y="180" class="monos" text-anchor="middle">Depot.ParcelSupervisor</text>
+  <text x="249.0" y="198" class="s m" text-anchor="middle">DynamicSupervisor</text>
+  <path d="M401.0,136 L401.0,156" class="tree"/>
+  <rect x="328" y="156" width="146" height="56" rx="8" class="badbox"/>
+  <text x="401.0" y="180" class="mono" text-anchor="middle">Depot.RateTable</text>
+  <text x="401.0" y="198" class="s m" text-anchor="middle">GenServer</text>
+  <path d="M553.0,136 L553.0,156" class="tree"/>
+  <rect x="480" y="156" width="146" height="56" rx="8" class="badbox"/>
+  <text x="553.0" y="180" class="mono" text-anchor="middle">Depot.Quotes</text>
+  <text x="553.0" y="198" class="s m" text-anchor="middle">GenServer</text>
+  <path d="M705.0,136 L705.0,156" class="tree"/>
+  <rect x="632" y="156" width="146" height="56" rx="8" class="badbox"/>
+  <text x="705.0" y="180" class="mono" text-anchor="middle">Depot.Mailer</text>
+  <text x="705.0" y="198" class="s m" text-anchor="middle">GenServer</text>
+  <path d="M857.0,136 L857.0,156" class="tree"/>
+  <rect x="784" y="156" width="146" height="56" rx="8" class="you"/>
+  <text x="857.0" y="180" class="mono" text-anchor="middle">Depot.Traffic</text>
+  <text x="857.0" y="198" class="s m" text-anchor="middle">GenServer</text>
+  <circle cx="774" cy="158" r="10" class="dot-bad"/>
+  <text x="774" y="162" class="dot-t" text-anchor="middle">1</text>
+  <circle cx="622" cy="158" r="10" class="dot-bad"/>
+  <text x="622" y="162" class="dot-t" text-anchor="middle">2</text>
+  <circle cx="470" cy="158" r="10" class="dot-bad"/>
+  <text x="470" y="162" class="dot-t" text-anchor="middle">3</text>
+  <path d="M249.0,212 L249.0,262" class="tree"/>
+  <rect x="186" y="272" width="136" height="46" rx="6" class="you"/>
+  <rect x="181" y="267" width="136" height="46" rx="6" class="you"/>
+  <rect x="176" y="262" width="136" height="46" rx="6" class="you"/>
+  <text x="244.0" y="282" class="mono" text-anchor="middle">Depot.Parcel</text>
+  <text x="244.0" y="300" class="s m" text-anchor="middle">× 199</text>
+  <text x="249.0" y="336" class="s m" text-anchor="middle">each stops 2 s after its start</text>
+  <rect x="328" y="262" width="146" height="44" rx="6" class="lib"/>
+  <text x="401.0" y="282" class="mono" text-anchor="middle">:file_server_2</text>
+  <text x="401.0" y="298" class="s m" text-anchor="middle">part of OTP</text>
+  <path d="M354,212 L354,258" class="edge-bad" marker-end="url(#arrow-bad)"/>
+  <text x="360" y="236" class="label">File.read/1</text>
+  <path d="M450,262 L450,216" class="edge-bad" marker-end="url(#arrow-bad)"/>
+  <text x="348" y="326" class="s bad">no file: try again at once</text>
+  <rect x="480" y="262" width="146" height="44" rx="6" class="lib"/>
+  <text x="553.0" y="282" class="mono" text-anchor="middle">:depot_rates</text>
+  <text x="553.0" y="298" class="s m" text-anchor="middle">ETS, owner RateTable</text>
+  <path d="M553.0,212 L553.0,258" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="559.0" y="238" class="label">rate/1</text>
+  <text x="500" y="326" class="s bad">cache: one entry</text>
+  <text x="500" y="342" class="s bad">for each request</text>
+  <rect x="632" y="262" width="146" height="44" rx="6" class="module"/>
+  <text x="705.0" y="282" class="mono" text-anchor="middle">Depot.MailServer</text>
+  <text x="705.0" y="298" class="s m" text-anchor="middle">20 ms for each email</text>
+  <path d="M705.0,212 L705.0,258" class="edge" marker-end="url(#arrow)"/>
+  <text x="711.0" y="238" class="label">send_email/2</text>
+  <rect x="784" y="262" width="146" height="92" rx="6" class="gen"/>
+  <text x="794" y="282" class="s">every 10 ms:</text>
+  <text x="794" y="298" class="s">start a parcel,</text>
+  <text x="794" y="314" class="s">call Depot.Quotes,</text>
+  <text x="794" y="330" class="s">cast to Depot.Mailer</text>
+  <path d="M24,372 L932,372" class="divider"/>
+  <circle cx="36" cy="398" r="10" class="dot-bad"/>
+  <text x="36" y="402" class="dot-t" text-anchor="middle">1</text>
+  <text x="54" y="402" class="s">Emails arrive late: 100 casts arrive each second, and the Mailer sends 50 emails each second.</text>
+  <circle cx="36" cy="424" r="10" class="dot-bad"/>
+  <text x="36" y="428" class="dot-t" text-anchor="middle">2</text>
+  <text x="54" y="428" class="s">The memory grows: each cache key holds the time of the request, so no key repeats.</text>
+  <circle cx="36" cy="450" r="10" class="dot-bad"/>
+  <text x="36" y="454" class="dot-t" text-anchor="middle">3</text>
+  <text x="54" y="454" class="s">The CPU is busy: the rates file does not exist, and the process reads it again at once after each failure.</text>
+</svg>

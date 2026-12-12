@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  :sys.get_state/1 is a message, and it waits behind the mailbox.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 340" width="956" height="340" role="img"
+     aria-label="The process Depot.Mailer handles one message at a time, and each message takes 20 ms in Depot.MailServer.send_email/2. Its mailbox holds 299 notify messages. :sys.get_state/1 puts the message {:system, from, :get_state} at the end of the mailbox. The Mailer reaches it only after all messages before it: 299 × 20 ms, about 6 seconds. The caller waits 5 seconds, then exits with time out. The Mailer continues, and it still handles the request later. Process.info(pid, :message_queue_len) does not use the mailbox. In the example, it returned in 11 microseconds.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="340" class="bg"/>
+  <text x="24" y="32" class="title">:sys.get_state/1 waits behind the mailbox</text>
+  <text x="24" y="52" class="lead">The example sent 300 messages to Depot.Mailer, then asked for its state.</text>
+  <rect x="24" y="84" width="170" height="70" rx="8" class="badbox"/>
+  <text x="109" y="108" class="monob" text-anchor="middle">Depot.Mailer</text>
+  <text x="109" y="126" class="s m" text-anchor="middle">handles one message</text>
+  <text x="109" y="142" class="s m" text-anchor="middle">20 ms each</text>
+  <text x="214" y="78" class="s m">the mailbox, oldest message first</text>
+  <rect x="214" y="88" width="156" height="30" rx="4" class="you"/>
+  <text x="292.0" y="108" class="mono" text-anchor="middle">{:notify, "P1", 1125}</text>
+  <rect x="376" y="88" width="156" height="30" rx="4" class="you"/>
+  <text x="454.0" y="108" class="mono" text-anchor="middle">{:notify, "P2", 1125}</text>
+  <rect x="538" y="88" width="50" height="30" rx="4" class="you"/>
+  <text x="563.0" y="108" class="mono" text-anchor="middle">…</text>
+  <rect x="594" y="88" width="196" height="30" rx="4" class="hl"/>
+  <rect x="594" y="88" width="196" height="30" rx="4" class="off"/>
+  <text x="692" y="108" class="mono" text-anchor="middle">{:system, from, :get_state}</text>
+  <text x="692" y="136" class="s b" text-anchor="middle">message 300</text>
+  <path d="M214,103 L198,103" class="edge" marker-end="url(#arrow)"/>
+  <text x="24" y="190" class="head">Time for the caller of :sys.get_state/1</text>
+  <path d="M24,230 L932,230" class="edge-m"/>
+  <path d="M24.0,224 L24.0,236" class="edge-m"/>
+  <text x="24.0" y="252" class="s m" text-anchor="middle">0 s</text>
+  <path d="M175.33333333333331,224 L175.33333333333331,236" class="edge-m"/>
+  <text x="175.33333333333331" y="252" class="s m" text-anchor="middle">1 s</text>
+  <path d="M326.66666666666663,224 L326.66666666666663,236" class="edge-m"/>
+  <text x="326.66666666666663" y="252" class="s m" text-anchor="middle">2 s</text>
+  <path d="M477.99999999999994,224 L477.99999999999994,236" class="edge-m"/>
+  <text x="477.99999999999994" y="252" class="s m" text-anchor="middle">3 s</text>
+  <path d="M629.3333333333333,224 L629.3333333333333,236" class="edge-m"/>
+  <text x="629.3333333333333" y="252" class="s m" text-anchor="middle">4 s</text>
+  <path d="M780.6666666666666,224 L780.6666666666666,236" class="edge-m"/>
+  <text x="780.6666666666666" y="252" class="s m" text-anchor="middle">5 s</text>
+  <path d="M931.9999999999999,224 L931.9999999999999,236" class="edge-m"/>
+  <text x="931.9999999999999" y="252" class="s m" text-anchor="middle">6 s</text>
+  <rect x="24" y="202" width="904.9733333333332" height="14" rx="3" class="okbox"/>
+  <text x="30" y="213" class="s">299 messages × 20 ms = 5,980 ms</text>
+  <path d="M780.6666666666666,196 L780.6666666666666,244" class="edge-bad"/>
+  <text x="774.6666666666666" y="276" class="s bad" text-anchor="end">5 s: the call exits with time out</text>
+  <text x="786.6666666666666" y="276" class="s m">the Mailer continues</text>
+  <rect x="24" y="296" width="908" height="30" rx="6" class="you"/>
+  <text x="36" y="316" class="s">Process.info(pid, :message_queue_len) does not use the mailbox. In the example, it returned in 11 µs.</text>
+</svg>

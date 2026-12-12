@@ -1,0 +1,56 @@
+/* VOICE everyday operations: a calm technical tutorial about a live system, with real outputs beside the text
+   IDEA a remote shell on a running node: from a symptom to a process, and from the process to the cause
+   PICTURE A live node, one command at a time: three problems of the example node, each with the commands of a remote shell and their real output
+   COLOUR light and dark themes from the variables in base.css; dark: ground #161d23, cards #212b33, red #ff6a5f, slate #7cc3e3
+   TYPE Inter 700 for titles, Inter for text, JetBrains Mono for code and outputs; rounded cards
+   LAYOUT title band, then the model across the full width; below, a contents rail and one reading column; a phone stacks */
+.desk *,div.w *{font-variant-ligatures:none!important}
+.desk .presets .btn[aria-pressed=true]{border-color:var(--slate);background:var(--slate-soft)}
+.lvflow li{flex:1 1 100px;font-size:13px}
+.lvshell pre{max-height:420px;overflow:auto}
+.lvshell code{white-space:pre;font-size:12.5px;line-height:1.5}
+.lvshell .lvp{color:var(--mute)}
+.lvshell b{font-weight:600;color:var(--slate)}
+.lvshell mark,.lvfound mark{background:var(--hit);color:inherit;border-radius:3px;padding:0 2px}
+.lvsymptom{margin:0;font-size:15px}
+.lvfound{margin:0;font-weight:600}
+.lvcost{margin:0;font-size:15px;color:var(--mute)}
+.lvtable{width:100%;border-collapse:collapse;font-size:13px}
+.lvtable th,.lvtable td{padding:4px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.lvtable th:first-child,.lvtable td:first-child{text-align:left}
+.lvtable td code{font-size:12px;background:none;padding:0}
+.lvtable tr.on td{background:var(--slate-soft);font-weight:600}
+.rsnodes{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:4px 0 6px}
+.rsnode{display:grid;gap:2px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--codebg);transition:border-color .2s,background .2s}
+.rsnode b{font-size:14px}
+.rsnode code{font-size:12.5px;background:none;padding:0}
+.rsnode span{font-size:13px;color:var(--mute)}
+.rsnode.on{border-color:var(--slate);background:var(--slate-soft)}
+.rsnode.down{border-color:var(--red);border-style:dashed;background:var(--red-soft)}
+.rsnode.down span{color:var(--red);font-weight:600}
+.rslink{font-size:12px;color:var(--mute);text-align:center;padding:4px 8px;border-top:2px dashed var(--rule);border-bottom:2px dashed var(--rule)}
+.rslink.on{border-color:var(--slate);color:var(--slate)}
+@media(max-width:600px){.rsnodes{grid-template-columns:minmax(0,1fr)}.rslink{border:0;border-left:2px dashed var(--rule);text-align:left}}
+#rs-code{white-space:pre-wrap}
+.sorows{display:grid;gap:2px}
+.sorows .meter{grid-template-columns:minmax(0,190px) minmax(0,1fr) minmax(0,90px)}
+.sorows .meter code{font-size:12px;background:none;padding:0;overflow-wrap:anywhere}
+.sorows .meter span{text-align:right;font-variant-numeric:tabular-nums}
+.sorows .meter.hit code{font-weight:600;color:var(--red)}
+.sorows .meter.hit .bar i{background:var(--red)}
+.mbline{margin:8px 0 4px}
+.mbtrack{position:relative;height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--codebg);overflow:visible}
+.mbtrack i{position:absolute;left:0;display:block;border-radius:4px;transition:width .3s}
+.mbneed{top:6px;height:12px;background:var(--slate-soft);outline:1px dashed var(--slate)}
+.mbgot{top:24px;height:12px;background:var(--slate)}
+.mbgot.bad{background:var(--red)}
+.mbtimeout{position:absolute;top:-2px;bottom:-2px;border-left:2px solid var(--red);padding-left:4px;font-size:11px;color:var(--red);white-space:nowrap}
+.mbaxis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:2px}
+.mbt td{font-size:14px}
+.mbt td.bad{color:var(--red);font-weight:600}
+.trrows{display:grid;gap:4px}
+.trrows .meter{grid-template-columns:minmax(0,230px) minmax(0,1fr) minmax(0,80px)}
+.trrows .meter span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.trrows .meter.bad .bar i{background:var(--red)}
+.trrows .meter.ok .bar i{background:var(--slate)}
+@media(max-width:600px){.sorows .meter,.trrows .meter{grid-template-columns:minmax(0,1fr) minmax(0,80px)}.sorows .meter .bar,.trrows .meter .bar{grid-column:1/-1;grid-row:2}}

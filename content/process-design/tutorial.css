@@ -1,0 +1,61 @@
+.desk *,div.w *{font-variant-ligatures:none!important}
+.desk .presets .btn[aria-pressed=true]{border-color:var(--slate);background:var(--slate-soft)}
+.desk .presets .btn small{font:12px/1.4 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.desk .seg button{min-width:56px}
+.desk .range output{min-width:72px;font:600 14px "JetBrains Mono",monospace;text-align:right}
+.desk .card h3+.hint{margin-top:-4px}
+.dkstate{margin:12px 0 4px}
+.dkstate p{margin:6px 0 0;font-size:14px;max-width:none}
+.dkbar{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--panel)}
+.dkbar i{display:block;height:100%;transition:width .15s}
+.dkbar .ok{background:var(--slate)}
+.dkbar .wait{background:var(--rule)}
+.dkbar .bad{background:var(--red)}
+.badt{color:var(--red)}
+.dkprocs .meter{grid-template-columns:minmax(0,190px) minmax(0,1fr) 48px}
+.dkprocs .meter span:last-child{font:600 13px "JetBrains Mono",monospace;text-align:right}
+.dkprocs .meter code{font-size:12px}
+.dkprocs .bar i{background:var(--red);transition:none}
+.dkchart,.entchart{margin:8px 0 0;padding:6px;border:1px solid var(--rule);border-radius:10px;background:var(--codebg)}
+.dkchart svg,.entchart svg{display:block;width:100%;height:auto;color:var(--ink)}
+.dkchart text,.entchart text{font:11px Inter,sans-serif;fill:var(--mute)}
+.dkchart .ml,.entchart .ml{font-weight:600;fill:var(--ink)}
+.dkchart .g,.entchart .g{stroke:var(--rule);stroke-width:1}
+.dkchart path,.entchart path{fill:none;stroke-width:2;stroke-linejoin:round}
+.dkchart path.ok{stroke:var(--slate)}
+.dkchart path.bad{stroke:var(--red)}
+.dkchart path.q,.entchart path.q{stroke:var(--str);stroke-dasharray:5 3}
+.entchart path.q{stroke-dasharray:none}
+.dkchart .to{stroke:var(--red);stroke-dasharray:3 4;stroke-width:1.5}
+.dkchart .now{stroke:var(--ink);stroke-width:1.5}
+.entchart .sent{stroke:var(--slate);stroke-dasharray:3 4;stroke-width:1.5}
+.entchart .done{stroke:var(--ink);stroke-dasharray:3 4;stroke-width:1.5}
+.legend .dkq{color:var(--str);font-weight:600}
+.dktable td{font-size:13px}
+.dktable td:not(:first-child){font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.dktable tr[data-v]{cursor:pointer}
+.dktable tr.cur td{background:var(--slate-soft)}
+.costlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.costlist li{max-width:none}
+.costlist button{width:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,120px);gap:6px 12px;align-items:center;padding:8px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);text-align:left}
+.costlist button[aria-pressed=true]{border-color:var(--slate);background:var(--slate-soft)}
+.costlist .cl b{display:block;font-size:14px}
+.costlist .cl code{font-size:12px;overflow-wrap:anywhere}
+.costlist .cb{height:10px;background:var(--panel);border-radius:999px;overflow:hidden}
+.costlist .cb i{display:block;height:100%;background:var(--slate)}
+.costlist .cn{font:600 13px "JetBrains Mono",monospace;text-align:right}
+.costlist .cn small{display:block;font:12px Inter,sans-serif;color:var(--mute)}
+@media(max-width:560px){.costlist button{grid-template-columns:minmax(0,1fr) auto}.costlist .cb{grid-column:1/-1;order:3}}
+.racegrid{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 10px}
+.racegrid div{padding:10px;border:1px solid var(--rule);border-radius:10px;background:var(--codebg);font:13px/1.5 "JetBrains Mono",monospace;text-align:center}
+.racegrid b{display:block;font:600 13px Inter,sans-serif;margin-bottom:4px}
+.racegrid .act{border-color:var(--ink);outline:2px solid var(--ink)}
+.racegrid .tbl{background:var(--hit)}
+.racegrid .tbl.bad{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.partbars{display:flex;gap:4px;align-items:flex-end;height:170px;margin:8px 0 0;padding:8px;border:1px solid var(--rule);border-radius:10px;background:var(--codebg)}
+.partbars .pb{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
+.partbars .pv{display:block;width:100%;background:var(--slate);border-radius:4px 4px 0 0;min-height:2px}
+.partbars .top .pv{background:var(--red)}
+.partbars b{font:600 11px "JetBrains Mono",monospace}
+.partbars small{font-size:10px;color:var(--mute)}
+.entchart{margin-bottom:10px}

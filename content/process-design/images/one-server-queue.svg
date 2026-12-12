@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  One server for all callers: each caller waits for the reads of the callers before it, and callers exit after 5,000 ms.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 470" width="956" height="470" role="img"
+     aria-label="Many callers on the left send a call to one server at the same moment. The messages wait in the mailbox of Exchange.LimitServer, which handles one message at a time. Each read of a plan takes the time W. The caller in position k waits about k times W: the first caller waits W, the second 2 W, the hundredth 100 W. A line at 5,000 ms marks the default timeout of GenServer.call/3. The callers after that line exit with a timeout, but their messages stay in the mailbox, and the server still reads their plans. The server finishes the last read at about the number of callers times W.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="470" class="bg"/>
+  <text x="24" y="32" class="title">One server: each caller waits for the callers before it</text>
+  <text x="24" y="52" class="lead">500 callers send at the same moment. Each read of a plan takes the time W, here 20 ms, and the server does one read at a time. The chart is the run of the example.</text>
+  <rect x="24" y="76" width="100" height="22" rx="4" class="you"/>
+  <text x="74" y="91" class="s" text-anchor="middle">caller 1</text>
+  <path d="M124,87 L226,138" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="24" y="102" width="100" height="22" rx="4" class="you"/>
+  <text x="74" y="117" class="s" text-anchor="middle">caller 2</text>
+  <path d="M124,113 L226,138" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="24" y="128" width="100" height="22" rx="4" class="you"/>
+  <text x="74" y="143" class="s" text-anchor="middle">caller 3</text>
+  <path d="M124,139 L226,138" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="74" y="169" class="b" text-anchor="middle">...</text>
+  <rect x="24" y="180" width="100" height="22" rx="4" class="you"/>
+  <text x="74" y="195" class="s" text-anchor="middle">caller 500</text>
+  <path d="M124,191 L226,138" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="232" y="100" class="s b">the mailbox of Exchange.LimitServer</text>
+  <rect x="230" y="108" width="380" height="60" rx="8" class="gen"/>
+  <rect x="244" y="124" width="44" height="28" rx="4" class="you"/>
+  <text x="266" y="143" class="mono" text-anchor="middle">500</text>
+  <text x="326" y="144" class="b" text-anchor="middle">...</text>
+  <rect x="364" y="124" width="44" height="28" rx="4" class="you"/>
+  <text x="386" y="143" class="mono" text-anchor="middle">5</text>
+  <rect x="424" y="124" width="44" height="28" rx="4" class="you"/>
+  <text x="446" y="143" class="mono" text-anchor="middle">4</text>
+  <rect x="484" y="124" width="44" height="28" rx="4" class="you"/>
+  <text x="506" y="143" class="mono" text-anchor="middle">3</text>
+  <rect x="544" y="124" width="44" height="28" rx="4" class="you"/>
+  <text x="566" y="143" class="mono" text-anchor="middle">2</text>
+  <path d="M612,138 L636,138" class="edge" marker-end="url(#arrow)"/>
+  <rect x="640" y="92" width="292" height="92" rx="6" class="app"/>
+  <text x="786.0" y="118.0" class="head" text-anchor="middle">Exchange.LimitServer</text>
+  <text x="786.0" y="134.0" class="s" text-anchor="middle">handle_call/3 for caller 1:</text>
+  <text x="786.0" y="150.0" class="s" text-anchor="middle">read the plan, W ms</text>
+  <text x="786.0" y="166.0" class="s m" text-anchor="middle">then take the next message</text>
+  <rect x="458.1818181818182" y="250" width="411.9218181818182" height="180" rx="0" class="window"/>
+  <path d="M90,430 L900,430" class="edge"/>
+  <path d="M90,430 L90,244" class="edge"/>
+  <text x="90.0" y="446" class="s m" text-anchor="middle">0 s</text>
+  <text x="237.27272727272728" y="446" class="s m" text-anchor="middle">2 s</text>
+  <text x="384.54545454545456" y="446" class="s m" text-anchor="middle">4 s</text>
+  <text x="531.8181818181818" y="446" class="s m" text-anchor="middle">6 s</text>
+  <text x="679.0909090909091" y="446" class="s m" text-anchor="middle">8 s</text>
+  <text x="826.3636363636364" y="446" class="s m" text-anchor="middle">10 s</text>
+  <text x="82" y="434.0" class="s m" text-anchor="end">0</text>
+  <text x="82" y="344.0" class="s m" text-anchor="end">250</text>
+  <text x="82" y="254.0" class="s m" text-anchor="end">500</text>
+  <text x="82" y="238" class="s m" text-anchor="end">callers</text>
+  <path d="M90,430 L457.8,345.4 L870.1,345.4" class="edge"/>
+  <text x="119.45454545454545" y="361.6" class="s b">caller k gets its reply after about k × W</text>
+  <path d="M90,429 L458.2,429 L458.2,334.6 L870.1,334.6" class="edge-bad"/>
+  <path d="M458.2,244 L458.2,430" class="divider"/>
+  <text x="464.1818181818182" y="258" class="s bad">5,000 ms: the default timeout of GenServer.call/3</text>
+  <text x="472.90909090909093" y="356.2" class="s ok">235 callers got a reply</text>
+  <text x="472.90909090909093" y="332.0" class="s bad">265 callers exited</text>
+  <text x="472.90909090909093" y="401.2" class="s">the server still reads the plans of the 265 callers</text>
+  <text x="472.90909090909093" y="417.2" class="s">that exited, until 10.6 s</text>
+</svg>

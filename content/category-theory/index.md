@@ -4,7 +4,7 @@ linkTitle: Category theory
 deck: "Three Patterns Behind Enum.reduce, Enum.map and with"
 topics: [Elixir, Functional programming, Category theory]
 series: [Elixir from another language]
-weight: 8
+weight: 10
 ---
 # Functors, Monoids and Monads in Elixir: Three Patterns Behind Enum.reduce, Enum.map and with
 

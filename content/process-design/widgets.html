@@ -1,0 +1,93 @@
+<!-- @desk -->
+<section id="model" class="band desk" aria-labelledby="model-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="model-h">Callers and the processes in their path</h2>
+      <p>Five designs of the limit of <code>Exchange</code> under the same load. All callers send at the same moment, and each caller is a new user, so each request reads the plan of a user. Select a design and a load, then play or move the time. <a href="#4-one-server-makes-all-callers-wait-in-one-queue">Section 4</a> explains the queue.</p>
+    </div>
+    <div class="dgrid">
+      <div class="card">
+        <h3>Design</h3>
+        <div class="presets" id="dk-design" role="group" aria-label="Design"></div>
+        <h3>Callers</h3>
+        <div class="seg" id="dk-callers" role="group" aria-label="Callers"></div>
+        <h3>Read of a plan</h3>
+        <div class="seg" id="dk-work" role="group" aria-label="Read of a plan"></div>
+      </div>
+      <div class="card">
+        <h3 id="dk-title"></h3>
+        <p class="hint" id="dk-what"></p>
+        <div class="range">
+          <button type="button" id="dk-play">Play</button>
+          <input type="range" id="dk-time" min="0" max="1000" value="0" aria-label="Time">
+          <output id="dk-now" for="dk-time"></output>
+        </div>
+        <div class="dkstate" id="dk-state" aria-live="polite"></div>
+        <h3>Queues at this time</h3>
+        <div class="dkprocs" id="dk-procs"></div>
+        <h3>Callers over time</h3>
+        <div class="dkchart" id="dk-chart"></div>
+        <p class="legend"><b>Callers with a reply</b> · <em>Callers that exited</em> · <span class="dkq">Largest queue</span> · the dashed line is the default timeout of <code>GenServer.call/3</code>.</p>
+      </div>
+      <div class="card rd">
+        <h3>All designs under this load</h3>
+        <div class="tw"><table class="dktable"><thead><tr><th>Design</th><th>Last reply</th><th>Callers that exited</th><th>Largest queue</th><th>All work done at</th></tr></thead><tbody id="dk-table"></tbody></table></div>
+        <p class="hint" id="dk-read"></p>
+      </div>
+    </div>
+    <p class="note">The example project ran each design with each load on an Apple M6 with 12 schedulers, with <code>mix run tools/measure.exs</code>. The times change a little from run to run. A sampler read the length of each queue about every 2 ms. The chart shows the largest length in each part of the time line. A test of the example project checks that the data on this page is the data of that run. Another test checks that the run follows the rules of the queue.</p>
+  </div>
+</section>
+
+<!-- @d-queue -->
+<div class="try"><p>Try it in <a href="#model">Callers and the processes in their path</a> at the top of the page: select <b>One server</b>, <b>500</b> callers and <b>20 ms</b>, then select <b>Play</b>. The queue gets one message shorter for each read. At 5,000 ms, the callers that still wait exit, but their messages stay in the queue until 10.6 s.</p></div>
+
+<!-- @d-start -->
+<div class="try"><p>Try it in <a href="#model">Callers and the processes in their path</a>: select <b>500</b> callers and <b>40 ms</b>. Compare the design with the read in <code>init/1</code> and the design with the read in <code>handle_continue/2</code>. Both send 500 messages to <code>Exchange.UserSupervisor</code>, but only the first one keeps messages in its queue for 21 s.</p></div>
+
+<!-- @d-users -->
+<div class="try"><p>Try it in <a href="#model">Callers and the processes in their path</a>: with <b>500</b> callers, compare <b>A process for each user</b> with <b>ETS table</b>. Both finish in about the time of one read. The table at the right shows the largest queue of each design.</p></div>
+
+<!-- @w-cost -->
+<div class="w" id="cost">
+  <h4>What one read costs</h4>
+  <p>Each row reads an offer in a different way. The last row reads a list of 10,000 integers from a process. The bars use a log scale from 1 ns to 100,000 ns. Select a row to compare the other rows with it. The example project measured each row with 200,000 calls, and the last row with 5,000 calls.</p>
+  <ul class="costlist" id="cost-rows"></ul>
+  <p class="verdict" id="cost-v"></p>
+</div>
+
+<!-- @w-race -->
+<div class="w" id="race">
+  <h4>Two processes add one to the same counter</h4>
+  <p>The count of <code>"ann"</code> in the table is 4. Processes A and B each handle one request of <code>"ann"</code>, on two schedulers. Select a form of the code, then step. The steps show one order that the BEAM can give the two processes.</p>
+  <div class="seg" id="race-form" role="group" aria-label="Form of the code"></div>
+  <div class="code"><pre><code class="lang-elixir" id="race-code"></code></pre></div>
+  <ol class="stations" id="race-st" aria-label="Steps"></ol>
+  <div class="racegrid" id="race-grid"></div>
+  <p class="steptext" id="race-text" aria-live="polite"></p>
+  <div class="stepper">
+    <button type="button" id="race-prev">Back</button>
+    <button type="button" id="race-next">Next</button>
+    <span id="race-count"></span>
+  </div>
+  <p class="verdict" id="race-v"></p>
+</div>
+
+<!-- @w-partition -->
+<div class="w" id="part">
+  <h4>Which partition gets each user</h4>
+  <p>Select a number of users and a number of partitions. Each bar is one partition, with the number of users that <code>:erlang.phash2(user, partitions)</code> sends to it. The users are <code>"user-1"</code>, <code>"user-2"</code> and so on. The example project computed each count.</p>
+  <div class="seg" id="part-users" role="group" aria-label="Users"></div>
+  <div class="seg" id="part-n" role="group" aria-label="Partitions"></div>
+  <div class="partbars" id="part-bars"></div>
+  <p class="verdict" id="part-v"></p>
+</div>
+
+<!-- @w-entries -->
+<div class="w" id="ent">
+  <h4>Add 1,000 entries to a log</h4>
+  <p><code>Exchange.AuditLog</code> writes each entry in about 2 ms. Select a function and a number of senders. The chart shows the length of the queue of the log over time, from a run of the example project.</p>
+  <div class="seg" id="ent-mode" role="group" aria-label="Function and senders"></div>
+  <div class="entchart" id="ent-chart"></div>
+  <div class="trip" id="ent-facts"></div>
+</div>

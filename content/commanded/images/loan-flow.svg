@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 892" width="760" height="892" role="img" aria-label="The loan flow in two cases. Four lifelines: Caller, Book aggregate, LoanProcess and Member aggregate. When the member has fewer than three loans: the caller sends LendBook to the book, the book emits BookLent, LoanProcess sends RecordLoan to the member, and the member emits LoanRecorded. Later, the member returns the book: the caller sends ReturnBook, the book emits BookReturned, LoanProcess sends EndLoan, and the member emits LoanEnded. When the member has three loans: LendBook, BookLent and RecordLoan as before, then the member emits LoanRefused, LoanProcess sends CancelLoan to the book, and the book emits LoanCancelled. Solid blue arrows are commands, and dashed red arrows are events.">
+  <style>
+    text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px; fill: #121a21; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+    .title { font-size: 15px; font-weight: 600; stroke: none; }
+    .legend { fill: #5a6670; stroke: none; }
+    .head { fill: #e9eef2; stroke: #dbe1e6; }
+    .life { stroke: #dbe1e6; stroke-dasharray: 4 4; }
+    .cmd { stroke: #2e6f8e; stroke-width: 2; }
+    .ev { stroke: #c8100a; stroke-width: 2; stroke-dasharray: 6 4; }
+    .cmd-label { fill: #2e6f8e; font-weight: 600; }
+    .ev-label { fill: #c8100a; font-weight: 600; }
+    .note { fill: #fff1c2; stroke: #dbe1e6; }
+  </style>
+  <defs>
+    <marker id="cmd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2e6f8e"/></marker>
+    <marker id="ev" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c8100a"/></marker>
+  </defs>
+  <rect width="760" height="892" fill="#ffffff"/>
+  <text class="title" x="6" y="18">When the member has fewer than three loans</text>
+  <line class="life" x1="99.5" y1="66" x2="99.5" y2="478"/>
+  <rect class="head" x="9.0" y="34" width="181.0" height="32" rx="3"/>
+  <text x="99.5" y="55.0" text-anchor="middle">Caller</text>
+  <line class="life" x1="286.5" y1="66" x2="286.5" y2="478"/>
+  <rect class="head" x="196.0" y="34" width="181.0" height="32" rx="3"/>
+  <text x="286.5" y="55.0" text-anchor="middle">Book aggregate</text>
+  <line class="life" x1="473.5" y1="66" x2="473.5" y2="478"/>
+  <rect class="head" x="383.0" y="34" width="181.0" height="32" rx="3"/>
+  <text x="473.5" y="55.0" text-anchor="middle">LoanProcess</text>
+  <line class="life" x1="660.5" y1="66" x2="660.5" y2="478"/>
+  <rect class="head" x="570.0" y="34" width="181.0" height="32" rx="3"/>
+  <text x="660.5" y="55.0" text-anchor="middle">Member aggregate</text>
+  <line class="cmd" x1="102.5" y1="104" x2="282.5" y2="104" marker-end="url(#cmd)"/>
+  <text class="cmd-label" x="193.0" y="96" text-anchor="middle">LendBook</text>
+  <line class="ev" x1="289.5" y1="148" x2="469.5" y2="148" marker-end="url(#ev)"/>
+  <text class="ev-label" x="380.0" y="140" text-anchor="middle">BookLent</text>
+  <line class="cmd" x1="476.5" y1="192" x2="656.5" y2="192" marker-end="url(#cmd)"/>
+  <text class="cmd-label" x="567.0" y="184" text-anchor="middle">RecordLoan</text>
+  <line class="ev" x1="657.5" y1="236" x2="477.5" y2="236" marker-end="url(#ev)"/>
+  <text class="ev-label" x="567.0" y="228" text-anchor="middle">LoanRecorded</text>
+  <rect class="note" x="8" y="261" width="744" height="28" rx="3"/>
+  <text x="380.0" y="280" text-anchor="middle">Later, the member returns the book</text>
+  <line class="cmd" x1="102.5" y1="324" x2="282.5" y2="324" marker-end="url(#cmd)"/>
+  <text class="cmd-label" x="193.0" y="316" text-anchor="middle">ReturnBook</text>
+  <line class="ev" x1="289.5" y1="368" x2="469.5" y2="368" marker-end="url(#ev)"/>
+  <text class="ev-label" x="380.0" y="360" text-anchor="middle">BookReturned</text>
+  <line class="cmd" x1="476.5" y1="412" x2="656.5" y2="412" marker-end="url(#cmd)"/>
+  <text class="cmd-label" x="567.0" y="404" text-anchor="middle">EndLoan</text>
+  <line class="ev" x1="657.5" y1="456" x2="477.5" y2="456" marker-end="url(#ev)"/>
+  <text class="ev-label" x="567.0" y="448" text-anchor="middle">LoanEnded</text>
+  <text class="title" x="6" y="518">When the member has three loans</text>
+  <line class="life" x1="99.5" y1="566" x2="99.5" y2="846"/>
+  <rect class="head" x="9.0" y="534" width="181.0" height="32" rx="3"/>
+  <text x="99.5" y="555.0" text-anchor="middle">Caller</text>
+  <line class="life" x1="286.5" y1="566" x2="286.5" y2="846"/>
+  <rect class="head" x="196.0" y="534" width="181.0" height="32" rx="3"/>
+  <text x="286.5" y="555.0" text-anchor="middle">Book aggregate</text>
+  <line class="life" x1="473.5" y1="566" x2="473.5" y2="846"/>
+  <rect class="head" x="383.0" y="534" width="181.0" height="32" rx="3"/>
+  <text x="473.5" y="555.0" text-anchor="middle">LoanProcess</text>
+  <line class="life" x1="660.5" y1="566" x2="660.5" y2="846"/>
+  <rect class="head" x="570.0" y="534" width="181.0" height="32" rx="3"/>
+  <text x="660.5" y="555.0" text-anchor="middle">Member aggregate</text>
+  <line class="cmd" x1="102.5" y1="604" x2="282.5" y2="604" marker-end="url(#cmd)"/>
+  <text class="cmd-label" x="193.0" y="596" text-anchor="middle">LendBook</text>
+  <line class="ev" x1="289.5" y1="648" x2="469.5" y2="648" marker-end="url(#ev)"/>
+  <text class="ev-label" x="380.0" y="640" text-anchor="middle">BookLent</text>
+  <line class="cmd" x1="476.5" y1="692" x2="656.5" y2="692" marker-end="url(#cmd)"/>
+  <text class="cmd-label" x="567.0" y="684" text-anchor="middle">RecordLoan</text>
+  <line class="ev" x1="657.5" y1="736" x2="477.5" y2="736" marker-end="url(#ev)"/>
+  <text class="ev-label" x="567.0" y="728" text-anchor="middle">LoanRefused</text>
+  <line class="cmd" x1="470.5" y1="780" x2="290.5" y2="780" marker-end="url(#cmd)"/>
+  <text class="cmd-label" x="380.0" y="772" text-anchor="middle">CancelLoan</text>
+  <line class="ev" x1="289.5" y1="824" x2="469.5" y2="824" marker-end="url(#ev)"/>
+  <text class="ev-label" x="380.0" y="816" text-anchor="middle">LoanCancelled</text>
+  <text class="legend" x="6" y="882"><tspan class="cmd-label">Solid blue arrows</tspan> are commands. <tspan class="ev-label">Dashed red arrows</tspan> are events.</text>
+</svg>

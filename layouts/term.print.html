@@ -1,0 +1,5 @@
+{{ define "title" }}{{ .Title }}{{ end }}
+{{ define "head" }}<style>@page{size:A4}</style>{{ end }}
+{{ define "main" }}
+{{- partial "book.html" (dict "page" . "pages" .Pages.ByWeight "kicker" "Series" "title" .Title "intro" .Content "back" "Back to the series") }}
+{{ end }}

@@ -1,5 +1,6 @@
 {{- $page := .page }}
 {{- $widgets := .widgets }}
+{{- $book := .book | default false }}
 {{- $html := partial "section-links.html" (dict "page" $page "html" (string $page.ContentWithoutSummary)) }}
 
 {{- range findRESubmatch `<!-- @(\S+) -->` $html }}
@@ -8,7 +9,8 @@
   {{- end }}
 {{- end }}
 {{- range $name, $widget := $widgets }}
-  {{- $html = replace $html (printf "<!-- @%s -->" $name) (string $widget) }}
+  {{- $print := partial "print-widget.html" (dict "page" $page "widget" $widget) }}
+  {{- $html = replace $html (printf "<!-- @%s -->" $name) (cond $book $print (printf "%s%s" $widget $print)) }}
 {{- end }}
 
 {{- $deep := slice }}

@@ -1,0 +1,12 @@
+{{- $html := string .html }}
+{{- $slug := .slug }}
+{{- $html = replaceRE ` id="([^"]+)"` (printf ` id="%s--$1"` $slug) $html }}
+{{- $html = replaceRE ` href="#([^"]+)"` (printf ` href="#%s--$1"` $slug) $html }}
+{{- $html = replaceRE ` aria-labelledby="([^"]+)"` (printf ` aria-labelledby="%s--$1"` $slug) $html }}
+{{- range $permalink, $target := .slugs }}
+  {{- $html = replace $html (printf ` href="%s#` $permalink) (printf ` href="#%s--` $target) }}
+  {{- $html = replace $html (printf ` href="%s"` $permalink) (printf ` href="#%s"` $target) }}
+{{- end }}
+{{- $html = replace $html ` href="/` (printf ` href="%s` site.Home.Permalink) }}
+{{- $html = replace $html `<details class="deep">` `<details class="deep" open>` }}
+{{- return $html }}

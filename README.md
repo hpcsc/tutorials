@@ -30,6 +30,28 @@ Before the first deploy, do these steps on GitHub one time:
 
 You can also start the workflow from the **Actions** tab.
 
+## Print the Tutorials
+
+A reader can print one tutorial, one series or all tutorials:
+
+| To print | Do this |
+| --- | --- |
+| One tutorial | Select the print button at the top right of the tutorial, or use the print command of the browser |
+| One series | Open the series page and select **Print all parts of the series**. The print page is `/print/series/<series>/`. |
+| All tutorials | Select **Print all tutorials** on the home page. The print page is `/print/`. |
+
+Each tutorial also has a print page at `/print/<tutorial>/`.
+
+On paper, a tutorial has these differences from the page on the screen:
+
+- The colours are the light colours, also when the reader uses the dark theme.
+- The model band, the widgets, the contents rail and the buttons are not printed. In place of each widget, a note gives its title and its address online. A widget can give a static image for print (section Widgets).
+- Each deep dive is open.
+- Long code lines wrap, and wide tables use the width of the page.
+- Each page has its number at the bottom.
+
+A print page puts its tutorials on one page, in the order of the series. It starts with a list of contents, and each tutorial starts on a new sheet. It adds the name of the tutorial to each id, so two tutorials can have a section with the same name. A link to another tutorial on the same print page goes to that tutorial on the page. A link to a tutorial that is not on the page goes to the address of the site. The print pages use the A4 size.
+
 ## Files
 
 | Path | What it holds |
@@ -42,6 +64,8 @@ You can also start the workflow from the **Actions** tab.
 | `layouts/home.html` | A band for each series, then the catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
 | `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial. In a series, the title band has a numbered link to each part. |
 | `layouts/term.html` | The page of a series: its parts in order |
+| `layouts/page.print.html`, `layouts/term.print.html`, `layouts/home.print.html` | The print pages of one tutorial, one series and all tutorials. The output format `print` in `hugo.toml` puts them under `/print/`. |
+| `layouts/_partials/book.html` | A print page: the list of contents, then each tutorial |
 | `layouts/taxonomy.html` | The list of all series |
 | `layouts/404.html` | The page for an address that has no page, with a link to each tutorial |
 | `layouts/_partials/` | The steps that turn the Markdown into the sections of a tutorial page |
@@ -50,6 +74,7 @@ You can also start the workflow from the **Actions** tab.
 | `assets/js/page.js` | The copy buttons, the contents rail and the deep dives |
 | `assets/js/home.js` | The search and the topic filters of the home page |
 | `assets/js/theme.js` | The button that switches between the light and dark themes |
+| `assets/js/print.js` | The print button, and the deep dives that open before a print and close after it |
 | `content/<tutorial>/` | One folder for each tutorial |
 | `content/series/<series>/_index.md` | The name, the short description and the intro text of a series |
 
@@ -134,3 +159,11 @@ GitHub does not show the marker. The site puts the widget from `widgets.html` in
 The widget `desk` is special. The page shows it in the model band below the title.
 
 The site does not show Mermaid blocks. Put a widget marker before the Mermaid block. GitHub then shows the diagram, and the site shows the widget.
+
+A print does not show the widgets. In place of each widget, it prints a note with the title of the widget, from its first `h2`, `h3` or `h4`, and the address of the widget, from the first `id`. If the text needs the content of a widget, give the root element of the widget a static image for print:
+
+```html
+<figure class="w seqbox" id="seq" data-print-image="images/loan-flow.svg" data-print-alt="The loan flow in two cases ...">
+```
+
+`data-print-image` is the path of an image in the folder of the tutorial, and `data-print-alt` is its text for a screen reader. The print shows the image above the note. If the image does not exist, the build stops with an error.

@@ -9,6 +9,9 @@
     <h1>{{ .Title }}</h1>
     <p class="series-facts">{{ len $parts }} tutorials · {{ partial "duration.html" $minutes }}</p>
     <div class="intro">{{ .Content }}</div>
+    {{- with .OutputFormats.Get "print" }}
+    <p class="print-link"><a href="{{ .RelPermalink }}">Print all parts of the series</a></p>
+    {{- end }}
   </div>
 </header>
 <main class="band series-page">

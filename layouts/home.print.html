@@ -1,0 +1,12 @@
+{{ define "title" }}All tutorials{{ end }}
+{{ define "head" }}<style>@page{size:A4}</style>{{ end }}
+{{ define "main" }}
+{{- $pages := slice }}
+{{- range site.Taxonomies.series.ByCount }}
+  {{- range .Pages.ByWeight }}{{ $pages = $pages | append . }}{{ end }}
+{{- end }}
+{{- range site.RegularPages.ByWeight }}
+  {{- if not (.GetTerms "series") }}{{ $pages = $pages | append . }}{{ end }}
+{{- end }}
+{{- partial "book.html" (dict "page" . "pages" $pages "title" "All tutorials" "back" "Back to all tutorials") }}
+{{ end }}

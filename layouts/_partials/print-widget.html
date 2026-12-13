@@ -1,0 +1,24 @@
+{{- $page := .page }}
+{{- $widget := string .widget }}
+{{- $id := "" }}
+{{- with findRESubmatch `\sid="([^"]+)"` $widget 1 }}{{ $id = index . 0 1 }}{{ end }}
+{{- $title := "the widget" }}
+{{- with findRESubmatch `(?s)<h[2-4][^>]*>(.*?)</h[2-4]>` $widget 1 }}{{ $title = index . 0 1 }}{{ end }}
+{{- $url := cond (eq $id "") $page.Permalink (printf "%s#%s" $page.Permalink $id) }}
+{{- $out := `<div class="print-only">` }}
+{{- with findRESubmatch `data-print-image="([^"]+)"` $widget 1 }}
+  {{- $path := index . 0 1 }}
+  {{- $alt := "" }}
+  {{- with findRESubmatch `data-print-alt="([^"]+)"` $widget 1 }}{{ $alt = index . 0 1 }}{{ end }}
+  {{- with $page.Resources.Get $path }}
+    {{- $size := "" }}
+    {{- with findRESubmatch `<svg[^>]*\swidth="(\d+)"\s+height="(\d+)"` .Content 1 }}
+      {{- $size = printf ` width="%s" height="%s"` (index . 0 1) (index . 0 2) }}
+    {{- end }}
+    {{- $out = printf `%s<figure class="fig"><div class="figs"><img src="%s" alt="%s"%s></div></figure>` $out .RelPermalink $alt $size }}
+  {{- else }}
+    {{- errorf "%s: no print image at %q" $page.File.Path $path }}
+  {{- end }}
+{{- end }}
+{{- $out = printf `%s<p class="print-note"><b>Interactive widget:</b> %s. Online at <a href="%s">%s</a></p></div>` $out $title $url $url }}
+{{- return $out }}

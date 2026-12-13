@@ -6,6 +6,18 @@ disableKinds = ['rss', 'sitemap']
 [taxonomies]
 series = 'series'
 
+[outputFormats.print]
+mediaType = 'text/html'
+baseName = 'index'
+path = 'print'
+isHTML = true
+notAlternative = true
+
+[outputs]
+home = ['html', 'print']
+page = ['html', 'print']
+term = ['html', 'print']
+
 [[module.mounts]]
 source = 'content'
 target = 'content'

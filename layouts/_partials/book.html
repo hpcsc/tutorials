@@ -1,0 +1,51 @@
+{{- $page := .page }}
+{{- $pages := .pages }}
+{{- $cover := gt (len $pages) 1 }}
+{{- $slugs := dict }}
+{{- $minutes := 0 }}
+{{- range $pages }}
+  {{- $slugs = merge $slugs (dict .RelPermalink .File.ContentBaseName) }}
+  {{- $minutes = add $minutes .ReadingTime }}
+{{- end }}
+{{- $hint := `<p class="hint screen-only">This page is for print. Select the print button at the top right, or use the print command of your browser. To make a PDF file, select <b>Save as PDF</b> as the printer.</p>` }}
+{{ partial "printer.html" "Print this page" }}
+<div class="book">
+{{- if $cover }}
+<header class="band top book-cover">
+  <div class="in">
+    <p class="crumb screen-only"><a href="{{ $page.RelPermalink }}">{{ .back }}</a></p>
+    {{- with .kicker }}
+    <p class="kicker">{{ . }}</p>
+    {{- end }}
+    <h1>{{ .title }}</h1>
+    <p class="series-facts">{{ len $pages }} tutorials · {{ partial "duration.html" $minutes }}</p>
+    {{- with .intro }}
+    <div class="intro">{{ . }}</div>
+    {{- end }}
+    {{ $hint | safeHTML }}
+  </div>
+</header>
+<nav class="band book-contents book-index" aria-label="Tutorials">
+  <div class="in">
+    <h2>Contents</h2>
+    <ol>
+      {{- range $pages }}
+      {{- $slug := .File.ContentBaseName }}
+      <li><a href="#{{ $slug }}">{{ .Title }}</a><ol>{{ partial "book-sections.html" (dict "page" . "slug" $slug) }}</ol></li>
+      {{- end }}
+    </ol>
+  </div>
+</nav>
+{{- else }}
+<div class="band book-bar screen-only">
+  <div class="in">
+    <p class="crumb"><a href="{{ $page.RelPermalink }}">{{ .back }}</a></p>
+    {{ $hint | safeHTML }}
+  </div>
+</div>
+{{- end }}
+{{- range $pages }}
+{{ partial "book-part.html" (dict "page" . "slugs" $slugs "contents" (not $cover)) }}
+{{- end }}
+</div>
+<script src="{{ (resources.Get "js/print.js" | fingerprint).RelPermalink }}"></script>

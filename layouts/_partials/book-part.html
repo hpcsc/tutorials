@@ -1,0 +1,32 @@
+{{- $page := .page }}
+{{- $slug := $page.File.ContentBaseName }}
+{{- $widgets := partial "widgets.html" $page }}
+{{- $body := partial "tutorial-body.html" (dict "page" $page "widgets" $widgets "book" true) }}
+{{- $part := partial "series-part.html" $page }}
+{{- $intro := replaceRE `(?s)<h1[^>]*>.*?</h1>\s*` "" $page.Summary }}
+{{- $links := dict "slug" $slug "slugs" .slugs }}
+<article class="book-part" id="{{ $slug }}" aria-labelledby="{{ $slug }}--title">
+  <header class="band top">
+    <div class="in">
+      {{- with $part }}
+      <p class="part">{{ .series.Title }} · Part {{ .number }} of {{ .total }}</p>
+      {{- end }}
+      <h1 id="{{ $slug }}--title">{{ $page.Title }}</h1>
+      {{- with $page.Params.deck }}
+      <p class="deck">{{ . }}</p>
+      {{- end }}
+      <div class="intro">{{ partial "book-links.html" (merge $links (dict "html" $intro)) | safeHTML }}</div>
+      <p class="online">The interactive version of this tutorial, with its models and widgets, is at <a href="{{ $page.Permalink }}">{{ $page.Permalink }}</a>.</p>
+      {{- if .contents }}
+      <nav class="book-contents" aria-label="Sections">
+        <h2>Contents</h2>
+        <ol>{{ partial "book-sections.html" (dict "page" $page "slug" $slug) }}</ol>
+      </nav>
+      {{- end }}
+    </div>
+  </header>
+  <div class="book-body">
+    <div class="about">{{ partial "book-links.html" (merge $links (dict "html" $body.about)) | safeHTML }}</div>
+    {{ partial "book-links.html" (merge $links (dict "html" $body.sections)) | safeHTML }}
+  </div>
+</article>

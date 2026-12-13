@@ -6,7 +6,7 @@
   <p class="kicker">Series</p>
   <div class="series-head">
     <h2 id="series-{{ urlize $series.Title }}"><a href="{{ $series.RelPermalink }}">{{ $series.Title }}</a></h2>
-    <p class="series-facts">{{ len $parts }} tutorials · {{ partial "duration.html" $minutes }}</p>
+    <p class="series-facts">{{ len $parts }} tutorials · {{ partial "duration.html" $minutes }}{{ with $series.OutputFormats.Get "print" }} · <a href="{{ .RelPermalink }}">Print</a>{{ end }}</p>
   </div>
   {{- with $series.Params.description }}
   <p class="series-lede">{{ . }}</p>

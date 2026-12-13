@@ -82,7 +82,7 @@
 </section>
 
 <!-- @w-seq -->
-<figure class="w seqbox" id="seq">
+<figure class="w seqbox" id="seq" data-print-image="images/loan-flow.svg" data-print-alt="The loan flow in two cases. Four lifelines: Caller, Book aggregate, LoanProcess and Member aggregate. When the member has fewer than three loans: the caller sends LendBook to the book, the book emits BookLent, LoanProcess sends RecordLoan to the member, and the member emits LoanRecorded. Later, the member returns the book: the caller sends ReturnBook, the book emits BookReturned, LoanProcess sends EndLoan, and the member emits LoanEnded. When the member has three loans: LendBook, BookLent and RecordLoan as before, then the member emits LoanRefused, LoanProcess sends CancelLoan to the book, and the book emits LoanCancelled. Solid blue arrows are commands, and dashed red arrows are events.">
   <h4>The loan flow</h4>
   <p>Select a case. The diagram shows the messages between the two aggregates and the process manager.</p>
   <div class="seg" role="group" aria-label="Case">

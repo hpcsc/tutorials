@@ -70,7 +70,8 @@ print_pdf() {
 	profile=$(mktemp -d)
 	# shellcheck disable=SC2086
 	"$chrome" --headless --disable-gpu --no-first-run --user-data-dir="$profile" \
-		--no-pdf-header-footer --run-all-compositor-stages-before-draw \
+		--no-pdf-header-footer --generate-pdf-document-outline \
+		--run-all-compositor-stages-before-draw \
 		--virtual-time-budget=15000 ${CHROME_FLAGS:-} \
 		--print-to-pdf="$out" "$url" 2>/dev/null || die "Chrome could not print $url"
 	rm -rf "$profile"

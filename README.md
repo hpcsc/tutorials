@@ -63,6 +63,8 @@ A print page puts its tutorials on one page, in the order of the series. It star
 | `pdf/<series>.pdf` | All parts of one series |
 | `pdf/<tutorial>.pdf` | One tutorial |
 
+Each PDF file has an outline: the headings of the tutorials, in a tree. Most PDF readers show the outline in a side panel, and a tap on a heading opens its page. Chrome makes the outline from the text of each heading as the page lays it out, so the print styles keep each space in a heading with `white-space: break-spaces`.
+
 If the script does not find Chrome, set `CHROME` to its path. `CHROME_FLAGS` adds flags to each call of Chrome.
 
 ### Publish the PDF Files

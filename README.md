@@ -51,17 +51,26 @@ On paper, a tutorial has these differences from the page on the screen:
 - Long code lines wrap, and wide tables use the width of the page.
 - Each page has its number at the bottom.
 
-A print page puts its tutorials on one page, in the order of the series. It starts with a list of contents, and each tutorial starts on a new sheet. It adds the name of the tutorial to each id, so two tutorials can have a section with the same name. A link to another tutorial on the same print page goes to that tutorial on the page. A link to a tutorial that is not on the page goes to the address of the site. The print pages use the A4 size.
+A print page puts its tutorials on one page, in the order of the series. It starts with a list of contents, and each tutorial starts on a new sheet. It adds the name of the tutorial to each id, so two tutorials can have a section with the same name. A link to another tutorial on the same print page goes to that tutorial on the page. A link to a tutorial that is not on the page goes to the address of the site.
+
+A print page has two page sizes:
+
+| Address | Page size | For |
+| --- | --- | --- |
+| `/print/…/` | A4 | Paper and a computer screen |
+| `/print/…/?phone` | 90 × 160 mm, the shape of a phone screen | A phone, with no zoom for the text |
+
+At the phone size, the headings and the code are smaller, code breaks at any character, and each table shows each row as a list of label and value. A diagram keeps its layout, so the reader must zoom to read its labels.
 
 ### Make the PDF Files
 
-`task pdf` needs Chrome or Chromium. The script `scripts/print-pdf.sh` serves `public/` on `127.0.0.1`, and prints each print page with headless Chrome:
+`task pdf` needs Chrome or Chromium. The script `scripts/print-pdf.sh` serves `public/` on `127.0.0.1`, and prints each print page two times with headless Chrome, one time for each page size:
 
 | File | Content |
 | --- | --- |
-| `pdf/all-tutorials.pdf` | All tutorials |
-| `pdf/<series>.pdf` | All parts of one series |
-| `pdf/<tutorial>.pdf` | One tutorial |
+| `pdf/all-tutorials.pdf`, `pdf/all-tutorials-phone.pdf` | All tutorials |
+| `pdf/<series>.pdf`, `pdf/<series>-phone.pdf` | All parts of one series |
+| `pdf/<tutorial>.pdf`, `pdf/<tutorial>-phone.pdf` | One tutorial |
 
 Each PDF file has an outline: the headings of the tutorials, in a tree. Most PDF readers show the outline in a side panel, and a tap on a heading opens its page. Chrome makes the outline from the text of each heading as the page lays it out, so the print styles keep each space in a heading with `white-space: break-spaces`.
 

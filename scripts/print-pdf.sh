@@ -89,7 +89,9 @@ main() {
 	out_dir=$(cd "$OUT_DIR" && pwd)
 	pages=$(list_print_pages "$SITE_DIR")
 	for page in $pages; do
-		print_pdf "$chrome" "http://127.0.0.1:$PORT${page#*=}" "$out_dir/${page%%=*}.pdf"
+		url="http://127.0.0.1:$PORT${page#*=}"
+		print_pdf "$chrome" "$url" "$out_dir/${page%%=*}.pdf"
+		print_pdf "$chrome" "$url?phone" "$out_dir/${page%%=*}-phone.pdf"
 	done
 }
 

@@ -1,4 +1,5 @@
 {
+if (new URLSearchParams(location.search).has('phone')) document.documentElement.classList.add('phone');
 document.querySelector('.printer')?.addEventListener('click', () => print());
 
 let closed = [];

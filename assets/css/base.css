@@ -287,6 +287,8 @@ main.series-page{max-width:none;padding-top:0}
 .book-contents .num{display:inline-block;min-width:1.8em;color:var(--mute);font-variant-numeric:tabular-nums}
 .book-index>.in>ol>li>a{font-weight:600}
 @page{margin:16mm 15mm 18mm;@bottom-center{content:counter(page);font:9pt Inter,system-ui,sans-serif;color:#5a6670}}
+@page a4{size:A4}
+@page phone{size:90mm 160mm;margin:7mm 6mm 10mm}
 @media print{
 :root,:root[data-theme]{color-scheme:light}
 body{background:#fff;font-size:10.5pt;line-height:1.5}
@@ -322,4 +324,14 @@ details.deep>summary::before{display:none}
 a{color:inherit}
 .book-part{border-top:0;break-before:page}
 .book-contents h2{margin-top:10pt}
+body:has(.book){page:a4}
+.phone body:has(.book){page:phone}
+.phone h1{font-size:18pt}
+.phone h2{font-size:13pt}
+.phone .code pre,.phone .code code{font-size:7.5pt;word-break:break-all}
+.phone .stack thead{display:none}
+.phone .stack tr{display:grid;padding-block:5pt;border-bottom:1px solid var(--rule)}
+.phone .stack td{display:flow-root;border:0;padding:2pt 0;padding-inline-start:7em;text-align:start}
+.phone .stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-weight:600}
+.phone .stack td:empty{display:none}
 }

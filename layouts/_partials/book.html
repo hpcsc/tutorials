@@ -7,7 +7,7 @@
   {{- $slugs = merge $slugs (dict .RelPermalink .File.ContentBaseName) }}
   {{- $minutes = add $minutes .ReadingTime }}
 {{- end }}
-{{- $hint := `<p class="hint screen-only">This page is for print. Select the print button at the top right, or use the print command of your browser. To make a PDF file, select <b>Save as PDF</b> as the printer.</p>` }}
+{{- $hint := `<p class="hint screen-only">This page is for print. Select the print button at the top right, or use the print command of your browser. To make a PDF file, select <b>Save as PDF</b> as the printer. Page size: <a href="./">A4</a> or <a href="./?phone">the screen of a phone</a>.</p>` }}
 {{ partial "printer.html" "Print this page" }}
 <div class="book">
 {{- if $cover }}

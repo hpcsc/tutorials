@@ -237,8 +237,6 @@ The `timeout` of 15 seconds starts when your process asks for the connection. It
 | Size setting | `CONN_MAX_AGE` for reuse, or the pool options | `pool_size` and `max_overflow` | `SetMaxOpenConns` | `Max Pool Size` | `pool_size` |
 | A full pool | Depends on the pool | `TimeoutError` after `pool_timeout` | The call waits until the context deadline | An exception after the timeout | `DBConnection.ConnectionError` after the queue rules or `timeout` |
 
-<!-- @d-pool -->
-
 <details class="deep">
 <summary><strong>Deep dive: how the pool decides to drop a caller.</strong> The CoDel rules of <code>DBConnection.ConnectionPool</code>, step by step, with two measured runs.</summary>
 
@@ -561,8 +559,6 @@ exception and instead add it as an error to your changeset, please
 call `unique_constraint/3` on your changeset with the constraint
 `:name` as an option.
 ```
-
-<!-- @d-changeset -->
 
 ### cast/3, change/2 and put_change/3
 

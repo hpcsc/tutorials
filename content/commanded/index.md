@@ -833,8 +833,6 @@ assert %CatalogEntry{status: "available"} = Repo.get!(CatalogEntry, book_id)
 
 The default is `:eventual`: `dispatch` returns after the append, and the read model changes a short time later. Use `:strong` for a read model that a page reads directly after a command. Strong consistency is not a transaction. If the projector fails, the events stay in the store.
 
-<!-- @d-strong -->
-
 ### Rebuild a Projection
 
 To fill a read model again from all events:
@@ -894,8 +892,6 @@ end
 | `false` | Ignore the event |
 
 `{:start!, id}` checks that the instance does not exist yet, and `{:continue!, id}` checks that it exists. A list of ids sends one event to many instances.
-
-<!-- @d-pm -->
 
 ### How Commanded Runs a Process Manager
 

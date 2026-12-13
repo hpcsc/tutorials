@@ -46,21 +46,6 @@
   </div>
 </section>
 
-<!-- @d-path -->
-<div class="try"><p>Try it in the <a href="#desk">request path</a>: select <b>GET an HTML page</b> and step through all 25 steps. Look at the <code>private</code> field: each library keeps its data there, and <code>assigns</code> stays for your own data.</p></div>
-
-<!-- @d-error -->
-<div class="try"><p>Try it in the <a href="#desk">request path</a>: compare <b>GET a supplier that does not exist</b> with <b>GET a path with no route</b>. Both give 404, but only the first has the security headers, and only the first closes the connection.</p></div>
-
-<!-- @d-halt -->
-<div class="try"><p>Try it in the <a href="#desk">request path</a>: select <b>POST JSON without the key</b>. <code>RequireApiKey</code> sets <code>halted: true</code>, and the router returns without a call to <code>OrderController</code>.</p></div>
-
-<!-- @d-fallback -->
-<div class="try"><p>Try it in the <a href="#desk">request path</a>: select <b>POST JSON with an invalid body</b>. <code>create/2</code> returns <code>{:error, changeset}</code>, and <code>FallbackController</code> builds the 422 response.</p></div>
-
-<!-- @d-csrf -->
-<div class="try"><p>Try it in the <a href="#desk">request path</a>: select <b>POST a form without the CSRF token</b>. The request from a browser stops at <code>protect_from_forgery</code>, the fifth plug of the pipeline, with 403.</p></div>
-
 <!-- @w-proc -->
 <div class="w" id="proc">
   <h4>Which process runs each request</h4>

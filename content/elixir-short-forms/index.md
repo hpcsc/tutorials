@@ -150,8 +150,6 @@ iex> Kernel.>(3, 0)
 true
 ```
 
-<!-- @d-if -->
-
 ### A Full Module in the Long Form
 
 The five short forms also explain `defmodule` and `def`. These two modules compile to the same code. The first module uses the short forms, and the second module uses none:
@@ -815,8 +813,6 @@ The pipe puts the value on its left into the first argument. Therefore the funct
 
 To pipe a value into an anonymous function, use `then/2`: `value |> then(fn x -> x * 2 end)`.
 
-<!-- @d-pipe -->
-
 ### Operators That Work Differently
 
 | Operator | Meaning | Example | Python, Go or C# |
@@ -912,8 +908,6 @@ iex> ~i(42)
 iex> ~SQL(select 1)
 {:sql, "select 1"}
 ```
-
-<!-- @d-sigil -->
 
 ### Strings on More Than One Line
 
@@ -1188,8 +1182,6 @@ A DSL in Elixir is a set of macros. Each line is a call, with the short forms fr
 A test of the example project parses the left column of each row and the call in the middle column, and checks that the trees are equal. The last row is different: the middle column shows what the macro `use` returns.
 
 ![On the left, a Phoenix router as you write it: scope "/", ShopWeb do, with pipe_through :browser and get "/", PageController, :home inside the block. On the right, the same code as calls: scope("/", ShopWeb, [do: block]), where the block holds pipe_through(:browser) and get("/", PageController, :home). Arrows link each line to its call. Below, a note: each call is a macro of Phoenix.Router. The macros store the routes in a module attribute when the router compiles, and a before_compile hook writes the functions that match a request.](images/router-as-calls.svg)
-
-<!-- @d-dsl -->
 
 The macros of Phoenix run when the router compiles. Each route macro adds the route to the module attribute `@phoenix_routes`. At the end of the module, the `@before_compile` hook of `Phoenix.Router` reads the routes and writes the function `__match_route__/3`. It selects a private function for the HTTP method, and that function has one clause for each route of the method. [The macros tutorial](../elixir-macros/index.md#6-a-dsl-collects-values-then-writes-functions) builds a small DSL with the same pattern.
 

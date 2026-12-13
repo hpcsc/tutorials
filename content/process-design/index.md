@@ -342,8 +342,6 @@ The server does not know that a caller exited. The messages of the 265 callers s
 
 With a read of 40 ms, 121 callers of 500 got a reply, and the server worked until 20.5 s.
 
-<!-- @d-queue -->
-
 ### See the Queue
 
 `Process.info(pid, :message_queue_len)` gives the number of messages in the mailbox of a process. After `:sys.suspend/1`, a GenServer reads no message until `:sys.resume/1`, so this example can fill the mailbox in a known way:
@@ -466,8 +464,6 @@ Both designs start each process with `DynamicSupervisor.start_child/2`. A `Dynam
 With the read in `init/1`, the supervisor waited for 500 reads, one after the other. No caller exited, because `start_child/2` has no timeout, but the last caller waited 21 s. With `handle_continue/2`, the supervisor only started processes, and the 500 reads ran at the same time in 500 processes.
 
 The same rule applies when the application starts. The supervisor starts its children one after the other, so a slow `init/1` delays each child after it. Section 10 shows when this delay is what you want.
-
-<!-- @d-start -->
 
 ### Two Servers That Call Each Other
 
@@ -756,8 +752,6 @@ These parts of the series use the same pattern:
 - [Ecto](../ecto/index.md#a-transaction-belongs-to-one-process) gives a database connection to one process for a transaction.
 
 For one counter for each user, the ETS table of Section 6 is simpler and faster. The model at the top shows both.
-
-<!-- @d-users -->
 
 ## 8. Split One Busy Server Into Partitions
 

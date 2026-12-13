@@ -188,8 +188,3 @@
   <div class="out" id="pm-out"></div>
 </div>
 
-<!-- @d-strong -->
-<div class="try"><p>Try it in the <a href="#desk">lending desk</a>: select <code>:strong</code>, then lend a book. The log shows how long <code>dispatch</code> waits for <code>CatalogProjector</code>. With <code>:eventual</code>, <code>dispatch</code> returns at once, and the catalog changes later.</p></div>
-
-<!-- @d-pm -->
-<div class="try"><p>Try it in the <a href="#desk">lending desk</a>: select <b>Lend Persuasion to Ada</b>. The book accepts the loan, the member refuses it, and <code>LoanProcess</code> sends <code>CancelLoan</code>. Then turn on the crash and select <b>Lend Middlemarch to Ben</b>: <code>LoanProcess</code> sends <code>RecordLoan</code> twice, and the second time <code>Member</code> returns <code>[]</code>.</p></div>

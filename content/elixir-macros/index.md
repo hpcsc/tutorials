@@ -127,8 +127,6 @@ The standard library uses the same idea:
 - `dbg/1` prints the code and the value of each step of a pipeline.
 - `assert left == right` in ExUnit prints both sides when the test fails, because the macro sees the `==` and its two arguments.
 
-<!-- @d-show -->
-
 ### A Variable Inside a Macro Stays Inside It
 
 The macro defines a variable `value`. The caller can also have a variable `value`:
@@ -171,8 +169,6 @@ quote(do: Toolkit.Router.__using__([]))
 #=> Module.register_attribute(__MODULE__, :routes, accumulate: true)
 #=> @before_compile Toolkit.Router
 ```
-
-<!-- @d-use -->
 
 ### use Can Add Functions With Defaults
 
@@ -294,8 +290,6 @@ A sigil `~x` calls the macro or function `sigil_x/2` in scope, so `~p` in Phoeni
 ## 5. Module Attributes Live Only While the Module Compiles
 
 `@name value` looks like a variable or a field, but it is a macro call. A module attribute holds a value while the module compiles, and most attributes are gone after the compile. The DSL in section 6, the hooks such as `@before_compile`, `@derive` in section 8, and the compile-time dependency in section 10 all use this mechanism.
-
-<!-- @d-attr -->
 
 ### `@` Is a Macro
 

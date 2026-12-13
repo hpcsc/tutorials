@@ -349,8 +349,6 @@ SERVER  ["4",null,"lv:phx-GO47_X2CeSYC5BGB","diff",{"1":"4"}]
 
 Only the stock changed, so the diff holds only hole `"1"`.
 
-<!-- @d-wire -->
-
 | | React with a JSON API | HTMX | Blazor Server | LiveView |
 | --- | --- | --- | --- | --- |
 | What one update sends | JSON data | an HTML fragment | binary render-tree changes | the dynamic values that changed |
@@ -820,8 +818,6 @@ The topic is `"user:#{user_id}:suppliers"`, so a page gets only the changes of i
 
 The list page that `mix phx.gen.live` writes in Phoenix 1.8 has one `handle_info/2` clause for `:created`, `:updated` and `:deleted`. It reads the whole list again and sends it with `reset: true`. The example inserts or deletes one item, so a change sends one item, not the whole list.
 
-<!-- @d-pubsub -->
-
 | | React | ASP.NET Core | Go | LiveView |
 | --- | --- | --- | --- | --- |
 | Server code for a push | a WebSocket endpoint or SSE | a SignalR hub | a WebSocket handler and a hub | `Phoenix.PubSub.broadcast/3` |
@@ -1136,8 +1132,6 @@ Therefore, a LiveView must rebuild its state at any time from the URL, the sessi
 Forms are the exception, with help from the client. After a join, the client sends the values of each form that has `phx-change` and an `id` to the server, as a `phx-change` event. The `validate` handler then builds the form assign again. A form without an `id` loses its values. `phx-auto-recover` names another event for this recovery.
 
 After a deploy with new assets, the `_track_static` URLs in the join no longer match. `static_changed?/1` returns `true`, and the page can ask the user to reload.
-
-<!-- @d-crash -->
 
 ## 17. Tests
 

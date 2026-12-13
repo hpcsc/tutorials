@@ -59,9 +59,6 @@
   <p class="verdict" id="life-v"></p>
 </div>
 
-<!-- @d-wire -->
-<div class="try"><p>Try it in the <a href="#wire">LiveView connection</a> model at the top: connect the WebSocket, and sell one. The join reply carries the static parts in <code>"p"</code>, and the diff of the sale carries only holes <code>"1"</code> and <code>"2"</code>. Then select <b>StockLive.restock(2)</b>: the push has the ref <code>null</code>.</p></div>
-
 <!-- @w-track -->
 <div class="w" id="track">
   <h4>Which holes render again</h4>
@@ -142,9 +139,6 @@
   <div class="out" id="st-out"></div>
 </div>
 
-<!-- @d-pubsub -->
-<div class="try"><p>Try it in the <a href="#wire">LiveView connection</a> model: select <b>StockLive.restock(2)</b> before you connect. The HTTP render did not subscribe, so the broadcast reaches no page. Connect, and select it again: <code>handle_info/2</code> runs, and the server pushes a diff.</p></div>
-
 <!-- @w-mailbox -->
 <div class="w" id="mbox">
   <h4>One process, one message at a time</h4>
@@ -205,5 +199,3 @@
   <div class="out" id="conn-delay"></div>
 </div>
 
-<!-- @d-crash -->
-<div class="try"><p>Try it in the <a href="#wire">LiveView connection</a> model: connect, sell three times, and sell once more. The server sends <code>phx_error</code>, the root element gets <code>phx-server-error</code>, and after 1 second the client joins again with a new join ref. The new process starts from a stock of 3.</p></div>

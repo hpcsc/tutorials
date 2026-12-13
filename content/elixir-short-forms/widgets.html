@@ -27,9 +27,6 @@
   </div>
 </section>
 
-<!-- @d-if -->
-<div class="try"><p>Try it in the <a href="#explorer" data-pick="if">long-form explorer</a>: select <code>if count &gt; 0 do … end</code> and step to the tree. Then select <code>def greet(name) when … do … end</code>: the same four short forms make a function definition.</p></div>
-
 <!-- @w-branches -->
 <div class="w" id="br">
   <h4>Which branches run?</h4>
@@ -89,9 +86,6 @@
   <div class="trip" id="cap-out"></div>
 </div>
 
-<!-- @d-pipe -->
-<div class="try"><p>Try it in the <a href="#explorer" data-pick="pipe">long-form explorer</a>: select <code>text |&gt; String.trim() |&gt; String.upcase()</code>. The parser keeps both pipes, and the last step shows the call that the macro returns.</p></div>
-
 <!-- @w-truthy -->
 <div class="w" id="tr">
   <h4>What counts as false?</h4>
@@ -99,9 +93,6 @@
   <div class="seg" id="tr-opts" role="group" aria-label="Value"></div>
   <div class="trip" id="tr-out"></div>
 </div>
-
-<!-- @d-sigil -->
-<div class="try"><p>Try it in the <a href="#explorer" data-pick="sigil">long-form explorer</a>: select <code>~w(pen ink)a</code>. The sigil becomes a call of <code>sigil_w/2</code>, and the macro returns a literal list.</p></div>
 
 <!-- @w-time -->
 <div class="w" id="tm">
@@ -131,5 +122,3 @@
   <div class="out" id="mt-out"></div>
 </div>
 
-<!-- @d-dsl -->
-<div class="try"><p>Try it in the <a href="#explorer" data-pick="scope">long-form explorer</a>: select the Phoenix <code>scope</code>, then <code>use ShopWeb, :controller</code> and the Ecto <code>from</code>. Each line of a DSL is a call with the same short forms.</p></div>

@@ -882,8 +882,6 @@ end
 | `Result.all/1` | Monad. With the `Enum.map/2` before it, this line is a traverse: a list of results becomes one result. | Use `Result.collect/1` to get all errors. `Result.all/1` returns the first error in the order of the lines. |
 | `Result.map(&Totals.of(&1, chunk_size))` | Functor on the result. Inside it, `Totals.of/2` uses the monoid of totals. | The chunk size. Each chunk size gives the same totals. |
 
-<!-- @d-desk -->
-
 ```elixir
 iex> lines = ["ann,1250", "bob,300", "ann,450", "cy,75", "bob,1200", "ann,100"]
 iex> Payments.totals(lines, 2)

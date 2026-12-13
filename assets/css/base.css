@@ -180,8 +180,6 @@ details.deep[open]>summary::before{content:"\2212"}
 details.deep[open]>summary{margin-bottom:8px}
 details.deep>summary strong{display:block;font-size:16px;color:var(--ink)}
 details.deep>summary:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
-.try{margin:18px 0;padding:12px 14px;border-left:3px solid var(--slate);border-radius:0 10px 10px 0;background:var(--panel)}
-.try p{margin:0}
 footer{border-top:1px solid var(--rule);padding:20px max(5vw,16px);font-size:14px;color:var(--mute)}
 footer p{max-width:1240px;margin:0 auto}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

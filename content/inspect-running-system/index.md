@@ -168,8 +168,6 @@ In production, you do not see this code first. You see a symptom:
 
 The model at the top of the page, **A live node, one command at a time**, follows each problem from the symptom to the cause, one command at a time. Sections 3 to 7 explain each command.
 
-<!-- @d-desk -->
-
 <details class="deep">
 <summary><strong>Deep dive: why the example uses 127.0.0.1.</strong> Short host names, DNS, and a name that works on one computer with no network setup.</summary>
 

@@ -454,10 +454,6 @@ if ($('#explorer')) {
   seg($('#l-list'), 'data-l', lPick);
   $('#l-prev').addEventListener('click', () => { lStep -= 1; lDraw(); });
   $('#l-next').addEventListener('click', () => { lStep += 1; lDraw(); });
-  document.addEventListener('click', e => {
-    const a = e.target.closest('a[data-pick]');
-    if (a) lPick(a.dataset.pick);
-  });
   lDraw();
 }
 

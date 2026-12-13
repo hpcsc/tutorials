@@ -86,12 +86,6 @@
   </div>
 </section>
 
-<!-- @d-pool -->
-<div class="try"><p>Try it in the <a href="#desk">Repo desk</a>: select <b>A transaction on each free connection</b>, then <b>Repo.all(Product)</b>. Watch the wait of the caller grow, and the checks at the end of each interval. After two or three checks, the pool drops the caller. Then select <b>Overload</b> to see slow mode drop callers when connections come back.</p></div>
-
-<!-- @d-changeset -->
-<div class="try"><p>Try it in the <a href="#desk">Repo desk</a>: select <b>Bad input</b>, and see that no SQL goes out. Then select <b>A SKU that exists</b>: the changeset is valid, the <code>INSERT</code> goes out, and the error comes back from PostgreSQL. Clear the check box of the constraint functions to see <code>Ecto.ConstraintError</code>.</p></div>
-
 <!-- @w-path -->
 <div class="w" id="path">
   <h4>Follow one Repo.all call</h4>

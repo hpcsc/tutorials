@@ -39,15 +39,6 @@
   </div>
 </section>
 
-<!-- @d-queue -->
-<div class="try"><p>Try it in <a href="#model">Callers and the processes in their path</a> at the top of the page: select <b>One server</b>, <b>500</b> callers and <b>20 ms</b>, then select <b>Play</b>. The queue gets one message shorter for each read. At 5,000 ms, the callers that still wait exit, but their messages stay in the queue until 10.6 s.</p></div>
-
-<!-- @d-start -->
-<div class="try"><p>Try it in <a href="#model">Callers and the processes in their path</a>: select <b>500</b> callers and <b>40 ms</b>. Compare the design with the read in <code>init/1</code> and the design with the read in <code>handle_continue/2</code>. Both send 500 messages to <code>Exchange.UserSupervisor</code>, but only the first one keeps messages in its queue for 21 s.</p></div>
-
-<!-- @d-users -->
-<div class="try"><p>Try it in <a href="#model">Callers and the processes in their path</a>: with <b>500</b> callers, compare <b>A process for each user</b> with <b>ETS table</b>. Both finish in about the time of one read. The table at the right shows the largest queue of each design.</p></div>
-
 <!-- @w-cost -->
 <div class="w" id="cost">
   <h4>What one read costs</h4>

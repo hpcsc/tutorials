@@ -262,8 +262,6 @@ end
 
 In development, `code_reloading?` is `true`, and three more plugs run after `Plug.Static`. Section 16 explains them.
 
-<!-- @d-path -->
-
 ### One Process for Each Connection
 
 Bandit is the HTTP server of new Phoenix applications. It is written in Elixir, on the socket server Thousand Island. Thousand Island runs 100 acceptor processes by default. Each accepted connection gets its own process, and that process runs the whole plug pipeline.
@@ -361,8 +359,6 @@ The other connections do not see the error. The status comes from the exception:
 - In development, `debug_errors: true` in `config/dev.exs` replaces the error page with the page of `Plug.Debugger`. It shows the stack trace and the source code. For a path with no route, it also lists the routes.
 
 Django has `get_object_or_404`, and ASP.NET Core has `NotFound()`. In Phoenix, a `get_*!` function that raises gives the 404 response.
-
-<!-- @d-error -->
 
 ## 4. Plug: Middleware Without `next`
 
@@ -476,8 +472,6 @@ app.Use(async (context, next) =>
 | Data for one request | `request.user`, `context.Items`, `context.WithValue` | `assign(conn, :key, value)` |
 
 A plug never sees the result of the plugs after it. In Go and ASP.NET Core, the code after `next` runs after the handler returns. In Plug, a callback from `register_before_send/2` takes that role: it runs just before the send, gets the conn with the response, and can still change it.
-
-<!-- @d-halt -->
 
 ### What the Compiler Does
 
@@ -732,8 +726,6 @@ end
 | Typed parameters | annotations and Pydantic | your code | model binding | none; params are strings, and a changeset casts them |
 | Response shape | a Pydantic response model | a struct with `json` tags | a DTO class | a function in the JSON module |
 | Map an error to a status | exception handlers | your code | exception filters, `ProblemDetails` | `action_fallback`, and `Plug.Exception` for exceptions |
-
-<!-- @d-fallback -->
 
 ### An HTML Controller
 
@@ -1381,8 +1373,6 @@ end
 ```
 
 `assert_error_sent/2` checks the error page that `RenderErrors` sends for an exception (Section 3). The test process gets the exception again after the page, as a Bandit process does, and `assert_error_sent/2` catches it.
-
-<!-- @d-csrf -->
 
 ## 15. Background Work
 

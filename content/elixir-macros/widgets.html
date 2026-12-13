@@ -123,12 +123,6 @@
   <div class="out" id="deps-out"></div>
 </div>
 
-<!-- @d-show -->
-<div class="try"><p>Try it in the <a href="#explorer">expansion explorer</a>: select <code>Toolkit.Debug.show(x * 21)</code>, and step to the macro expansion. Then select <code>if</code> and the pipe: <code>Kernel</code> writes them with the same mechanism.</p></div>
-
-<!-- @d-use -->
-<div class="try"><p>Try it in the <a href="#explorer">expansion explorer</a>: select <code>use Toolkit.Router</code>. The macro expansion has two steps: <code>Kernel.use/2</code>, then <code>Toolkit.Router.__using__/1</code>.</p></div>
-
 <!-- @w-attr -->
 <div class="w" id="attr">
   <h4>Step through the compile of Lending.Limits</h4>
@@ -146,5 +140,3 @@
   </div>
 </div>
 
-<!-- @d-attr -->
-<div class="try"><p>Try it in the <a href="#explorer">expansion explorer</a>: select <code>@max_loans 3</code>. The same <code>@</code> becomes a write in the module body and a literal in the function body.</p></div>

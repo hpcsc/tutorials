@@ -246,8 +246,6 @@ Compare the other runtimes:
 
 <!-- @w-slice -->
 
-<!-- @d-slice -->
-
 ### One Heap for Each Process
 
 Each process has its own heap. The garbage collector works on one process at a time: it stops only that process, and the other processes continue to run. The collector is generational, and it copies the live data from one area of memory to a new area. When a process ends, the BEAM frees its whole heap at once, without a collection.
@@ -333,8 +331,6 @@ assert_receive {:size, 403}
 `:erts_debug.flat_size/1` gives the size without shared parts: the size after a copy. The test builds the number 100 from a string, so that the compiler cannot make the list a literal.
 
 <!-- @w-copy -->
-
-<!-- @d-copy -->
 
 ### Atoms Stay Forever
 
@@ -1260,8 +1256,6 @@ iex> receive do
 - `send/2` puts a copy of the message at the end of the mailbox of a process (section 3). It returns at once.
 - `receive` waits for the first message that matches one of its patterns. `after` sets a timeout in milliseconds.
 
-<!-- @d-spawn -->
-
 ### The Rules of the Mailbox
 
 - Each process has one mailbox, and only that process reads it.
@@ -1490,8 +1484,6 @@ iex> Counter.child_spec(0)
 By default, a supervisor accepts 3 restarts in 5 seconds. After more restarts, the supervisor stops too, and its own supervisor reacts. The failure goes up the tree until one level can fix it, or the application stops. A test in the example kills a child four times and sees the supervisor stop with the reason `:shutdown`.
 
 <!-- @w-strategy -->
-
-<!-- @d-crash -->
 
 Kubernetes starts a crashed pod again, and systemd starts a crashed service again. A supervisor does the same for one process inside the BEAM, in microseconds, while the rest of the system continues to run.
 

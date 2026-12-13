@@ -90,9 +90,6 @@
   <div class="out" id="slice-out"></div>
 </div>
 
-<!-- @d-slice -->
-<div class="try"><p>Try it in <a href="#beam">the BEAM desk</a>: start three busy loops. Each scheduler runs a loop for 4,000 reductions, then puts it at the end of its run queue. Then select <b>Counter.increment()</b>, and see how long <code>Counter</code> waits in the run queue before it runs.</p></div>
-
 <!-- @w-copy -->
 <div class="w" id="copy">
   <h4>Send a value to another process</h4>
@@ -109,9 +106,6 @@
   <div class="trip" id="copy-out"></div>
   <p class="verdict" id="copy-v"></p>
 </div>
-
-<!-- @d-copy -->
-<div class="try"><p>Try it in <a href="#beam">the BEAM desk</a>: spawn a worker, and send it <code>big</code>, the binary of 1,000 bytes. The log shows 8 words copied, and the reference count in the shared binary area goes up. Send more messages until the heap of the worker is full: only its collection drops the reference and lowers the count.</p></div>
 
 <!-- @w-compare -->
 <div class="w" id="cmp">
@@ -204,9 +198,6 @@
   <div class="out" id="with-out"></div>
 </div>
 
-<!-- @d-spawn -->
-<div class="try"><p>Try it in <a href="#beam">the BEAM desk</a>: spawn a worker, and send it some messages. A worker that waits in <code>receive</code> is in no run queue. Each message puts it at the end of the run queue of its scheduler, and it waits again when its mailbox is empty.</p></div>
-
 <!-- @w-mailbox -->
 <div class="w" id="mbox">
   <h4>Run a receive on a mailbox</h4>
@@ -256,5 +247,3 @@
   <div class="out" id="strat-out"></div>
 </div>
 
-<!-- @d-crash -->
-<div class="try"><p>Try it in <a href="#beam">the BEAM desk</a>: start a busy loop on each scheduler, select <b>Counter.increment()</b> a few times, then crash <code>Counter</code> before it runs. The messages in its mailbox are lost. <code>Greeter.Supervisor</code> gets an <code>:EXIT</code> message, and starts a new <code>Counter</code> with a new pid and the count 0. Crash it four times in 5 seconds, and the supervisor stops.</p></div>

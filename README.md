@@ -43,6 +43,8 @@ A reader can print one tutorial, one series or all tutorials:
 
 Each tutorial also has a print page at `/print/<tutorial>/`. The PDF files come from the print pages.
 
+[How a Tutorial Becomes a Print Page and a PDF File](docs/print-pages-and-pdf-files.md) explains each step, the print styles, the script and the workflow, with diagrams.
+
 On paper, a tutorial has these differences from the page on the screen:
 
 - The colours are the light colours, also when the reader uses the dark theme.
@@ -92,6 +94,7 @@ When you start the workflow with **release** selected, it also replaces the GitH
 | `.github/workflows/deploy.yml` | The deploy to GitHub Pages |
 | `.github/workflows/pdf.yml` | The PDF files, as an artifact of the run and, when you select it, on the release `pdf` |
 | `scripts/print-pdf.sh` | Prints each print page to a PDF file with headless Chrome |
+| `docs/print-pages-and-pdf-files.md` | How the print pages, the print styles and the PDF files work |
 | `layouts/baseof.html` | The head of each page: the fonts and the shared CSS |
 | `layouts/home.html` | A band for each series, then the catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
 | `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial. In a series, the title band has a numbered link to each part. |

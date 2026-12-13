@@ -17,7 +17,13 @@ tasks:
     cmds:
       - hugo --gc --cleanDestinationDir --panicOnWarning {{if .BASE_URL}}--baseURL "{{.BASE_URL}}"{{end}}
 
-  clean:
-    desc: Delete the build output
+  pdf:
+    desc: Build the site, then print each print page to a PDF file in pdf/. Needs Chrome or Chromium. Set CHROME to its path if the script does not find it
     cmds:
-      - rm -rf public resources/_gen .hugo_build.lock
+      - task: build
+      - sh scripts/print-pdf.sh
+
+  clean:
+    desc: Delete the build output and the PDF files
+    cmds:
+      - rm -rf public pdf resources/_gen .hugo_build.lock

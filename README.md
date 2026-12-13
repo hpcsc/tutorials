@@ -15,7 +15,8 @@ task serve
 | --- | --- |
 | `task serve` | Serves the site at <http://localhost:1313/> and reloads the page when a file changes |
 | `task build` | Builds the site into `public/`. A warning from Hugo stops the build. |
-| `task clean` | Deletes the build output |
+| `task pdf` | Builds the site, then prints each print page to a PDF file in `pdf/` (section Print the Tutorials) |
+| `task clean` | Deletes the build output and the PDF files |
 
 `task build BASE_URL=https://example.org/` builds the site for a host at that URL.
 
@@ -40,7 +41,7 @@ A reader can print one tutorial, one series or all tutorials:
 | One series | Open the series page and select **Print all parts of the series**. The print page is `/print/series/<series>/`. |
 | All tutorials | Select **Print all tutorials** on the home page. The print page is `/print/`. |
 
-Each tutorial also has a print page at `/print/<tutorial>/`.
+Each tutorial also has a print page at `/print/<tutorial>/`. The PDF files come from the print pages.
 
 On paper, a tutorial has these differences from the page on the screen:
 
@@ -52,14 +53,34 @@ On paper, a tutorial has these differences from the page on the screen:
 
 A print page puts its tutorials on one page, in the order of the series. It starts with a list of contents, and each tutorial starts on a new sheet. It adds the name of the tutorial to each id, so two tutorials can have a section with the same name. A link to another tutorial on the same print page goes to that tutorial on the page. A link to a tutorial that is not on the page goes to the address of the site. The print pages use the A4 size.
 
+### Make the PDF Files
+
+`task pdf` needs Chrome or Chromium. The script `scripts/print-pdf.sh` serves `public/` on `127.0.0.1`, and prints each print page with headless Chrome:
+
+| File | Content |
+| --- | --- |
+| `pdf/all-tutorials.pdf` | All tutorials |
+| `pdf/<series>.pdf` | All parts of one series |
+| `pdf/<tutorial>.pdf` | One tutorial |
+
+If the script does not find Chrome, set `CHROME` to its path. `CHROME_FLAGS` adds flags to each call of Chrome.
+
+### Publish the PDF Files
+
+The workflow `.github/workflows/pdf.yml` runs only when you start it from the **Actions** tab. It runs `task pdf` and uploads the PDF files as the artifact `pdf` of the run. You download the artifact from the page of the run. GitHub keeps an artifact for the time that the repository settings give, 90 days by default.
+
+When you start the workflow with **release** selected, it also replaces the GitHub release `pdf` with a new release that holds the PDF files. Each file then has a fixed public address, for example `https://github.com/hpcsc/tutorials/releases/download/pdf/all-tutorials.pdf`. The release does not show as the latest release.
+
 ## Files
 
 | Path | What it holds |
 | --- | --- |
 | `hugo.toml` | The site config. The content mount reads only the files of a tutorial, not its example project. |
 | `mise.toml` | The versions of Hugo and Task |
-| `Taskfile.yml` | The tasks to serve, build and clean the site |
+| `Taskfile.yml` | The tasks to serve, build and clean the site, and to make the PDF files |
 | `.github/workflows/deploy.yml` | The deploy to GitHub Pages |
+| `.github/workflows/pdf.yml` | The PDF files, as an artifact of the run and, when you select it, on the release `pdf` |
+| `scripts/print-pdf.sh` | Prints each print page to a PDF file with headless Chrome |
 | `layouts/baseof.html` | The head of each page: the fonts and the shared CSS |
 | `layouts/home.html` | A band for each series, then the catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
 | `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial. In a series, the title band has a numbered link to each part. |

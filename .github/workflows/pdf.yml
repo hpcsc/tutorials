@@ -1,0 +1,56 @@
+name: Publish the PDF files
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Also put the PDF files on the release "pdf", which gives each file a public link
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Hugo and Task from mise.toml
+        uses: jdx/mise-action@v5
+
+      - name: Build the site and print the PDF files
+        run: task pdf
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pdf
+          path: pdf/*.pdf
+          if-no-files-found: error
+
+  release:
+    needs: print
+    if: inputs.release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pdf
+          path: pdf
+
+      - name: Put the PDF files on the release "pdf"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view pdf >/dev/null 2>&1; then
+            gh release delete pdf --cleanup-tag --yes
+          fi
+          gh release create pdf pdf/*.pdf \
+            --target "$GITHUB_SHA" \
+            --latest=false \
+            --title "PDF files of the tutorials" \
+            --notes "The PDF files of the tutorials, printed from commit $GITHUB_SHA. Each run of the workflow \"Publish the PDF files\" replaces them."

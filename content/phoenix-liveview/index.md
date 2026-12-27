@@ -5,7 +5,7 @@ deck: "Server State, Events, Diffs, and Real-Time Pages"
 topics: [Elixir, Phoenix, LiveView, Web]
 accent: red
 series: [Elixir from another language]
-weight: 6
+weight: 7
 ---
 # Phoenix LiveView for Python, Go, and C# Developers: Server State, Events, Diffs, and Real-Time Pages
 
@@ -1272,14 +1272,3 @@ For JavaScript in hooks, use a browser test with Playwright or Wallaby.
 - "Programming Phoenix LiveView" by Bruce A. Tate and Sophie DeBenedetto.
 - The source of the generated pages in a new project: `mix phx.gen.live` and `mix phx.gen.auth --live`.
 - `example/scripts/record_frames.mjs` prints the frames of any page of the example.
-
-### Exercises
-
-Do these in order. Each exercise uses the result of the previous one.
-
-1. Run the example with `mix phx.server`. Open the developer tools of the browser, select the WebSocket, and read the join reply and the diff for each click on the stock page.
-2. Add a form with `phx-change` validation for a schema of your project. Write a test with `render_change/2` and `render_submit/1`.
-3. Add a list page with a sort and a filter in the URL. Use `patch` links and `handle_params/3`. Reload the page and check that the sort stays.
-4. Use a stream for the list. Insert 1,000 rows and compare the memory of the process with a normal assign: `:erlang.process_info(view.pid, :memory)` after `:erlang.garbage_collect(view.pid)`.
-5. Broadcast a message from the context when a record changes. Open the list in two tabs and change a record in one of them.
-6. Send a forged event with `render_hook/3` for a record of another user. Make sure that the handler refuses it.

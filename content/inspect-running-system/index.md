@@ -4,7 +4,7 @@ linkTitle: Live inspection
 deck: "A Remote Shell, the State of Each Process, Call Traces and Crash Dumps"
 topics: [Elixir, OTP, Debugging, Operations]
 series: [Elixir from another language]
-weight: 8
+weight: 9
 ---
 # Inspect a Live Elixir Node Without a Restart: A Remote Shell, the State of Each Process, Call Traces and Crash Dumps
 
@@ -1033,12 +1033,3 @@ The environment variable `ERL_CRASH_DUMP` sets the path of the dump. The default
 - [Debugging](https://hexdocs.pm/elixir/debugging.html) in the guides of Elixir: `IO.inspect/2`, `dbg/2`, breakpoints and `:observer`.
 - The Erlang documentation of [`dbg`](https://www.erlang.org/doc/apps/runtime_tools/dbg.html), [`sys`](https://www.erlang.org/doc/apps/stdlib/sys.html) and [`trace`](https://www.erlang.org/doc/apps/kernel/trace.html).
 - [Releases](https://hexdocs.pm/mix/Mix.Tasks.Release.html) in the documentation of Mix: the commands of `bin/depot`, the cookie and the node name.
-
-### Exercises
-
-1. Start the example node, and connect a remote shell to it. Find the three problems with the commands of the model at the top of the page.
-2. Fix the third problem while the node runs: write a file `rates/current.csv` in the `depot` folder, with lines such as `MEL,950`. Read the state of `Depot.RateTable` again, and run `:recon.proc_window(:reductions, 3, 1000)` again.
-3. Paste the fixed `Depot.Quotes` of section 8 into the remote shell. Count the entries of the cache two times, 1 second apart. Then empty the cache with `:sys.replace_state/2`, and compare the memory of the process before and after `:erlang.garbage_collect/1`.
-4. Trace `Depot.Quotes.handle_call/3` with `:recon_trace.calls/3`, a limit of 3, and the option `[{:args, :arity}]`. Then try it without the option, and compare the size of the output.
-5. Change `Depot.Traffic` to ship a parcel every 30 ms. Sort the processes by `:message_queue_len` again, and explain the new length of the mailbox of the Mailer.
-6. Send `:wrong` to the Mailer with `GenServer.cast/2`. Read the crash report in the log of the node, and read the state of the new Mailer with `:sys.get_state/1`.

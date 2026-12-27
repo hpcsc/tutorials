@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 370" width="956" height="370" role="img"
+     aria-label="Top: Ruby method chaining on objects — user.save triggers implicit callbacks, then orders.where builds a query, then map transforms each result object. Each step is a method on a different class with hidden state. Bottom: Elixir pipeline — data flows through pure functions: cast, validate, Repo.insert (explicit I/O), then Enum.filter and Enum.map transform data. Each function is independently testable.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+
+    .arrow { stroke: #5A6861; stroke-width: 1.8; fill: none; marker-end: url(#arrowhead); }
+    .arrow-red { stroke: #A33A2A; stroke-width: 1.8; fill: none; marker-end: url(#arrowhead-red); }
+    .arrow-ok { stroke: #2E8753; stroke-width: 1.8; fill: none; marker-end: url(#arrowhead-ok); }
+    .dashed { stroke-dasharray: 5 3; }
+    .conn { stroke: #B0BAC4; stroke-width: 1.2; fill: none; stroke-dasharray: 4 4; }
+  </style>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="6" markerHeight="5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#5A6861" />
+    </marker>
+    <marker id="arrowhead-red" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="6" markerHeight="5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#A33A2A" />
+    </marker>
+    <marker id="arrowhead-ok" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="6" markerHeight="5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2E8753" />
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+  <rect class="bg" width="956" height="370" />
+
+  <text class="title" x="24" y="30">Pipeline Through Data vs. Object-Oriented Chaining</text>
+
+  <!-- Top: Ruby/Rails -->
+  <text class="head" x="80" y="62" text-anchor="middle">Ruby / OOP</text>
+  <text class="m s" x="80" y="76" text-anchor="middle">methods on mutable objects</text>
+
+  <!-- Ruby flow -->
+  <rect class="agg" x="14" y="88" width="120" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="74" y="108" text-anchor="middle">User</text>
+  <text class="mono s" x="74" y="124" text-anchor="middle">(ActiveRecord)</text>
+
+  <path class="arrow-red" d="M134,112 L166,112"/>
+
+  <rect class="agg" x="170" y="88" width="140" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="240" y="108" text-anchor="middle">user.save</text>
+  <text class="mono s" x="240" y="124" text-anchor="middle">triggers callbacks</text>
+
+  <!-- callbacks box -->
+  <rect class="event" x="170" y="146" width="140" height="32" rx="4" filter="url(#shadow)"/>
+  <text class="mono s" x="240" y="158" text-anchor="middle">before_save</text>
+  <text class="mono s" x="240" y="172" text-anchor="middle">after_create -> email job</text>
+  <path class="conn" d="M240,136 L240,146"/>
+
+  <path class="arrow-red" d="M310,112 L344,112"/>
+
+  <rect class="agg" x="348" y="88" width="150" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="423" y="108" text-anchor="middle">orders.where(...)</text>
+  <text class="mono s" x="423" y="124" text-anchor="middle">lazy query object</text>
+
+  <path class="arrow-red" d="M498,112 L532,112"/>
+
+  <rect class="agg" x="536" y="88" width="140" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="606" y="108" text-anchor="middle">map(&amp;:total)</text>
+  <text class="mono s" x="606" y="124" text-anchor="middle">returns Array</text>
+
+  <!-- hidden state criticism -->
+  <text class="bad s" x="240" y="212" text-anchor="middle">↑ implicit side effects — hard to test in isolation</text>
+  <line x1="170" y1="195" x2="320" y2="195" stroke="#A33A2A" stroke-width="0.8" stroke-dasharray="4 3"/>
+
+  <!-- Divider -->
+  <line x1="14" y1="238" x2="942" y2="238" stroke="#D0D5D9" stroke-width="1.2"/>
+
+  <!-- Bottom: Elixir -->
+  <text class="head" x="80" y="270" text-anchor="middle">Elixir / Functional</text>
+  <text class="m s" x="80" y="284" text-anchor="middle">data through pure functions</text>
+
+  <!-- Elixir flow -->
+  <rect class="module" x="14" y="296" width="110" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="69" y="316" text-anchor="middle">%User{}</text>
+  <text class="mono s" x="69" y="332" text-anchor="middle">just data</text>
+
+  <path class="arrow-ok" d="M124,320 L154,320"/>
+
+  <rect class="event" x="158" y="296" width="140" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="228" y="316" text-anchor="middle">changeset(attrs)</text>
+  <text class="mono s" x="228" y="332" text-anchor="middle">cast + validate</text>
+
+  <path class="arrow-ok" d="M298,320 L328,320"/>
+
+  <rect class="rm" x="332" y="296" width="140" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="402" y="316" text-anchor="middle">Repo.insert</text>
+  <text class="mono s" x="402" y="332" text-anchor="middle">explicit I/O</text>
+
+  <path class="arrow-ok" d="M472,320 L502,320"/>
+
+  <rect class="module" x="506" y="296" width="140" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="576" y="316" text-anchor="middle">Enum.filter</text>
+  <text class="mono s" x="576" y="332" text-anchor="middle">data in → data out</text>
+
+  <path class="arrow-ok" d="M646,320 L676,320"/>
+
+  <rect class="module" x="680" y="296" width="140" height="48" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="750" y="316" text-anchor="middle">Enum.map</text>
+  <text class="mono s" x="750" y="332" text-anchor="middle">data in → data out</text>
+
+  <!-- Bottom annotation -->
+  <text class="ok s" x="370" y="364" text-anchor="middle">each function testable in isolation — side effects only at the boundary</text>
+
+</svg>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 420" width="956" height="420" role="img"
+     aria-label="Left: Rails — a User model object bundles state, validations, callbacks, queries, and persistence into one class. Right: Phoenix/Ecto — a User struct is data only, changesets are pure data transformations, Repo.insert explicitly does I/O, and each part is independently testable.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+
+    .arrow { stroke: #5A6861; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .dashed { stroke-dasharray: 5 3; }
+  </style>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="6" markerHeight="5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#5A6861" />
+    </marker>
+    <marker id="arrowhead-red" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="6" markerHeight="5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#A33A2A" />
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+  <rect class="bg" width="956" height="420" />
+
+  <!-- Title -->
+  <text class="title" x="24" y="30">Data Is Dumb, Functions Are Explicit</text>
+
+  <!-- Left: Rails/Object Side -->
+  <text class="head" x="80" y="64" text-anchor="middle">Ruby on Rails</text>
+  <text class="m s" x="80" y="80" text-anchor="middle">object bundles everything</text>
+
+  <!-- Rails big box -->
+  <rect class="agg" x="14" y="94" width="132" height="224" rx="8" filter="url(#shadow)"/>
+  <text class="monob" x="80" y="116" text-anchor="middle">User (ActiveRecord)</text>
+  <line x1="24" y1="124" x2="136" y2="124" stroke="#9A7B00" stroke-width="0.8"/>
+
+  <!-- Rails parts -->
+  <rect class="you" x="24" y="134" width="112" height="28" rx="4"/>
+  <text class="mono s" x="80" y="152" text-anchor="middle">name, email</text>
+
+  <rect class="you" x="24" y="170" width="112" height="28" rx="4"/>
+  <text class="mono s" x="80" y="188" text-anchor="middle">validates :email</text>
+
+  <rect class="you" x="24" y="206" width="112" height="28" rx="4"/>
+  <text class="mono s" x="80" y="224" text-anchor="middle">before_save</text>
+
+  <rect class="you" x="24" y="242" width="112" height="28" rx="4"/>
+  <text class="mono s" x="80" y="260" text-anchor="middle">has_many :orders</text>
+
+  <rect class="you" x="24" y="278" width="112" height="28" rx="4"/>
+  <text class="mono s" x="80" y="296" text-anchor="middle">save, find, ...</text>
+
+  <!-- Rails labels -->
+  <text class="s m" x="150" y="152">fields (mutable)</text>
+  <text class="s m" x="150" y="188">validations</text>
+  <text class="s m" x="150" y="224">callbacks</text>
+  <text class="s m" x="150" y="260">associations</text>
+  <text class="s m" x="150" y="296">persistence</text>
+
+  <!-- Center divider -->
+  <line x1="330" y1="60" x2="330" y2="340" stroke="#D0D5D9" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+  <!-- Right: Phoenix/Data Side -->
+  <text class="head" x="644" y="64" text-anchor="middle">Elixir / Phoenix</text>
+  <text class="m s" x="644" y="80" text-anchor="middle">plain data with explicit functions</text>
+
+  <!-- Step 1: Schema (data only) -->
+  <rect class="module" x="370" y="94" width="170" height="60" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="455" y="114" text-anchor="middle">%User{}</text>
+  <text class="mono s" x="455" y="136" text-anchor="middle">name, email, role</text>
+  <text class="s m" x="455" y="148" text-anchor="middle">struct — data only</text>
+
+  <path class="arrow" d="M540,124 L590,124"/>
+
+  <!-- Step 2: Changeset -->
+  <rect class="event" x="590" y="94" width="170" height="60" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="675" y="114" text-anchor="middle">Ecto.Changeset</text>
+  <text class="mono s" x="675" y="136" text-anchor="middle">cast, validate, constrain</text>
+  <text class="s m" x="675" y="148" text-anchor="middle">pure data transformation</text>
+
+  <path class="arrow" d="M760,124 L810,124"/>
+
+  <!-- Step 3: Repo -->
+  <rect class="rm" x="810" y="94" width="122" height="60" rx="6" filter="url(#shadow)"/>
+  <text class="monob" x="871" y="114" text-anchor="middle">Repo.insert</text>
+  <text class="mono s" x="871" y="136" text-anchor="middle">explicit I/O</text>
+  <text class="s m" x="871" y="148" text-anchor="middle">side effect here</text>
+
+  <!-- Bottom: testing comparison -->
+  <text class="head" x="80" y="360" text-anchor="middle">Testing</text>
+  <text class="s m" x="80" y="378" text-anchor="middle">Need DB + callbacks run</text>
+
+  <text class="head" x="455" y="360" text-anchor="middle">Testing</text>
+  <text class="s ok" x="455" y="378" text-anchor="middle">Pure function — no DB</text>
+
+  <text class="head" x="675" y="360" text-anchor="middle">Testing</text>
+  <text class="s ok" x="675" y="378" text-anchor="middle">Pure function — no DB</text>
+
+  <text class="head" x="871" y="360" text-anchor="middle">Testing</text>
+  <text class="s m" x="871" y="378" text-anchor="middle">Integration test with DB</text>
+
+  <!-- Arrows under testing -->
+  <line x1="24" y1="384" x2="146" y2="384" stroke="#A33A2A" stroke-width="1.5" marker-end="url(#arrowhead-red)"/>
+  <text class="bad s" x="80" y="398" text-anchor="middle">one big setup</text>
+
+  <line x1="370" y1="384" x2="540" y2="384" stroke="#2E8753" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="590" y1="384" x2="760" y2="384" stroke="#2E8753" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text class="ok s" x="644" y="398" text-anchor="middle">test each part in isolation</text>
+
+</svg>

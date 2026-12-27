@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 560" width="956" height="560" role="img"
+     aria-label="Top: Rails structure — app/ directory mixes concerns by technical role: models/, views/, controllers/, helpers/, jobs/. Business logic scatters across models (callbacks) and service objects (by convention only). Bottom: Phoenix structure — two top-level directories: lib/shop/ for business logic (contexts, schemas), lib/shop_web/ for web adapter (controllers, templates, plugs). Business logic has zero web dependencies. Tests mirror the same structure.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+
+    .arrow { stroke: #5A6861; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="6" markerHeight="5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#5A6861" />
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+  <rect class="bg" width="956" height="560" />
+
+  <text class="title" x="24" y="30">Where the Code Lives: Convention-Driven Structure</text>
+
+  <!-- TOP: Rails -->
+  <text class="head" x="150" y="62" text-anchor="middle">Rails app/</text>
+  <text class="m s" x="150" y="76" text-anchor="middle">organized by technical role</text>
+
+  <!-- Rails app dirs -->
+  <rect class="agg" x="14" y="86" width="272" height="36" rx="5" filter="url(#shadow)"/>
+  <text class="monob" x="150" y="108" text-anchor="middle">models/</text>
+
+  <rect class="agg" x="14" y="130" width="272" height="36" rx="5" filter="url(#shadow)"/>
+  <text class="monob" x="150" y="152" text-anchor="middle">controllers/</text>
+
+  <rect class="agg" x="14" y="174" width="272" height="36" rx="5" filter="url(#shadow)"/>
+  <text class="monob" x="150" y="196" text-anchor="middle">views/</text>
+
+  <rect class="agg" x="14" y="218" width="272" height="36" rx="5" filter="url(#shadow)"/>
+  <text class="monob" x="150" y="240" text-anchor="middle">helpers/</text>
+
+  <rect class="agg" x="14" y="262" width="272" height="36" rx="5" filter="url(#shadow)"/>
+  <text class="monob" x="150" y="284" text-anchor="middle">jobs/  ↕  services/ (by convention)</text>
+
+  <!-- Rails arrows showing cross-talk -->
+  <path d="M150,122 C150,126 290,126 290,152" stroke="#A33A2A" stroke-width="1" fill="none" stroke-dasharray="3 3"/>
+  <path d="M150,166 C150,172 275,172 275,196" stroke="#A33A2A" stroke-width="1" fill="none" stroke-dasharray="3 3"/>
+
+  <text class="bad s" x="308" y="108">Model has callbacks that fire jobs</text>
+  <text class="bad s" x="308" y="132">Business logic is here too</text>
+  <text class="bad s" x="308" y="164">Business logic also drifts into</text>
+  <text class="m s" x="308" y="178">controllers if you are not careful</text>
+  <text class="bad s" x="308" y="238">"Service objects" — no canonical</text>
+  <text class="bad s" x="308" y="252">directory, no standard pattern</text>
+
+  <!-- Divider -->
+  <line x1="14" y1="314" x2="942" y2="314" stroke="#D0D5D9" stroke-width="1.2"/>
+
+  <!-- BOTTOM: Phoenix -->
+  <text class="head" x="360" y="346" text-anchor="middle">Phoenix lib/</text>
+  <text class="m s" x="360" y="360" text-anchor="middle">organized by domain layer</text>
+
+  <!-- Business layer (lib/shop) -->
+  <rect class="app" x="14" y="370" width="300" height="162" rx="8" filter="url(#shadow)"/>
+  <text class="monob" x="164" y="394" text-anchor="middle">lib/shop/  (business layer)</text>
+  <line x1="30" y1="402" x2="298" y2="402" stroke="#2F5E8C" stroke-width="0.8"/>
+
+  <rect class="module" x="30" y="414" width="268" height="32" rx="4"/>
+  <text class="mono" x="164" y="434" text-anchor="middle">catalog.ex  — context (business rules)</text>
+
+  <rect class="module" x="30" y="454" width="268" height="32" rx="4"/>
+  <text class="mono" x="164" y="474" text-anchor="middle">catalog/product.ex  — schema (data shape)</text>
+
+  <rect class="module" x="30" y="494" width="120" height="26" rx="4"/>
+  <text class="mono s" x="90" y="511" text-anchor="middle">accounts.ex</text>
+
+  <rect class="module" x="160" y="494" width="138" height="26" rx="4"/>
+  <text class="mono s" x="229" y="511" text-anchor="middle">inventory.ex</text>
+
+  <!-- Web layer (lib/shop_web) -->
+  <rect class="lib" x="344" y="370" width="280" height="162" rx="8" filter="url(#shadow)"/>
+  <text class="monob" x="484" y="394" text-anchor="middle">lib/shop_web/  (web adapter)</text>
+  <line x1="360" y1="402" x2="608" y2="402" stroke="#3B4656" stroke-width="0.8"/>
+
+  <rect class="you" x="360" y="414" width="248" height="32" rx="4"/>
+  <text class="mono" x="484" y="434" text-anchor="middle">controllers/  — calls contexts</text>
+
+  <rect class="you" x="360" y="454" width="120" height="32" rx="4"/>
+  <text class="mono s" x="420" y="474" text-anchor="middle">components/</text>
+
+  <rect class="you" x="488" y="454" width="120" height="32" rx="4"/>
+  <text class="mono s" x="548" y="474" text-anchor="middle">router.ex</text>
+
+  <rect class="you" x="360" y="494" width="248" height="26" rx="4"/>
+  <text class="mono s" x="484" y="511" text-anchor="middle">endpoint.ex  plugs/  channels/</text>
+
+  <!-- Arrow: web calls business -->
+  <path class="arrow" d="M314,440 L314,390 L344,390" stroke-width="1.8"/>
+  <text class="m s" x="220" y="384" text-anchor="middle">controllers call contexts — never the database directly</text>
+
+  <!-- Side annotations -->
+  <text class="ok s" x="164" y="548" text-anchor="middle">Zero web dependencies</text>
+  <text class="ok s" x="164" y="560" text-anchor="middle">Independent of the delivery mechanism</text>
+
+  <text class="ok s" x="570" y="548" text-anchor="middle">Thin adapter</text>
+  <text class="ok s" x="570" y="560" text-anchor="middle">Handles HTTP concerns only</text>
+
+  <!-- Right side: tests -->
+  <rect class="rm" x="700" y="370" width="230" height="162" rx="8" filter="url(#shadow)"/>
+  <text class="monob" x="815" y="394" text-anchor="middle">test/</text>
+  <line x1="718" y1="402" x2="912" y2="402" stroke="#2E8753" stroke-width="0.8"/>
+
+  <rect class="rm" x="718" y="414" width="194" height="32" rx="4"/>
+  <text class="mono s" x="815" y="434" text-anchor="middle">shop/  — context tests</text>
+
+  <rect class="rm" x="718" y="454" width="194" height="32" rx="4"/>
+  <text class="mono s" x="815" y="474" text-anchor="middle">shop_web/  — controller tests</text>
+
+  <rect class="rm" x="718" y="494" width="194" height="26" rx="4"/>
+  <text class="mono s" x="815" y="511" text-anchor="middle">support/  — ConnCase, DataCase</text>
+
+  <path class="arrow" d="M654,440 L682,440" stroke-width="1.8"/>
+
+</svg>

@@ -5,7 +5,7 @@ deck: "Pure Functions Decide, OTP Processes Run Them"
 topics: [Elixir, Event sourcing, CQRS, OTP]
 accent: red
 series: [Elixir from another language]
-weight: 9
+weight: 10
 ---
 # Event Sourcing in Elixir With Commanded: Pure Functions Decide, OTP Processes Run Them
 

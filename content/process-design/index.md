@@ -4,7 +4,7 @@ linkTitle: Process design
 deck: "Queues, Shared Tables, One Process for Each Key, and Backpressure"
 topics: [Elixir, OTP, Concurrency]
 series: [Elixir from another language]
-weight: 7
+weight: 8
 ---
 # When to Use a Process in Elixir, and When a Module Is Enough: Queues, Shared Tables, One Process for Each Key, and Backpressure
 
@@ -429,7 +429,7 @@ def handle_info({:fetched, _pair, :error}, rates), do: {:noreply, rates}
 - Caller A still waits for its own rate. Only the server is free.
 - In the same test, the call for the pair in the cache returned in less than 10 ms.
 - The task runs under `Exchange.TaskSupervisor`, so it stops when the application stops. If the task crashes, no reply comes, and caller A exits after its timeout.
-- Two callers that miss the same pair start two fetches. Exercise 1 at the end fixes this.
+- Two callers that miss the same pair start two fetches. A production version can keep a map from each pair to the callers that wait for it, start one task, and reply to each caller with `GenServer.reply/2`.
 
 ### Slow Work in init/1 Blocks the Supervisor
 
@@ -725,7 +725,7 @@ iex> Process.info(pid, :memory)
 ### Two Races at the Start and at the Stop
 
 - **At the start.** Two first requests of one user can both find no process, and both call `start_child/2`. The Registry allows one process for each key. The second start returns `{:error, {:already_started, pid}}` with the pid of the first process, and `start/1` uses that pid.
-- **At the stop.** A caller can find the pid just before the process stops after its idle time. If the process stops before the call arrives, `GenServer.call/3` exits with the reason `{:noproc, ...}`. If the call waits in the mailbox when the process stops, the call exits with `{:normal, ...}`. The tests of the example show both. Catch that exit and call `check/1` again. Exercise 2 at the end adds this retry.
+- **At the stop.** A caller can find the pid just before the process stops after its idle time. If the process stops before the call arrives, `GenServer.call/3` exits with the reason `{:noproc, ...}`. If the call waits in the mailbox when the process stops, the call exits with `{:normal, ...}`. The tests of the example show both. Catch that exit and call `check/1` again.
 
 ### What One Process for Each Key Gives
 
@@ -1029,10 +1029,3 @@ The tests of the example follow this rule. The tests of `Exchange.Limit` and of 
 - [`PartitionSupervisor`](https://hexdocs.pm/elixir/PartitionSupervisor.html) and [`Registry`](https://hexdocs.pm/elixir/Registry.html) in the Elixir documentation.
 - *Elixir in Action* by Saša Jurić, for the design of systems with processes.
 - *Designing Elixir Systems With OTP* by James Edward Gray II and Bruce A. Tate, for the split between the functional core and the processes around it.
-
-### Exercises
-
-1. Two callers that miss the same pair in `RateServer` start two fetches. Keep a map from each pair to the callers that wait for it, start one task, and reply to each caller with `GenServer.reply/2`.
-2. Add a retry to `UserLimit.check/1`: catch an exit with the reason `{:noproc, _}` or `{:normal, _}`, and call `check/1` again one time. Write a test that sends `:timeout` to the process of a user before the call.
-3. Change `partitions: 8` to `partitions: 16` in the application, and run `Exchange.Load.run(:partitions, 500, 40)` in `iex -S mix`. Compare the last reply with the value in Section 8.
-4. Write a test for the race in `LimitTable.max_of/1`. Start 12 processes that send the first request of one user at the same time. Count the calls of `Plans.limit/1`.

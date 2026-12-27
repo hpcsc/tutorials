@@ -1666,20 +1666,8 @@ Each trap has a section with the details.
 ### Resources
 
 - The official guide: <https://hexdocs.pm/elixir/introduction.html>. Read "Getting started" first, then "Mix and OTP", which builds a supervised key-value store.
-- Exercism, Elixir track: <https://exercism.org/tracks/elixir>. Exercises with feedback from mentors.
+- Exercism, Elixir track: <https://exercism.org/tracks/elixir>. Practice problems with feedback from mentors.
 - Elixir School: <https://elixirschool.com>. Short lessons about the language and the main libraries.
 - "Elixir in Action" by Saša Jurić. A book about processes and OTP.
 - "Designing Elixir Systems with OTP" by James Edward Gray II and Bruce A. Tate. How to divide a system into layers and processes.
 - The Erlang documentation: <https://www.erlang.org/doc/>. Read the efficiency guide for the costs of the runtime, and the internal document on garbage collection in the ERTS source.
-
-### Exercises
-
-Do these in order. Each exercise uses the result of the one before it.
-
-1. Write `map/2`, `filter/2` and `reduce/3` for lists with recursion and patterns. Do not use `Enum`.
-2. Count the words in a large text file. Read it with `File.stream!/1`, then use `Stream` and `Enum.frequencies/1`. Compare the memory use with `File.read!/1`.
-3. Write a key-value store as a GenServer with `put/2`, `get/1` and `delete/1`. Write tests with ExUnit.
-4. Put the store under a supervisor. In `iex -S mix`, stop it with `Process.exit(pid, :kill)`, and see the supervisor start it again.
-5. Move the data of the store into an ETS table that the GenServer owns. Let readers read the table directly. Measure the speed of a read with `:timer.tc/1` before and after.
-6. Get 20 web pages in parallel with `Task.async_stream/3` and the Req library. Limit the concurrency to 5.
-7. Make a Phoenix application with a LiveView counter. Open it in two browser tabs, and see the two processes in `:observer.start()`.

@@ -1,0 +1,50 @@
+/* VOICE a calm technical tutorial about background jobs, with the rows of the jobs table beside the text
+   IDEA a job is a row in PostgreSQL: producers on each node fetch the rows, and the return value decides the next state
+   PICTURE Two nodes, one table of jobs: the rows of oban_jobs, the running jobs of each node, and the events of each step
+   COLOUR light and dark themes from the variables in base.css; dark: ground #161d23, cards #212b33, red #ff6a5f, slate #7cc3e3
+   TYPE Inter 700 for titles, Inter for text, JetBrains Mono for code, rows and states; rounded cards
+   LAYOUT title band, then the model across the full width; below, a contents rail and one reading column; a phone stacks */
+.desk *,div.w *{font-variant-ligatures:none!important}
+.desk .presets .btn[aria-pressed=true]{border-color:var(--slate);background:var(--slate-soft)}
+.dkconf{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.dkclock{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}
+.dkclock span:first-child{font:600 20px "JetBrains Mono",monospace}
+.dkclock span:last-child{font-size:14px;color:var(--mute)}
+.dklog{min-height:5.5em}
+.dklog li.cur{outline:none;border-color:var(--slate);background:var(--slate-soft)}
+.dktable,.fetable{width:100%;border-collapse:collapse;font-size:13px}
+.dktable th,.dktable td,.fetable th,.fetable td{padding:4px 6px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+.dktable td code{font-size:12px;background:none;padding:0}
+.dkin{color:var(--mute)}
+.dkst{font:600 12px "JetBrains Mono",monospace;padding:1px 6px;border-radius:999px;background:var(--codebg)}
+.st-available,.st-scheduled{background:var(--hit)}
+.st-executing{background:var(--slate);color:var(--on-slate)}
+.st-retryable,.st-discarded{background:var(--red-soft);color:var(--red)}
+.st-completed{background:var(--slate-soft);color:var(--slate)}
+.st-cancelled{background:var(--panel);color:var(--mute)}
+.dknodes{display:grid;gap:8px;margin-bottom:14px}
+.dknode{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--codebg)}
+.dknode b{font:600 14px "JetBrains Mono",monospace}
+.dknode>span{font-size:13px;color:var(--mute)}
+.dknode.stopping{border-color:var(--red);border-style:dashed}
+.dknode.down{border-color:var(--red);border-style:dashed;background:var(--red-soft)}
+.dkslots{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.dkslot{font:12px "JetBrains Mono",monospace;padding:4px 8px;border:1px dashed var(--rule);border-radius:6px;color:var(--mute)}
+.dkslot.on{border:1px solid var(--slate);background:var(--slate-soft);color:var(--ink)}
+.dkwork{margin:0;font-size:14px}
+.lbl{display:block;font-size:13px;margin-bottom:4px}
+.lbl code{font-size:12px}
+.stations li.crash{font-weight:600}
+.fetable tr.node-a td{background:var(--slate-soft)}
+.fetable tr.node-b td{background:var(--hit)}
+.borows{display:grid;gap:2px;max-height:420px;overflow-y:auto}
+.borows .meter{grid-template-columns:minmax(0,130px) minmax(0,1fr) minmax(0,170px)}
+.borows .meter span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.lirows{display:grid;gap:6px}
+.lirows .meter{grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,230px)}
+.lirows .meter small{color:var(--mute)}
+.lirows .meter.bad .bar i{background:var(--red)}
+#st-steps li b{font-family:"JetBrains Mono",monospace}
+#un-out{white-space:pre-wrap}
+@media(max-width:600px){.borows .meter,.lirows .meter{grid-template-columns:minmax(0,1fr) minmax(0,auto)}.borows .meter .bar,.lirows .meter .bar{grid-column:1/-1;grid-row:2}}
+.w .ctl{align-items:start}

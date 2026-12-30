@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  One job across the stop of its node: the grace period, the orphan row and the rescue by Lifeline.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 404" width="956" height="404" role="img"
+     aria-label="A timeline of one job across a stop of its node. At 0 s, node-b fetches the job: state executing, attempt 1, attempted_by node-b. At 2 s, the deploy stops node-b. Its producer stops to fetch, and the watchman waits for the job during the grace period of 15 seconds. The job needs more time, so at 17 s the supervisor stops the process of the job, and the row stays executing. No process works on the row now. Lifeline on the leader, node-a, runs each minute. When attempted_at is older than rescue_after, Lifeline sets the row to available. node-a fetches it: executing, attempt 2, attempted_by node-a. The job starts again from the beginning, so each step of the job that ran in attempt 1 runs a second time.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="404" class="bg"/>
+  <text x="24" y="32" class="title">A node stops during a job</text>
+  <text x="24" y="52" class="lead">The times are not to scale. The example sets rescue_after to 30 minutes; the default is 60 minutes.</text>
+  <text x="24" y="100" class="head">node-b</text>
+  <rect x="130" y="80" width="340" height="32" rx="6" class="app"/>
+  <text x="140" y="101" class="s b">attempt 1 runs</text>
+  <rect x="250" y="80" width="220" height="32" rx="0" class="window"/>
+  <text x="260" y="101" class="s">grace period: the watchman waits</text>
+  <path d="M250,70 L250,124" class="edge-bad"/>
+  <text x="250" y="66" class="s bad" text-anchor="middle">SIGTERM</text>
+  <path d="M470,70 L470,124" class="edge-bad"/>
+  <text x="470" y="66" class="s bad" text-anchor="middle">process stopped</text>
+  <rect x="470" y="80" width="462" height="32" rx="6" class="off"/>
+  <text x="482" y="101" class="s m">node-b is down</text>
+  <text x="24" y="172" class="head">the row</text>
+  <rect x="130" y="152" width="340" height="32" rx="4" class="event"/>
+  <text x="138" y="173" class="s">executing · attempt 1 · node-b</text>
+  <rect x="470" y="152" width="220" height="32" rx="4" class="badbox"/>
+  <text x="478" y="173" class="s">executing · no process: an orphan</text>
+  <rect x="690" y="152" width="52" height="32" rx="4" class="agg"/>
+  <text x="698" y="173" class="s">avail.</text>
+  <rect x="742" y="152" width="190" height="32" rx="4" class="app"/>
+  <text x="750" y="173" class="s">executing · attempt 2 · node-a</text>
+  <text x="24" y="244" class="head">node-a</text>
+  <text x="24" y="260" class="s m">the leader</text>
+  <path d="M230,224 L230,248" class="edge-m"/>
+  <path d="M400,224 L400,248" class="edge-m"/>
+  <path d="M570,224 L570,248" class="edge-m"/>
+  <path d="M690,224 L690,248" class="edge-m"/>
+  <text x="230" y="266" class="s m" text-anchor="middle">Lifeline</text>
+  <text x="400" y="266" class="s m" text-anchor="middle">Lifeline</text>
+  <text x="570" y="266" class="s m" text-anchor="middle">Lifeline</text>
+  <text x="690" y="266" class="s b" text-anchor="middle">Lifeline: rescue</text>
+  <path d="M690,224 L690,188" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="742" y="228" width="190" height="32" rx="6" class="app"/>
+  <text x="752" y="249" class="s b">attempt 2 runs from the start</text>
+  <path d="M780,228 L780,188" class="edge-m" marker-end="url(#arrow-m)"/>
+  <path d="M130,300 L932,300" class="edge-m"/>
+  <path d="M130,294 L130,306" class="edge-m"/>
+  <text x="130" y="324" class="s b" text-anchor="middle">0 s</text>
+  <text x="130" y="340" class="s m" text-anchor="middle">fetch on node-b</text>
+  <path d="M250,294 L250,306" class="edge-m"/>
+  <text x="250" y="324" class="s b" text-anchor="middle">2 s</text>
+  <text x="250" y="340" class="s m" text-anchor="middle">deploy</text>
+  <path d="M470,294 L470,306" class="edge-m"/>
+  <text x="470" y="324" class="s b" text-anchor="middle">17 s</text>
+  <text x="470" y="340" class="s m" text-anchor="middle">grace ends</text>
+  <path d="M690,294 L690,306" class="edge-m"/>
+  <text x="690" y="324" class="s b" text-anchor="middle">attempted_at</text>
+  <text x="690" y="340" class="s m" text-anchor="middle">+ rescue_after</text>
+  <path d="M742,294 L742,306" class="edge-m"/>
+  <text x="24" y="376" class="s">Lifeline compares times only. A job that still runs after rescue_after also becomes available, and then two attempts run at the same time.</text>
+  <text x="24" y="394" class="s">The first attempt can finish later, but its UPDATE needs its own attempted_at, so it does not change the row of attempt 2.</text>
+</svg>

@@ -4,7 +4,7 @@ linkTitle: Live inspection
 deck: "A Remote Shell, the State of Each Process, Call Traces and Crash Dumps"
 topics: [Elixir, OTP, Debugging, Operations]
 series: [Elixir from another language]
-weight: 9
+weight: 10
 ---
 # Inspect a Live Elixir Node Without a Restart: A Remote Shell, the State of Each Process, Call Traces and Crash Dumps
 

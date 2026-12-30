@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The processes that Oban starts in the example Studio.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 574" width="956" height="574" role="img"
+     aria-label="The supervision tree of Oban in the example. Studio.Supervisor has two children: Studio.Repo with its pool of connections, and the Oban supervisor. The Oban supervisor, with the strategy one_for_one, has five children. Oban.Notifiers.Postgres holds one connection with LISTEN, and gets the notifications about new jobs. Oban.Peers.Database elects one leader for the cluster in the table oban_peers. Oban.Sonar checks that the notifications reach the other nodes. Oban.Nursery holds Oban.Queues and a DynamicSupervisor with one Oban.Queues.Supervisor for each queue: payments, mailers and reports. Each queue supervisor, with the strategy one_for_all, has three children: a Task.Supervisor that runs each job in its own process, the Oban.Queues.Producer that fetches the jobs, and the Oban.Queues.Watchman that waits at shutdown for the jobs that still run. Oban.Harbor holds the services: Oban.Stager, Oban.Cron, Oban.Pruner and Oban.Lifeline. The stager, Cron, Pruner and Lifeline do their work only on the leader.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="574" class="bg"/>
+  <text x="24" y="32" class="title">The processes of Oban in the example</text>
+  <text x="24" y="52" class="lead">The tree with the config of section 2. Each box is a process. A label in grey is the strategy or the work of the process.</text>
+  <rect x="378" y="70" width="200" height="40" rx="8" class="app"/>
+  <text x="478.0" y="94.0" class="monob" text-anchor="middle">Studio.Supervisor</text>
+  <path d="M478,110 L478,124 M114,124 L478,124" class="tree"/>
+  <path d="M114,124 L114,136" class="tree"/>
+  <rect x="24" y="136" width="180" height="44" rx="8" class="module"/>
+  <text x="114.0" y="155.0" class="mono" text-anchor="middle">Studio.Repo</text>
+  <text x="114.0" y="171.0" class="s m" text-anchor="middle">a pool of 10 connections</text>
+  <path d="M478,124 L478,136" class="tree"/>
+  <rect x="378" y="136" width="200" height="44" rx="8" class="app"/>
+  <text x="478.0" y="155.0" class="monob" text-anchor="middle">Oban</text>
+  <text x="478.0" y="171.0" class="s m" text-anchor="middle">one_for_one</text>
+  <path d="M478,180 L478,194 M124,194 L847,194" class="tree"/>
+  <path d="M124.0,194 L124.0,206" class="tree"/>
+  <rect x="24" y="206" width="200" height="44" rx="8" class="lib"/>
+  <text x="124.0" y="225.0" class="mono" text-anchor="middle">Oban.Nursery</text>
+  <text x="124.0" y="241.0" class="s m" text-anchor="middle">rest_for_one</text>
+  <path d="M324.0,194 L324.0,206" class="tree"/>
+  <rect x="238" y="206" width="172" height="44" rx="8" class="lib"/>
+  <text x="324.0" y="225.0" class="monos" text-anchor="middle">Oban.Notifiers.Postgres</text>
+  <text x="324.0" y="241.0" class="s m" text-anchor="middle">LISTEN, own connection</text>
+  <path d="M504.0,194 L504.0,206" class="tree"/>
+  <rect x="424" y="206" width="160" height="44" rx="8" class="lib"/>
+  <text x="504.0" y="225.0" class="monos" text-anchor="middle">Oban.Peers.Database</text>
+  <text x="504.0" y="241.0" class="s m" text-anchor="middle">elects the leader</text>
+  <path d="M673.0,194 L673.0,206" class="tree"/>
+  <rect x="598" y="206" width="150" height="44" rx="8" class="lib"/>
+  <text x="673.0" y="225.0" class="mono" text-anchor="middle">Oban.Sonar</text>
+  <text x="673.0" y="241.0" class="s m" text-anchor="middle">checks notifications</text>
+  <path d="M847.0,194 L847.0,206" class="tree"/>
+  <rect x="762" y="206" width="170" height="44" rx="8" class="lib"/>
+  <text x="847.0" y="225.0" class="mono" text-anchor="middle">Oban.Harbor</text>
+  <text x="847.0" y="241.0" class="s m" text-anchor="middle">the services</text>
+  <path d="M124,250 L124,264 M104,264 L325,264 M104,264 L104,276 M325,264 L325,276" class="tree"/>
+  <rect x="24" y="276" width="160" height="44" rx="8" class="lib"/>
+  <text x="104.0" y="295.0" class="monos" text-anchor="middle">DynamicSupervisor</text>
+  <text x="104.0" y="311.0" class="s m" text-anchor="middle">starts each queue</text>
+  <rect x="244" y="276" width="162" height="44" rx="8" class="lib"/>
+  <text x="325.0" y="295.0" class="monos" text-anchor="middle">Oban.Queues</text>
+  <text x="325.0" y="311.0" class="s m" text-anchor="middle">the queues of the config</text>
+  <path d="M104,320 L104,334 M120,334 L614,334" class="tree"/>
+  <path d="M138,334 L138,346" class="tree"/>
+  <rect x="24" y="346" width="228" height="196" rx="10" class="frame"/>
+  <text x="36" y="366" class="monos">Oban.Queues.Supervisor</text>
+  <text x="36" y="382" class="s m">queue payments · limit 2 · one_for_all</text>
+  <rect x="36" y="394" width="204" height="40" rx="8" class="you"/>
+  <text x="138.0" y="411.0" class="monos" text-anchor="middle">Task.Supervisor</text>
+  <text x="138.0" y="427.0" class="s m" text-anchor="middle">one task for each job</text>
+  <rect x="36" y="442" width="204" height="40" rx="8" class="lib"/>
+  <text x="138.0" y="459.0" class="monos" text-anchor="middle">Oban.Queues.Producer</text>
+  <text x="138.0" y="475.0" class="s m" text-anchor="middle">fetches the rows</text>
+  <rect x="36" y="490" width="204" height="40" rx="8" class="lib"/>
+  <text x="138.0" y="507.0" class="monos" text-anchor="middle">Oban.Queues.Watchman</text>
+  <text x="138.0" y="523.0" class="s m" text-anchor="middle">waits at shutdown</text>
+  <path d="M376,334 L376,346" class="tree"/>
+  <rect x="262" y="346" width="228" height="196" rx="10" class="frame"/>
+  <text x="274" y="366" class="monos">Oban.Queues.Supervisor</text>
+  <text x="274" y="382" class="s m">queue mailers · limit 5 · one_for_all</text>
+  <rect x="274" y="394" width="204" height="40" rx="8" class="you"/>
+  <text x="376.0" y="411.0" class="monos" text-anchor="middle">Task.Supervisor</text>
+  <text x="376.0" y="427.0" class="s m" text-anchor="middle">one task for each job</text>
+  <rect x="274" y="442" width="204" height="40" rx="8" class="lib"/>
+  <text x="376.0" y="459.0" class="monos" text-anchor="middle">Oban.Queues.Producer</text>
+  <text x="376.0" y="475.0" class="s m" text-anchor="middle">fetches the rows</text>
+  <rect x="274" y="490" width="204" height="40" rx="8" class="lib"/>
+  <text x="376.0" y="507.0" class="monos" text-anchor="middle">Oban.Queues.Watchman</text>
+  <text x="376.0" y="523.0" class="s m" text-anchor="middle">waits at shutdown</text>
+  <path d="M614,334 L614,346" class="tree"/>
+  <rect x="500" y="346" width="228" height="196" rx="10" class="frame"/>
+  <text x="512" y="366" class="monos">Oban.Queues.Supervisor</text>
+  <text x="512" y="382" class="s m">queue reports · limit 1 · one_for_all</text>
+  <rect x="512" y="394" width="204" height="40" rx="8" class="you"/>
+  <text x="614.0" y="411.0" class="monos" text-anchor="middle">Task.Supervisor</text>
+  <text x="614.0" y="427.0" class="s m" text-anchor="middle">one task for each job</text>
+  <rect x="512" y="442" width="204" height="40" rx="8" class="lib"/>
+  <text x="614.0" y="459.0" class="monos" text-anchor="middle">Oban.Queues.Producer</text>
+  <text x="614.0" y="475.0" class="s m" text-anchor="middle">fetches the rows</text>
+  <rect x="512" y="490" width="204" height="40" rx="8" class="lib"/>
+  <text x="614.0" y="507.0" class="monos" text-anchor="middle">Oban.Queues.Watchman</text>
+  <text x="614.0" y="523.0" class="s m" text-anchor="middle">waits at shutdown</text>
+  <path d="M847,250 L847,264 L752,264 L752,520" class="tree"/>
+  <path d="M752,298 L762,298" class="tree"/>
+  <rect x="762" y="276" width="170" height="44" rx="8" class="pm"/>
+  <text x="847.0" y="295.0" class="mono" text-anchor="middle">Oban.Stager</text>
+  <text x="847.0" y="311.0" class="s m" text-anchor="middle">each 1 s</text>
+  <path d="M752,362 L762,362" class="tree"/>
+  <rect x="762" y="340" width="170" height="44" rx="8" class="pm"/>
+  <text x="847.0" y="359.0" class="mono" text-anchor="middle">Oban.Cron</text>
+  <text x="847.0" y="375.0" class="s m" text-anchor="middle">each minute</text>
+  <path d="M752,426 L762,426" class="tree"/>
+  <rect x="762" y="404" width="170" height="44" rx="8" class="pm"/>
+  <text x="847.0" y="423.0" class="mono" text-anchor="middle">Oban.Pruner</text>
+  <text x="847.0" y="439.0" class="s m" text-anchor="middle">each 30 s</text>
+  <path d="M752,490 L762,490" class="tree"/>
+  <rect x="762" y="468" width="170" height="44" rx="8" class="pm"/>
+  <text x="847.0" y="487.0" class="mono" text-anchor="middle">Oban.Lifeline</text>
+  <text x="847.0" y="503.0" class="s m" text-anchor="middle">each 60 s</text>
+  <text x="932" y="562" class="s m" text-anchor="end">Each service works on the leader only.</text>
+</svg>

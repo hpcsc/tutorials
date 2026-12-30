@@ -1,0 +1,128 @@
+<!-- @desk -->
+<section id="model" class="band desk" aria-labelledby="model-h">
+  <div class="in">
+    <div class="desk-head">
+      <h2 id="model-h">Two nodes, one table of jobs</h2>
+      <p>Select a case, then step through the events. Each step shows the rows of <code>oban_jobs</code> and the jobs that run on each node. The model applies the rules of Oban 2.24.3: the fetch order, the limit of each node, the return values, the backoff, the grace period and Lifeline. <a href="#5-how-a-queue-runs-a-job">Section 5</a> explains the rules.</p>
+    </div>
+    <div class="dgrid">
+      <div class="card">
+        <h3>Case</h3>
+        <div class="presets" id="dk-case" role="group" aria-label="Case"></div>
+        <h3>Config of the case</h3>
+        <ul class="dkconf" id="dk-conf"></ul>
+      </div>
+      <div class="card">
+        <div class="dkclock"><span id="dk-time"></span><span id="dk-count"></span></div>
+        <ol class="evlist dklog" id="dk-log" aria-live="polite"></ol>
+        <div class="tw"><table class="dktable"><thead><tr><th>id</th><th>Job</th><th>state</th><th>attempt</th><th>scheduled_at</th><th>attempted_by</th></tr></thead><tbody id="dk-rows"></tbody></table></div>
+        <div class="stepper">
+          <button type="button" id="dk-first">Start</button>
+          <button type="button" id="dk-prev">Back</button>
+          <button type="button" id="dk-next">Next</button>
+          <button type="button" id="dk-last">End</button>
+        </div>
+      </div>
+      <div class="card rd">
+        <h3>Nodes</h3>
+        <div class="dknodes" id="dk-nodes"></div>
+        <h3>Work that ran</h3>
+        <p class="dkwork" id="dk-work"></p>
+      </div>
+    </div>
+    <p class="note">The desk is a JavaScript model of the queue, not Oban. It copies the rules of Oban 2.24.3 from its source. The tests of the example project check the same rules with real queues. It simplifies these points: it has one queue; the backoff has no random part; node-a always fetches before node-b; a fetch takes no time; the stager runs at each whole second, and Lifeline each 60 seconds. Real producers wait about 5 ms with a random part before each fetch, so the split between the nodes changes from run to run.</p>
+  </div>
+</section>
+
+<!-- @w-args -->
+<div class="w" id="ar">
+  <h4>What <code>perform/1</code> gets back from the args</h4>
+  <p>Select the args of a job. The example project inserted each map with <code>Oban.insert/2</code>, and read the row again.</p>
+  <div class="seg" id="ar-case" role="group" aria-label="Args"></div>
+  <div class="trip" id="ar-trip"></div>
+  <p class="verdict" id="ar-v"></p>
+</div>
+
+<!-- @w-commit -->
+<div class="w" id="cm">
+  <h4>Where the job goes, and where the process stops</h4>
+  <p>Select a design and the moment when the process stops. The result shows the rows that exist after the stop.</p>
+  <div class="ctl">
+    <div><b class="lbl">Design</b><div class="seg" id="cm-design" role="group" aria-label="Design"></div></div>
+    <div><b class="lbl">The process stops</b><div class="seg" id="cm-stop" role="group" aria-label="The process stops"></div></div>
+  </div>
+  <ol class="stations" id="cm-steps"></ol>
+  <div class="trip" id="cm-trip"></div>
+  <p class="verdict" id="cm-v"></p>
+</div>
+
+<!-- @w-fetch -->
+<div class="w" id="fe">
+  <h4>Which rows each fetch takes</h4>
+  <p>Six rows are available in the queue <code>payments</code>. Set the limit of each node, and the number of jobs that it runs now. The fetch of node-a runs first, then the fetch of node-b, with the SQL of section 5.</p>
+  <div class="ctl">
+    <div><b class="lbl">node-a: limit</b><div class="seg" id="fe-al" role="group" aria-label="node-a limit"></div></div>
+    <div><b class="lbl">node-a: jobs that run now</b><div class="seg" id="fe-ar" role="group" aria-label="node-a: jobs that run now"></div></div>
+    <div><b class="lbl">node-b: limit</b><div class="seg" id="fe-bl" role="group" aria-label="node-b limit"></div></div>
+    <div><b class="lbl">node-b: jobs that run now</b><div class="seg" id="fe-br" role="group" aria-label="node-b: jobs that run now"></div></div>
+  </div>
+  <div class="tw"><table class="fetable"><thead><tr><th>id</th><th>priority</th><th>scheduled_at</th><th>Fetch order</th><th>Taken by</th></tr></thead><tbody id="fe-rows"></tbody></table></div>
+  <p class="verdict" id="fe-v"></p>
+</div>
+
+<!-- @w-result -->
+<div class="w" id="rs">
+  <h4>The row after one attempt</h4>
+  <p>Select what <code>perform/1</code> does, and the attempt. The example project ran each case in a real queue, with <code>max_attempts: 3</code>.</p>
+  <div class="seg" id="rs-ret" role="group" aria-label="Return value"></div>
+  <div class="seg" id="rs-att" role="group" aria-label="Attempt"></div>
+  <div class="trip" id="rs-trip"></div>
+  <p class="verdict" id="rs-v"></p>
+</div>
+
+<!-- @w-backoff -->
+<div class="w" id="bo">
+  <h4>The default backoff for each attempt</h4>
+  <p>Move the slider to set <code>max_attempts</code>. Each bar is the wait after one attempt, with the random part of 0 to 10 percent.</p>
+  <div class="range"><input type="range" id="bo-max" min="1" max="40" value="10" aria-label="max_attempts"><b id="bo-maxv"></b></div>
+  <div class="borows" id="bo-rows"></div>
+  <p class="verdict" id="bo-v"></p>
+</div>
+
+<!-- @w-stop -->
+<div class="w" id="st">
+  <h4>A job that runs, and the stop of its node</h4>
+  <p>Select the length of the job, what happens to its node, and the settings. The result follows the rules of section 8, with the stop 2 seconds after the start of the job.</p>
+  <div class="ctl">
+    <div><b class="lbl">The job runs for</b><div class="seg" id="st-len" role="group" aria-label="Length of the job"></div></div>
+    <div><b class="lbl">Its node</b><div class="seg" id="st-stop" role="group" aria-label="What happens to its node"></div></div>
+    <div><b class="lbl"><code>rescue_after</code></b><div class="seg" id="st-rescue" role="group" aria-label="rescue_after"></div></div>
+    <div><b class="lbl"><code>timeout/1</code></b><div class="seg" id="st-timeout" role="group" aria-label="timeout"></div></div>
+  </div>
+  <ol class="evlist" id="st-steps"></ol>
+  <p class="verdict" id="st-v"></p>
+</div>
+
+<!-- @w-unique -->
+<div class="w" id="un">
+  <h4>Insert the same receipt two times</h4>
+  <p>A <code>SendReceipt</code> job for booking 7 exists. Select its state now, and how the second job goes in. The worker has <code>unique: [keys: [:booking_id], period: :infinity]</code>.</p>
+  <div class="ctl">
+    <div><b class="lbl">The first job</b><div class="seg" id="un-state" role="group" aria-label="State of the first job"></div></div>
+    <div><b class="lbl">The second insert</b><div class="seg" id="un-how" role="group" aria-label="How the second job goes in"></div></div>
+  </div>
+  <div class="out" id="un-out"></div>
+  <p class="verdict" id="un-v"></p>
+</div>
+
+<!-- @w-limit -->
+<div class="w" id="li">
+  <h4>Limits for each node, and the pool</h4>
+  <p>Set the number of nodes and the limit of <code>payments</code>. The other queues keep the limits of the example: <code>mailers: 5</code> and <code>reports: 1</code>. The pool of the repo has 10 connections on each node.</p>
+  <div class="ctl">
+    <div><b class="lbl">Nodes</b><div class="seg" id="li-nodes" role="group" aria-label="Nodes"></div></div>
+    <div><b class="lbl"><code>payments</code> limit</b><div class="seg" id="li-pay" role="group" aria-label="payments limit"></div></div>
+  </div>
+  <div class="lirows" id="li-rows"></div>
+  <p class="verdict" id="li-v"></p>
+</div>

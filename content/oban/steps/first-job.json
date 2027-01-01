@@ -37,7 +37,7 @@
       "text": "A new member signs up on a web page. The application must save the account and send a welcome email.",
       "active": ["post", "browser"],
       "messages": { "post": "sign up" },
-      "hidden": ["job"]
+      "hidden": ["job", "start", "write"]
     },
     {
       "phase": "The request",

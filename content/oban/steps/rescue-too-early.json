@@ -36,7 +36,7 @@
       "phase": "Attempt 1",
       "text": "The producer fetches the row at 0:00 and starts attempt 1. The job needs 2.5 minutes.",
       "active": ["fetch", "start-one", "queue", "one"],
-      "hidden": ["two"],
+      "hidden": ["two", "start-two"],
       "tables": { "rows": [[{ "text": "executing", "style": "active" }, "1", "0:00"]] }
     },
     {

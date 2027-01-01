@@ -5,7 +5,7 @@ defmodule Toolkit.ExpansionTest do
 
   defp expand_once(quoted) do
     env =
-      for module <- [Toolkit.Debug, Toolkit.Router], reduce: __ENV__ do
+      for module <- [Toolkit.Debug, Toolkit.Greeter, Toolkit.Router], reduce: __ENV__ do
         env ->
           {:ok, env} = Macro.Env.define_require(env, [], module)
           env
@@ -47,6 +47,9 @@ defmodule Toolkit.ExpansionTest do
   test "use expands to a require and a call of __using__/1, and that call to the returned code" do
     assert expand_once(quote do: use(Toolkit.Greeter)) ==
              "require Toolkit.Greeter\nToolkit.Greeter.__using__([])"
+
+    assert expand_once(quote do: Toolkit.Greeter.__using__([])) =~
+             "def hello do\n  \"Hello\"\nend"
 
     assert expand_once(quote do: use(Toolkit.Router)) ==
              "require Toolkit.Router\nToolkit.Router.__using__([])"

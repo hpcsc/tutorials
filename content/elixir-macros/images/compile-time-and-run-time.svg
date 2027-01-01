@@ -115,7 +115,7 @@
   <rect x="776" y="108" width="156" height="64" rx="6" class="rm"/>
   <text x="854.0" y="137.0" class="b" text-anchor="middle">Run time</text>
   <text x="854.0" y="153.0" class="s m" text-anchor="middle">functions run</text>
-  <text x="290.0" y="200" class="s m" text-anchor="middle">section 2 shows an AST</text>
+  <text x="290.0" y="200" class="s m" text-anchor="middle">a tree of tuples</text>
   <text x="478.0" y="200" class="mono" text-anchor="middle">use Toolkit.Greeter</text>
   <text x="478.0" y="219" class="mono" text-anchor="middle">twice(...)</text>
   <text x="666.0" y="200" class="s m" text-anchor="middle">writes .beam files</text>

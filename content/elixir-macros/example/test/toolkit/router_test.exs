@@ -18,6 +18,52 @@ defmodule Toolkit.RouterTest do
     assert Lending.Router.dispatch(%URI{}, Book.init()) == {:error, :unregistered_command}
   end
 
+  test "the router that a person wrote by hand gives the same results" do
+    for command <- [%LendBook{book_id: "b1", loan_id: "L1"}, %ReturnBook{book_id: "b1"}, %URI{}],
+        state <- [%Book{}, %Book{book_id: "b1", loan_id: "L1"}] do
+      assert Lending.ManualRouter.dispatch(command, state) ==
+               Lending.Router.dispatch(command, state)
+    end
+  end
+
+  test "the three macros of the text make a router without the check" do
+    text = File.read!(Path.expand("../../../index.md", __DIR__))
+
+    macros =
+      for start <- ["route(command", "__using__(_opts) do\n  quote", "__before_compile__(env)"] do
+        [[code]] =
+          Regex.scan(
+            Regex.compile!("```elixir\n(defmacro " <> Regex.escape(start) <> ".*?\n)```", "s"),
+            text,
+            capture: :all_but_first
+          )
+          |> Enum.take(1)
+
+        code
+      end
+
+    code = """
+    defmodule Small.Router do
+    #{macros |> Enum.join("\n") |> String.replace("Toolkit.Router", "Small.Router")}
+    end
+
+    defmodule Small.Lending do
+      use Small.Router
+
+      route Lending.LendBook, to: Lending.Book
+      route Lending.ReturnBook, to: Lending.Book
+    end
+    """
+
+    Code.compile_string(code)
+    router = Module.concat([Small.Lending])
+    command = %LendBook{book_id: "b1", loan_id: "L1"}
+
+    assert router.__routes__() == [{LendBook, Book}, {ReturnBook, Book}]
+    assert router.dispatch(command, %Book{}) == %BookLent{book_id: "b1", loan_id: "L1"}
+    assert router.dispatch(%URI{}, %Book{}) == {:error, :unregistered_command}
+  end
+
   test "a second route for the same command stops the compile" do
     code = """
     defmodule Duplicate.Router do

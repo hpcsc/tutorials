@@ -4,13 +4,15 @@ This project holds the code of `../index.md`, so that its tests can check the te
 
 | Module | What it holds |
 | --- | --- |
-| `Toolkit.Twice` | The smallest macro of section 1 |
-| `Toolkit.Greeter`, `Lending.Desk` | A `use` line that adds the function `hello/0` |
+| `Toolkit.Greeter`, `Lending.Desk` | A `use` line that adds the function `hello/0`. The tutorial starts with a smaller version, and a test compiles that version from the text |
+| `Lending.NightDesk`, `Lending.VisitorDesk` | An option of the `use` line, and a function that replaces the default |
+| `Toolkit.Twice` | A macro that returns its code two times |
 | `Toolkit.Debug` | The macro `show/1`, which prints code and its value |
 | `Toolkit.Aggregate`, `Lending.Book` | A behaviour with a default function from `use` |
 | `Toolkit.Router`, `Lending.Router` | A DSL that collects routes and writes `dispatch/2` |
+| `Lending.ManualRouter` | The same `dispatch/2`, written by hand |
 | `Toolkit.Describe` | A protocol, with one `defimpl`, one for `Any` and one `@derive` |
-| `Lending.Limits` | Module attributes, one of them with `persist: true` |
+| `Lending.Limits`, `Lending.Hours` | Module attributes, one of them with `persist: true` and one with `accumulate: true` |
 
 ## Run the Example
 

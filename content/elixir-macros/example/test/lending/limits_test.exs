@@ -6,6 +6,10 @@ defmodule Lending.LimitsTest do
     assert Lending.Limits.staff_max_loans() == 5
   end
 
+  test "an attribute with accumulate: true keeps all values, the newest first" do
+    assert Lending.Hours.open_days() == [:tuesday, :monday]
+  end
+
   test "only the persisted attribute stays after the compile" do
     attributes = Lending.Limits.__info__(:attributes)
 

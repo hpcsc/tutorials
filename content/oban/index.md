@@ -393,7 +393,7 @@ def book(attrs) do
 end
 ```
 
-`reminder/1` builds the second job with a later time. `Repo.transact/2` commits when the function returns `{:ok, value}`, and rolls back when it returns `{:error, reason}`. `Oban.insert/2` runs in the same process and with the same repo, so it uses the connection of this transaction. The [Ecto tutorial](../ecto/index.md#9-transactions-belong-to-a-process) explains why.
+`reminder/1` builds the second job with a later time. `Repo.transact/2` commits when the function returns `{:ok, value}`, and rolls back when it returns `{:error, reason}`. `Oban.insert/2` runs in the same process and with the same repo, so it uses the connection of this transaction. The [Ecto tutorial](../ecto/index.md#a-transaction-belongs-to-one-process) explains why.
 
 After a good booking, all three rows exist:
 
@@ -1055,7 +1055,7 @@ Each queue has its own producer and its own limit. A slow job takes one place in
 | `mailers` | 5 | Emails are fast and many |
 | `reports` | 1 | A report reads many rows, and one at a time is enough |
 
-With one queue for all work, ten slow reports fill all places, and the charges wait behind them. The [tutorial on process design](../process-design/index.md#4-one-server-makes-all-callers-wait-in-one-queue) shows the same effect with one process.
+With one queue for all work, ten slow reports fill all places, and the charges wait behind them. The [tutorial on process design](../process-design/index.md#3-one-server-makes-all-callers-wait-in-one-queue) shows the same effect with one process.
 
 Inside one queue, `priority` orders the jobs: 0 first, 9 last. A steady flow of priority 0 jobs can make a priority 9 job wait for a long time.
 
@@ -1172,7 +1172,7 @@ You know most of these processes from the sections before. The child `{Oban, opt
 | `Oban.Stager` | Each second, on the leader: makes the scheduled jobs and the retries available, and tells the queues |
 | `Oban.Cron`, `Oban.Pruner`, `Oban.Lifeline` | The services of the config. Each one does its work on the leader only |
 
-The [tutorial on process design](../process-design/index.md#10-the-supervision-tree-is-part-of-the-design) explains why the tree decides what a crash removes.
+The [tutorial on process design](../process-design/index.md#9-the-supervision-tree-is-part-of-the-design) explains why the tree decides what a crash removes.
 
 Oban 2.24 also sets the label of each job process to the name of the worker, with `Process.set_label/1`. Observer and `:recon` show that label. The [tutorial on live inspection](../inspect-running-system/index.md#4-find-a-process) shows how to find a process.
 

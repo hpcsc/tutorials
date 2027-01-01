@@ -132,6 +132,8 @@ Make a folder in `content/` with these files:
 ### What a Reader Needs
 
 - **Start from zero.** The first section explains the problem, the idea and the smallest code that shows it, with one simple picture. It explains each word of the subject before the text uses it. Large examples and comparisons with other languages come later.
+- **Show one small case from start to end first.** An early section walks through it with all its code, and with what the reader sees after each step. It ends with a table that says which section goes deeper into which part. Each later section takes one part, and starts with one to three sentences that link it to the text before.
+- **Let complex code grow.** Show a large module or a large config in pieces, each with its reason, and the whole only when each line is known. Internals and comparisons with other languages come after the reader used the thing.
 - **Make the page independent.** The reader has only the page. Each module that the text uses is on the page, or one sentence says what it does. A link to another tutorial gives more detail, and a reader can skip it.
 - **Use a diagram when a picture helps.** A static SVG shows a structure. A step diagram shows a mechanism that changes over time. A table or a sentence is enough for a fact.
 

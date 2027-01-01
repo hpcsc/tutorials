@@ -1,0 +1,76 @@
+{
+  "id": "first-request",
+  "title": "One request, from the browser to the page",
+  "width": 880,
+  "height": 290,
+  "label": "A browser sends GET /hello/ann. The request goes through the endpoint, the router, the controller and the template of one Phoenix application. Each part reads or adds data in the conn, and the HTML page goes back to the browser with the status 200.",
+  "frames": [
+    { "id": "app", "x": 226, "y": 16, "w": 638, "h": 150, "label": "Your Phoenix application" },
+    { "id": "conn", "x": 226, "y": 184, "w": 638, "h": 90, "label": "The conn: the data of this request", "style": "group" }
+  ],
+  "boxes": [
+    { "id": "browser", "x": 16, "y": 58, "w": 110, "h": 90, "title": "Browser" },
+    { "id": "endpoint", "x": 241, "y": 58, "w": 132, "title": "Endpoint", "sub": "for each request" },
+    { "id": "router", "x": 401, "y": 58, "w": 132, "title": "Router", "sub": "finds the code" },
+    { "id": "controller", "x": 561, "y": 58, "w": 132, "title": "Controller", "sub": "your code" },
+    { "id": "template", "x": 721, "y": 58, "w": 132, "title": "Template", "sub": "makes the HTML" }
+  ],
+  "tables": [
+    {
+      "id": "fields", "x": 246, "y": 226, "empty": "no request",
+      "columns": [
+        { "title": "method", "width": 90 },
+        { "title": "request_path", "width": 130 },
+        { "title": "params", "width": 180 },
+        { "title": "assigns.name", "width": 120 },
+        { "title": "status", "width": 80 }
+      ]
+    }
+  ],
+  "arrows": [
+    { "id": "request", "path": "M126 82 H241" },
+    { "id": "to-router", "path": "M373 82 H401" },
+    { "id": "to-controller", "path": "M533 82 H561" },
+    { "id": "to-template", "path": "M693 82 H721" },
+    { "id": "html", "path": "M787 106 V132 H660 V106" },
+    { "id": "response", "path": "M594 106 V132 H126" }
+  ],
+  "steps": [
+    {
+      "phase": "The request",
+      "text": "A browser opens the page /hello/ann. It sends an HTTP request with a method, GET, and a path, /hello/ann.",
+      "active": ["request", "browser"],
+      "messages": { "request": "GET /hello/ann" }
+    },
+    {
+      "phase": "The endpoint",
+      "text": "The web server in the application reads the request and puts its data into one struct, the conn. The endpoint does the work that each request needs. For example, it reads the data of a form.",
+      "active": ["endpoint"],
+      "tables": { "fields": [["GET", "/hello/ann", "%{}", { "text": "none", "style": "muted" }, "nil"]] }
+    },
+    {
+      "phase": "The router",
+      "text": "The router compares the method and the path with its routes. The route \"/hello/:name\" matches, so the router puts the name from the path into params. The route also names the controller to call.",
+      "active": ["to-router", "router"],
+      "tables": { "fields": [["GET", "/hello/ann", { "text": "%{\"name\" => \"ann\"}", "style": "active" }, { "text": "none", "style": "muted" }, "nil"]] }
+    },
+    {
+      "phase": "The controller",
+      "text": "The router calls the function show of the controller. The function takes the name from params and gives it to the template.",
+      "active": ["to-controller", "controller"],
+      "tables": { "fields": [["GET", "/hello/ann", "%{\"name\" => \"ann\"}", { "text": "\"ann\"", "style": "active" }, "nil"]] }
+    },
+    {
+      "phase": "The template",
+      "text": "The template is HTML with places for values. It puts the name into its place, and the result is <h1>Hello, ann!</h1>.",
+      "active": ["to-template", "template", "html"]
+    },
+    {
+      "phase": "The response",
+      "text": "Phoenix sends the HTML with the status 200, which means that the request succeeded. The browser shows the page.",
+      "active": ["response", "browser"],
+      "messages": { "response": "200 OK, the HTML" },
+      "tables": { "fields": [["GET", "/hello/ann", "%{\"name\" => \"ann\"}", "\"ann\"", { "text": "200", "style": "done" }]] }
+    }
+  ]
+}

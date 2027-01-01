@@ -1,0 +1,84 @@
+{
+  "id": "connections",
+  "title": "Each connection has its own process",
+  "width": 880,
+  "height": 290,
+  "label": "Ann and Ben each have a connection to the server, and each connection has its own process. A slow request of Ben does not delay Ann. A request of Ann raises an exception. This process sends a 404 page and ends, and the next request gets a new process. The process of Ben is not affected.",
+  "frames": [
+    { "id": "beam", "x": 390, "y": 16, "w": 474, "h": 258, "label": "The server: one process for each connection" }
+  ],
+  "boxes": [
+    { "id": "ann", "x": 16, "y": 54, "w": 140, "h": 122, "title": "Ann's browser" },
+    { "id": "ben", "x": 16, "y": 208, "w": 140, "h": 52, "title": "Ben's browser" },
+    { "id": "one", "x": 410, "y": 54, "w": 434, "h": 52, "title": "Process 1", "sub": "starts with the connection of Ann", "subId": "one-sub" },
+    { "id": "three", "x": 410, "y": 124, "w": 434, "h": 52, "title": "Process 3", "sub": "starts with the second connection of Ann", "subId": "three-sub" },
+    { "id": "two", "x": 410, "y": 208, "w": 434, "h": 52, "title": "Process 2", "sub": "starts with the connection of Ben", "subId": "two-sub" }
+  ],
+  "arrows": [
+    { "id": "ask-one", "path": "M156 68 H410" },
+    { "id": "answer-one", "path": "M410 92 H156" },
+    { "id": "ask-three", "path": "M156 138 H410", "optional": true },
+    { "id": "answer-three", "path": "M410 162 H156", "optional": true },
+    { "id": "ask-two", "path": "M156 222 H410" },
+    { "id": "answer-two", "path": "M410 246 H156" }
+  ],
+  "steps": [
+    {
+      "phase": "Ann",
+      "text": "The browser of Ann opens a connection to the server. Bandit, the web server, starts a process for it. The process runs all the code of the request: the endpoint, the router, the controller and the template.",
+      "active": ["ask-one", "ann", "one"],
+      "messages": { "ask-one": "GET /suppliers" },
+      "hidden": ["two", "three", "ask-two", "answer-two"]
+    },
+    {
+      "phase": "Ann",
+      "text": "Process 1 sends the page. The browser keeps the connection open, and the process waits for the next request on it.",
+      "active": ["answer-one", "ann"],
+      "messages": { "answer-one": "200" },
+      "texts": { "one-sub": "waits for the next request" }
+    },
+    {
+      "phase": "Ben",
+      "text": "Ben connects, and this connection gets process 2. The page of Ben needs a slow database query. Only process 2 waits for the query.",
+      "active": ["ask-two", "ben", "two"],
+      "messages": { "ask-two": "GET /suppliers/8" },
+      "hidden": ["three"],
+      "texts": { "two-sub": "waits for the database" }
+    },
+    {
+      "phase": "An exception",
+      "warning": true,
+      "text": "Ann asks for a supplier that does not exist. Process 1 is free, so it runs the request at once. The code raises Ecto.NoResultsError.",
+      "active": ["ask-one", "ann"],
+      "messages": { "ask-one": "GET /suppliers/999999" },
+      "failed": ["one"],
+      "badges": { "one": "crash" },
+      "texts": { "one-sub": "raises Ecto.NoResultsError" }
+    },
+    {
+      "phase": "An exception",
+      "warning": true,
+      "text": "The endpoint catches the exception and sends an error page with the status 404. Then Bandit closes the connection, and process 1 ends. Process 2 still waits for its query.",
+      "active": ["answer-one"],
+      "messages": { "answer-one": "404" },
+      "failed": [],
+      "stopped": ["one"],
+      "texts": { "one-sub": "ended" }
+    },
+    {
+      "phase": "A new process",
+      "text": "The next request of Ann opens a new connection, and Bandit starts process 3 for it. Ann sees a normal page again.",
+      "active": ["ask-three", "answer-three", "ann", "three"],
+      "messages": { "ask-three": "GET /suppliers", "answer-three": "200" },
+      "hidden": ["ask-one", "answer-one"],
+      "texts": { "three-sub": "waits for the next request" }
+    },
+    {
+      "phase": "Ben",
+      "text": "The query of Ben ends, and process 2 sends the page. The exception in process 1 did not change anything for Ben.",
+      "active": ["answer-two", "ben", "two"],
+      "messages": { "answer-two": "200" },
+      "texts": { "two-sub": "waits for the next request" }
+    }
+  ]
+}

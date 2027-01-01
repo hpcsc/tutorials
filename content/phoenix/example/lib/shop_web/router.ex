@@ -22,6 +22,7 @@ defmodule ShopWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/hello/:name", HelloController, :show
     resources "/suppliers", SupplierController
   end
 

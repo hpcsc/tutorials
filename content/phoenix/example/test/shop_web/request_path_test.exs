@@ -103,6 +103,14 @@ defmodule ShopWeb.RequestPathTest do
       assert_error_sent 400, fn -> get(conn, "/suppliers/abc") end
     end
 
+    test "the word new is an id for a resource without a :new route, which gives 400", %{
+      conn: conn
+    } do
+      conn = put_req_header(conn, "authorization", "Bearer test-key")
+
+      assert_error_sent 400, fn -> get(conn, "/api/orders/new") end
+    end
+
     test "a form POST without a CSRF token raises, which gives 403", %{conn: conn} do
       conn = put_private(conn, :plug_skip_csrf_protection, false)
 

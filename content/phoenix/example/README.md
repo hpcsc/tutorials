@@ -1,6 +1,8 @@
-# Example for the Phoenix Tutorial
+# Shop: the Code of the Phoenix Tutorial
 
-This project is the example for `../index.md`. `mix phx.new shop` and the Phoenix generators wrote most of it. The tutorial adds a plug for an API key, two function components, a real check in the channel, and tests for the claims of the tutorial.
+This project holds the code blocks of `../index.md`, and its tests check the facts of the text. The published tutorial does not include the project and does not refer to it.
+
+`mix phx.new shop` and the Phoenix generators wrote most of the code. The other parts are the page `/hello/:name`, a plug for an API key, two function components, a real check in the channel, and the tests for the facts.
 
 | Part | Generator | Path |
 | --- | --- | --- |
@@ -9,8 +11,21 @@ This project is the example for `../index.md`. `mix phx.new shop` and the Phoeni
 | Suppliers, HTML pages | `mix phx.gen.html Inventory Supplier suppliers name:string email:string --no-scope` | `lib/shop/inventory.ex`, `lib/shop_web/controllers/supplier_*` |
 | Orders, a JSON API | `mix phx.gen.json Orders Order orders reference:string total:decimal --no-scope` | `lib/shop/orders.ex`, `lib/shop_web/controllers/order_*` |
 | A channel | `mix phx.gen.channel Room` | `lib/shop_web/channels/` |
+| The first page of the tutorial | none | `lib/shop_web/controllers/hello_*.ex` |
 
-## Run the Example
+These tests check facts of the text:
+
+| Test | What it checks |
+| --- | --- |
+| `test/shop_web/controllers/hello_controller_test.exs` | The first page, and the fields of its conn |
+| `test/shop_web/request_path_test.exs` | The statuses, the params, the test conn and a sent response |
+| `test/shop_web/connection_process_test.exs` | The process of each connection, and its end after an exception |
+| `test/shop_web/plugs/plug_init_mode_test.exs` | When `init/1` of a plug runs |
+| `test/shop_web/components/` | The two function components |
+| `test/shop/catalog_scope_test.exs` | The scope of each context function, and the broadcast |
+| `test/shop_web/channels/room_channel_refusal_test.exs` | The refusal of a join |
+
+## Run the Project
 
 The project needs PostgreSQL on `localhost:5432` with the user `postgres` and the password `postgres`. The databases are `phoenix_example_dev` and `phoenix_example_test`.
 

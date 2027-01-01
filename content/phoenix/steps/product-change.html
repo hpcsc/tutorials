@@ -1,0 +1,38 @@
+<div class="diagram-player" id="d-product-change" data-diagram data-title="One change reaches two open pages">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-product-change-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-product-change-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-product-change-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-product-change-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 290" role="img" aria-label="Ann has the product list open on a laptop and on a phone, and each page has a LiveView process that subscribes to the topic user:1:products. Ann deletes a product on the laptop. The Catalog context deletes the row and broadcasts a message. PubSub sends it to both processes, and each process sends the change to its browser.">
+      <defs><marker id="d-product-change-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-product-change-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-product-change-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-product-change-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-product-change-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-product-change-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-product-change-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="256" y="16" width="608" height="258" rx="10" class="panel" data-id="server"/>
+      <text x="270" y="36" class="t-label" style="font-size:12px" data-id="server">The server</text>
+      <g class="box" data-id="laptop"><rect x="16" y="56" width="130" height="52" rx="8" class="shape"/><text x="26" y="76" class="box-title">Laptop</text><text x="26" y="93" class="box-sub">/products</text></g>
+      <g class="box" data-id="phone"><rect x="16" y="204" width="130" height="52" rx="8" class="shape"/><text x="26" y="224" class="box-title">Phone</text><text x="26" y="241" class="box-sub">/products</text></g>
+      <g class="box" data-id="one"><rect x="276" y="56" width="180" height="52" rx="8" class="shape"/><text x="286" y="76" class="box-title">LiveView 1</text><text x="286" y="93" class="box-sub">the laptop page</text></g>
+      <g class="box" data-id="two"><rect x="276" y="204" width="180" height="52" rx="8" class="shape"/><text x="286" y="224" class="box-title">LiveView 2</text><text x="286" y="241" class="box-sub">the phone page</text></g>
+      <g class="box" data-id="db"><path d="M660 56.666666666666664 A92 8.666666666666666 0 0 1 844 56.666666666666664 V91.33333333333333 A92 8.666666666666666 0 0 1 660 91.33333333333333 Z" class="shape"/><path d="M660 56.666666666666664 A92 8.666666666666666 0 0 0 844 56.666666666666664" class="rim"/><text x="670" y="82.33333333333333" class="box-title">PostgreSQL</text></g>
+      <g class="box" data-id="pubsub"><rect x="660" y="142" width="184" height="52" rx="8" class="shape"/><text x="670" y="162" class="box-title">Shop.PubSub</text><text x="670" y="179" class="box-sub">user:1:products</text></g>
+      <g class="arrow" data-id="event" data-arrow data-middle="211 70"><path d="M146 70 H276" class="edge" marker-end="url(#d-product-change-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="diff-one" data-arrow data-middle="211 94"><path d="M276 94 H146" class="edge" marker-end="url(#d-product-change-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="diff-two" data-arrow data-middle="211 230"><path d="M276 230 H146" class="edge" marker-end="url(#d-product-change-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="delete" data-arrow data-middle="558 70"><path d="M456 70 H660" class="edge" marker-end="url(#d-product-change-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="broadcast" data-arrow data-middle="560 123"><path d="M456 94 L552 94 Q560 94 560 102 L560 148 Q560 156 568 156 L660 156" class="edge" marker-end="url(#d-product-change-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="to-one" data-arrow data-middle="477 180"><path d="M660 180 L374 180 Q366 180 366 172 L366 108" class="edge" marker-end="url(#d-product-change-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="to-two" data-arrow data-middle="622 230"><path d="M752 194 L752 222 Q752 230 744 230 L456 230" class="edge" marker-end="url(#d-product-change-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Two open pages","text":"Ann has the list of products open on a laptop and on a phone. Each page has a LiveView process on the server. In mount/3, each process subscribed to the topic user:1:products. The 1 is the ID of Ann.","active":["one","two","pubsub"]},{"phase":"The change","text":"Ann clicks Delete on the laptop. The browser sends the event \"delete\" to the process of that page.","active":["event","laptop","one"],"messages":{"event":"delete"}},{"phase":"The change","text":"The process calls Catalog.delete_product/2. This function deletes the row of the product.","active":["delete","one","db"],"messages":{"delete":"DELETE"}},{"phase":"The message","text":"Then the same function broadcasts the message {:deleted, product} on the topic. It does not know which pages are open.","active":["broadcast","one"],"messages":{"broadcast":":deleted"}},{"phase":"The message","text":"PubSub gives the message to each process that subscribed to the topic. This includes LiveView 1, which sent it.","active":["to-one","to-two","pubsub"],"messages":{"to-one":":deleted","to-two":":deleted"}},{"phase":"The new pages","text":"Each process gets the message in handle_info/2, reads the list again, and sends the change to its browser. The product disappears from the phone too.","active":["diff-one","diff-two","one","two"],"messages":{"diff-one":"new list","diff-two":"new list"}}]</script>
+</div>

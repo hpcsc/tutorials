@@ -16,6 +16,10 @@ defmodule ShopWeb.RouterTest do
     assert Phoenix.Router.route_info(ShopWeb.Router, "GET", "/nope", "localhost") == :error
   end
 
+  test "the router has 28 routes in the test environment" do
+    assert length(ShopWeb.Router.__routes__()) == 28
+  end
+
   test "a live route is a GET route to the LiveView module" do
     assert %{plug: Phoenix.LiveView.Plug, pipe_through: [:browser, :require_authenticated_user]} =
              Phoenix.Router.route_info(ShopWeb.Router, "GET", "/products", "localhost")

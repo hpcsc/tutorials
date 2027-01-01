@@ -1,0 +1,64 @@
+{
+  "id": "product-change",
+  "title": "One change reaches two open pages",
+  "width": 880,
+  "height": 290,
+  "label": "Ann has the product list open on a laptop and on a phone, and each page has a LiveView process that subscribes to the topic user:1:products. Ann deletes a product on the laptop. The Catalog context deletes the row and broadcasts a message. PubSub sends it to both processes, and each process sends the change to its browser.",
+  "frames": [
+    { "id": "server", "x": 256, "y": 16, "w": 608, "h": 258, "label": "The server" }
+  ],
+  "boxes": [
+    { "id": "laptop", "x": 16, "y": 56, "w": 130, "h": 52, "title": "Laptop", "sub": "/products" },
+    { "id": "phone", "x": 16, "y": 204, "w": 130, "h": 52, "title": "Phone", "sub": "/products" },
+    { "id": "one", "x": 276, "y": 56, "w": 180, "h": 52, "title": "LiveView 1", "sub": "the laptop page" },
+    { "id": "two", "x": 276, "y": 204, "w": 180, "h": 52, "title": "LiveView 2", "sub": "the phone page" },
+    { "id": "db", "x": 660, "y": 48, "w": 184, "h": 52, "title": "PostgreSQL", "shape": "cylinder" },
+    { "id": "pubsub", "x": 660, "y": 142, "w": 184, "h": 52, "title": "Shop.PubSub", "sub": "user:1:products" }
+  ],
+  "arrows": [
+    { "id": "event", "path": "M146 70 H276" },
+    { "id": "diff-one", "path": "M276 94 H146" },
+    { "id": "diff-two", "path": "M276 230 H146" },
+    { "id": "delete", "path": "M456 70 H660" },
+    { "id": "broadcast", "path": "M456 94 H560 V156 H660" },
+    { "id": "to-one", "path": "M660 180 H366 V108" },
+    { "id": "to-two", "path": "M752 194 V230 H456" }
+  ],
+  "steps": [
+    {
+      "phase": "Two open pages",
+      "text": "Ann has the list of products open on a laptop and on a phone. Each page has a LiveView process on the server. In mount/3, each process subscribed to the topic user:1:products. The 1 is the ID of Ann.",
+      "active": ["one", "two", "pubsub"]
+    },
+    {
+      "phase": "The change",
+      "text": "Ann clicks Delete on the laptop. The browser sends the event \"delete\" to the process of that page.",
+      "active": ["event", "laptop", "one"],
+      "messages": { "event": "delete" }
+    },
+    {
+      "phase": "The change",
+      "text": "The process calls Catalog.delete_product/2. This function deletes the row of the product.",
+      "active": ["delete", "one", "db"],
+      "messages": { "delete": "DELETE" }
+    },
+    {
+      "phase": "The message",
+      "text": "Then the same function broadcasts the message {:deleted, product} on the topic. It does not know which pages are open.",
+      "active": ["broadcast", "one"],
+      "messages": { "broadcast": ":deleted" }
+    },
+    {
+      "phase": "The message",
+      "text": "PubSub gives the message to each process that subscribed to the topic. This includes LiveView 1, which sent it.",
+      "active": ["to-one", "to-two", "pubsub"],
+      "messages": { "to-one": ":deleted", "to-two": ":deleted" }
+    },
+    {
+      "phase": "The new pages",
+      "text": "Each process gets the message in handle_info/2, reads the list again, and sends the change to its browser. The product disappears from the phone too.",
+      "active": ["diff-one", "diff-two", "one", "two"],
+      "messages": { "diff-one": "new list", "diff-two": "new list" }
+    }
+  ]
+}

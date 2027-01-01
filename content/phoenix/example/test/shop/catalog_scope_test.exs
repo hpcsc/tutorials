@@ -23,6 +23,10 @@ defmodule Shop.CatalogScopeTest do
     assert_raise Ecto.NoResultsError, fn -> Catalog.get_product!(ann, desk.id) end
   end
 
+  test "list_products raises for a guest, who has no scope" do
+    assert_raise FunctionClauseError, fn -> apply(Catalog, :list_products, [nil]) end
+  end
+
   test "update_product crashes on the product of another user" do
     ann = user_scope_fixture()
     ben = user_scope_fixture()

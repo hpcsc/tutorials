@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The processes that the example starts, and the order of the start.
+  The processes that the shop starts, and the order of the start.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 436" width="956" height="436" role="img"
-     aria-label="The supervision tree of the example. Shop.Supervisor starts ShopWeb.Telemetry, Shop.Repo, DNSCluster, Phoenix.PubSub and ShopWeb.Endpoint, in this order. Shop.Repo starts a pool of ten database connection processes. The endpoint starts Bandit, which starts Thousand Island with 100 acceptor processes and one process for each connection. The endpoint also starts the socket supervisors, which start one process for each LiveView and each channel.">
+     aria-label="The supervision tree of the shop. Shop.Supervisor starts ShopWeb.Telemetry, Shop.Repo, DNSCluster, Phoenix.PubSub and ShopWeb.Endpoint, in this order. Shop.Repo starts a pool of ten database connection processes. The endpoint starts Bandit, which starts Thousand Island with 100 acceptor processes and one process for each connection. The endpoint also starts the socket supervisors, which start one process for each LiveView and each channel.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -89,7 +89,7 @@
     <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
   <rect x="0" y="0" width="956" height="436" class="bg"/>
-  <text x="24" y="32" class="title">The supervision tree of the example</text>
+  <text x="24" y="32" class="title">The supervision tree of the shop</text>
   <text x="24" y="52" class="lead">Shop.Supervisor starts five children in order. The dashed boxes are processes that start when a client connects.</text>
   <rect x="378" y="72" width="200" height="46" rx="6" class="app"/>
   <text x="478" y="92" class="b" text-anchor="middle">Shop.Supervisor</text>

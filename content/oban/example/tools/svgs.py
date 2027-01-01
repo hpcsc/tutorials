@@ -205,7 +205,7 @@ s.write("booking-flow.svg")
 OBAN_TREE = "The supervision tree of Oban in the example. Studio.Supervisor has two children: Studio.Repo with its pool of connections, and the Oban supervisor. The Oban supervisor, with the strategy one_for_one, has five children. Oban.Notifiers.Postgres holds one connection with LISTEN, and gets the notifications about new jobs. Oban.Peers.Database elects one leader for the cluster in the table oban_peers. Oban.Sonar checks that the notifications reach the other nodes. Oban.Nursery holds Oban.Queues and a DynamicSupervisor with one Oban.Queues.Supervisor for each queue: payments, mailers and reports. Each queue supervisor, with the strategy one_for_all, has three children: a Task.Supervisor that runs each job in its own process, the Oban.Queues.Producer that fetches the jobs, and the Oban.Queues.Watchman that waits at shutdown for the jobs that still run. Oban.Harbor holds the services: Oban.Stager, Oban.Cron, Oban.Pruner and Oban.Lifeline. The stager, Cron, Pruner and Lifeline do their work only on the leader."
 s = Svg(956, 574, "The processes that Oban starts in the example Studio.", OBAN_TREE)
 s.text(24, 32, "The processes of Oban in the example", "title")
-s.text(24, 52, "The tree with the config of section 2. Each box is a process. A label in grey is the strategy or the work of the process.", "lead")
+s.text(24, 52, "The tree with the config of section 13. Each box is a process. A label in grey is the strategy or the work of the process.", "lead")
 node(s, 378, 70, 200, 40, "app", "Studio.Supervisor", None, "monob")
 s.path("M478,110 L478,124 M114,124 L478,124", "tree")
 s.path("M114,124 L114,136", "tree")
@@ -281,7 +281,7 @@ s.write("one-transaction.svg")
 
 
 # 4. SKIP LOCKED
-SKIP = "Two producers fetch from one table at the same time. The table oban_jobs holds six available rows in the queue payments, with ids 1 to 6. The producer of node-a has a limit of 2 and no job that runs, so it asks for 2 rows. Its statement locks rows 1 and 2 with FOR UPDATE SKIP LOCKED, and sets them to executing. At the same time, the producer of node-b asks for 2 rows. Rows 1 and 2 are locked, so its statement skips them and takes rows 3 and 4. Rows 5 and 6 stay available. No producer waits for a lock, and no row goes to two producers."
+SKIP = "Two producers fetch from one table at the same time. The table oban_jobs holds six available rows of one queue, with ids 1 to 6. The producer of node-a has a limit of 2 and no job that runs, so it asks for 2 rows. Its statement locks rows 1 and 2 with FOR UPDATE SKIP LOCKED, and sets them to executing. At the same time, the producer of node-b asks for 2 rows. Rows 1 and 2 are locked, so its statement skips them and takes rows 3 and 4. Rows 5 and 6 stay available. No producer waits for a lock, and no row goes to two producers."
 s = Svg(956, 392, "Two producers fetch rows from one table with FOR UPDATE SKIP LOCKED.", SKIP)
 s.text(24, 32, "Two producers, one table, no wait", "title")
 s.text(24, 52, "Both statements run at the same time. Each one locks the rows that it takes, and skips the rows that another statement locked.", "lead")

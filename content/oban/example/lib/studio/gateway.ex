@@ -1,7 +1,7 @@
 defmodule Studio.Gateway do
   import Ecto.Query, only: [where: 3]
 
-  alias Studio.Gateway.{Call, Charge}
+  alias Studio.Gateway.{Call, Charge, Refund}
   alias Studio.Repo
 
   def charge(card, amount_cents, idempotency_key) do
@@ -11,6 +11,15 @@ defmodule Studio.Gateway do
       :charge -> {:ok, create_charge(card, amount_cents, idempotency_key)}
       error -> error
     end
+  end
+
+  def refund(charge_id, idempotency_key) do
+    Repo.insert!(%Refund{charge_id: charge_id, idempotency_key: idempotency_key},
+      on_conflict: :nothing,
+      conflict_target: :idempotency_key
+    )
+
+    {:ok, "re_#{Repo.get_by!(Refund, idempotency_key: idempotency_key).id}"}
   end
 
   defp respond("card_declined", _calls), do: {:error, :declined}

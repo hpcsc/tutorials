@@ -18,18 +18,18 @@ defmodule Studio.Workers.ChargeCard do
   def timeout(_job), do: :timer.seconds(30)
 
   defp charge(booking) do
-    case Gateway.charge(booking.card, booking.amount_cents, "booking-#{booking.id}") do
-      {:ok, charge_id} ->
-        Bookings.mark_paid(booking, charge_id)
-
-      {:error, :declined} ->
-        with {:ok, _booking} <- Bookings.mark_declined(booking), do: {:cancel, :card_declined}
-
-      {:error, {:rate_limited, seconds}} ->
-        {:snooze, seconds}
-
-      {:error, :timeout} ->
-        {:error, :gateway_timeout}
-    end
+    booking.card
+    |> Gateway.charge(booking.amount_cents, "booking-#{booking.id}")
+    |> finish(booking)
   end
+
+  defp finish({:ok, charge_id}, booking), do: Bookings.mark_paid(booking, charge_id)
+
+  defp finish({:error, :timeout}, _booking), do: {:error, :gateway_timeout}
+
+  defp finish({:error, :declined}, booking) do
+    with {:ok, _booking} <- Bookings.mark_declined(booking), do: {:cancel, :card_declined}
+  end
+
+  defp finish({:error, {:rate_limited, seconds}}, _booking), do: {:snooze, seconds}
 end

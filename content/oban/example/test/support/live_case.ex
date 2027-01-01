@@ -24,7 +24,7 @@ defmodule Studio.LiveCase do
   end
 
   def clean do
-    Repo.query!("TRUNCATE oban_jobs, oban_peers, bookings, charges, gateway_calls, emails")
+    Repo.query!("TRUNCATE oban_jobs, oban_peers, bookings, charges, refunds, gateway_calls, emails")
   end
 
   def start_node(node, opts) do

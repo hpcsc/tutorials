@@ -1,0 +1,103 @@
+{
+  "id": "cancel-during-charge",
+  "title": "A member cancels while the gateway takes the money",
+  "width": 880,
+  "height": 330,
+  "label": "ChargeCard reads a pending booking and sends the charge. While the gateway works, the member cancels the booking. When the charge succeeds, mark_paid/2 locks the row and reads it again. It sees the cancelled booking, so it does not write paid. It saves the charge and inserts a RefundCharge job in the same transaction.",
+  "frames": [
+    { "id": "db", "x": 290, "y": 16, "w": 360, "h": 200, "label": "PostgreSQL", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "cancel", "x": 16, "y": 64, "w": 190, "title": "Bookings.cancel/1", "sub": "in a web request" },
+    { "id": "job", "x": 16, "y": 266, "w": 190, "title": "ChargeCard", "sub": "starts", "subId": "job-sub" },
+    { "id": "gateway", "x": 694, "y": 266, "w": 170, "title": "Gateway", "sub": "no charge", "subId": "gateway-sub" },
+    { "id": "refund", "x": 694, "y": 64, "w": 170, "title": "RefundCharge", "sub": "a job of its own" }
+  ],
+  "tables": [
+    {
+      "id": "bookings", "x": 310, "y": 78, "empty": "no bookings",
+      "columns": [{ "title": "booking", "width": 110 }, { "title": "status", "width": 110 }, { "title": "charge_id", "width": 100 }]
+    },
+    {
+      "id": "jobs", "x": 310, "y": 136, "empty": "no jobs",
+      "columns": [{ "title": "job", "width": 110 }, { "title": "state", "width": 110 }]
+    }
+  ],
+  "arrows": [
+    { "id": "write-cancel", "path": "M206 88 H290" },
+    { "id": "db-job", "path": "M111 266 V180 H290" },
+    { "id": "charge", "path": "M206 282 H694" },
+    { "id": "answer", "path": "M694 302 H206" },
+    { "id": "fetch-refund", "path": "M650 88 H694" },
+    { "id": "give-back", "path": "M779 112 V266" }
+  ],
+  "steps": [
+    {
+      "phase": "The charge",
+      "text": "ChargeCard reads the booking. The status is pending, so it must charge the card.",
+      "active": ["db-job<", "job"],
+      "hidden": ["refund", "fetch-refund", "give-back"],
+      "texts": { "job-sub": "read \"pending\"" },
+      "tables": {
+        "bookings": [["Yoga, Ana", { "text": "pending", "style": "active" }, "-"]],
+        "jobs": [["ChargeCard", "executing"]]
+      }
+    },
+    {
+      "phase": "The charge",
+      "text": "ChargeCard sends the charge to the gateway, and waits for the answer.",
+      "active": ["charge", "gateway"],
+      "messages": { "charge": "charge 25.00" },
+      "texts": { "job-sub": "waits for the gateway" },
+      "tables": { "bookings": [["Yoga, Ana", "pending", "-"]] }
+    },
+    {
+      "phase": "The cancel",
+      "warning": true,
+      "text": "While the gateway works, the member cancels the booking. The row has no charge yet, so cancel/1 inserts no refund.",
+      "active": ["cancel", "write-cancel"],
+      "messages": { "write-cancel": "cancel" },
+      "tables": { "bookings": [["Yoga, Ana", { "text": "cancelled", "style": "failed" }, "-"]] }
+    },
+    {
+      "phase": "The answer",
+      "text": "The gateway took the money and answers with the charge ch_1. ChargeCard still holds the booking that it read before, with the status pending.",
+      "active": ["answer", "job"],
+      "messages": { "answer": "ch_1" },
+      "texts": { "gateway-sub": "has 25.00", "job-sub": "holds \"pending\"" },
+      "tables": { "bookings": [["Yoga, Ana", "cancelled", "-"]] }
+    },
+    {
+      "phase": "A second look",
+      "text": "mark_paid/2 locks the row and reads it again. It sees cancelled, so it does not write paid.",
+      "active": ["db-job<", "job"],
+      "messages": { "db-job": "lock" },
+      "texts": { "job-sub": "sees \"cancelled\"" },
+      "tables": { "bookings": [["Yoga, Ana", { "text": "cancelled", "style": "active" }, "-"]] }
+    },
+    {
+      "phase": "A second look",
+      "text": "In the same transaction, it saves the charge_id and inserts a RefundCharge job. The booking stays cancelled.",
+      "active": ["db-job", "job"],
+      "messages": { "db-job": "COMMIT" },
+      "texts": { "job-sub": "done" },
+      "tables": {
+        "bookings": [["Yoga, Ana", "cancelled", { "text": "ch_1", "style": "active" }]],
+        "jobs": [["ChargeCard", "executing"], [{ "text": "RefundCharge", "style": "active" }, { "text": "available", "style": "active" }]]
+      }
+    },
+    {
+      "phase": "The refund",
+      "text": "RefundCharge runs as a job of its own, and the gateway gives the money back. If this fails, only the refund runs again.",
+      "active": ["fetch-refund", "refund", "give-back"],
+      "hidden": [],
+      "messages": { "give-back": "refund" },
+      "texts": { "gateway-sub": "gave 25.00 back" },
+      "tables": {
+        "bookings": [["Yoga, Ana", "cancelled", "ch_1"]],
+        "jobs": [["ChargeCard", "completed"], ["RefundCharge", { "text": "completed", "style": "done" }]]
+      }
+    }
+  ],
+  "still": 6
+}

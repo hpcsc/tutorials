@@ -3,7 +3,7 @@
   The messages between the processes of Oban, from the insert of a job to its end.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 722" width="956" height="722" role="img"
-     aria-label="The way of one job from the insert to perform/1, as messages between five parts. 1: Studio.Bookings.book/1 inserts the job in the table oban_jobs, runs pg_notify and commits, all in one transaction. The row is available. 2: At the commit, PostgreSQL sends the notification to Oban.Notifiers.Postgres. 3: The notifier sends a message to each producer on its node. The message has only the name of the queue, not the job, and only the producer of payments reacts. 4: The producer waits about 5 ms. 5: The producer fetches from the table with FOR UPDATE SKIP LOCKED, up to its number of free places, and sets the row to executing. 6: PostgreSQL returns the rows, with the worker and the args. 7: The producer starts a new task, and the task calls ChargeCard.perform/1. 8: The task writes the next state of the row, here completed. 9: The task ends, so the producer has a free place and fetches again. Each second, the stager on the leader makes scheduled jobs and retries available at their time, and notifies each queue that has available rows, so a lost notification does not lose the job.">
+     aria-label="The way of one job from the insert to perform/1, as messages between five parts. 1: Oban.insert/2 inserts the job in the table oban_jobs. The row is available. Then it calls pg_notify. 2: PostgreSQL sends the notification to Oban.Notifiers.Postgres on each node. 3: The notifier sends a message to each producer on its node. The message has only the name of the queue, not the job, and only the producer of mailers reacts. 4: The producer waits about 5 ms. 5: The producer fetches from the table with FOR UPDATE SKIP LOCKED, up to its number of free places, and sets the row to executing. 6: PostgreSQL returns the rows, with the worker and the args. 7: The producer starts a new task, and the task calls SendWelcome.perform/1. 8: The task writes the next state of the row, here completed. 9: The task ends, so the producer has a free place and fetches again. Each second, the stager on the leader makes scheduled jobs and retries available at their time, and notifies each queue that has available rows, so a lost notification does not lose the job.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -95,15 +95,15 @@
   <text x="24" y="32" class="title">From the insert to perform/1</text>
   <text x="24" y="52" class="lead">The notification tells the producer to look at the table. The job itself comes from the table.</text>
   <rect x="388" y="70" width="556" height="584" rx="10" class="frame"/>
-  <text x="402" y="91" class="head">Oban on a node with the queue payments</text>
+  <text x="402" y="91" class="head">Oban on a node with the queue mailers</text>
   <path d="M102,146 L102,642" class="tree"/>
   <path d="M288,146 L288,642" class="tree"/>
   <path d="M478,146 L478,642" class="tree"/>
   <path d="M668,146 L668,642" class="tree"/>
   <path d="M858,530 L858,622" class="tree"/>
   <rect x="24" y="102" width="156" height="44" rx="8" class="you"/>
-  <text x="102" y="121" class="mono" text-anchor="middle">Bookings.book/1</text>
-  <text x="102" y="137" class="s m" text-anchor="middle">your code</text>
+  <text x="102" y="121" class="mono" text-anchor="middle">Oban.insert/2</text>
+  <text x="102" y="137" class="s m" text-anchor="middle">called by your code</text>
   <rect x="210" y="102" width="156" height="44" rx="8" class="module"/>
   <text x="288" y="121" class="mono" text-anchor="middle">PostgreSQL</text>
   <text x="288" y="137" class="s m" text-anchor="middle">table oban_jobs</text>
@@ -112,28 +112,23 @@
   <text x="478" y="137" class="s m" text-anchor="middle">one connection, LISTEN</text>
   <rect x="590" y="102" width="156" height="44" rx="8" class="lib"/>
   <text x="668" y="121" class="mono" text-anchor="middle">Queues.Producer</text>
-  <text x="668" y="137" class="s m" text-anchor="middle">queue payments, limit 2</text>
+  <text x="668" y="137" class="s m" text-anchor="middle">queue mailers, limit 5</text>
   <path d="M102,184 L286,184" class="edge" marker-end="url(#arrow)"/>
   <text x="114" y="176" class="label">1 INSERT the job</text>
-  <path d="M102,212 L286,212" class="edge" marker-end="url(#arrow)"/>
-  <text x="114" y="204" class="label">SELECT pg_notify(...)</text>
-  <path d="M102,240 L286,240" class="edge" marker-end="url(#arrow)"/>
-  <text x="114" y="232" class="label">COMMIT</text>
-  <path d="M94,174 L86,174 L86,244 L94,244" class="bracket"/>
-  <text x="82" y="206" class="s m" text-anchor="end">one</text>
-  <text x="82" y="220" class="s m" text-anchor="end">transaction</text>
-  <rect x="242" y="252" width="92" height="22" rx="11" class="event"/>
-  <text x="288" y="267" class="monos" text-anchor="middle">available</text>
+  <path d="M102,252 L286,252" class="edge" marker-end="url(#arrow)"/>
+  <text x="114" y="244" class="label">SELECT pg_notify(...)</text>
+  <rect x="242" y="196" width="92" height="22" rx="11" class="event"/>
+  <text x="288" y="211" class="monos" text-anchor="middle">available</text>
   <path d="M288,306 L476,306" class="edge" marker-end="url(#arrow)"/>
   <text x="300" y="298" class="label">2 NOTIFY</text>
-  <text x="300" y="322" class="s m halo">only after the commit</text>
+  <text x="300" y="322" class="s m halo">to each node</text>
   <path d="M478,334 L666,334" class="edge" marker-end="url(#arrow)"/>
-  <text x="490" y="326" class="label">3 message: payments</text>
+  <text x="490" y="326" class="label">3 message: mailers</text>
   <text x="490" y="350" class="s m halo">to each producer</text>
   <rect x="700" y="290" width="232" height="72" rx="8" class="agg"/>
   <text x="712" y="310" class="b s">Only the name of the queue</text>
   <text x="712" y="328" class="s">The message does not have the job.</text>
-  <text x="712" y="344" class="s">Only the producer of payments reacts.</text>
+  <text x="712" y="344" class="s">Only the producer of mailers reacts.</text>
   <path d="M668,380 L694,380 L694,398 L671,398" class="edge" marker-end="url(#arrow)"/>
   <text x="704" y="393" class="label">4 waits about 5 ms</text>
   <path d="M668,428 L290,428" class="edge" marker-end="url(#arrow)"/>
@@ -147,7 +142,7 @@
   <text x="680" y="504" class="label">7 starts</text>
   <text x="680" y="528" class="s m halo">a new task</text>
   <rect x="780" y="488" width="156" height="44" rx="8" class="you"/>
-  <text x="858" y="507" class="mono" text-anchor="middle">ChargeCard.perform/1</text>
+  <text x="858" y="507" class="mono" text-anchor="middle">SendWelcome.perform/1</text>
   <text x="858" y="523" class="s m" text-anchor="middle">in its own process</text>
   <path d="M858,572 L290,572" class="edge" marker-end="url(#arrow)"/>
   <text x="300" y="564" class="label">8 UPDATE: the next state of the row</text>

@@ -91,7 +91,7 @@
   </defs>
   <rect x="0" y="0" width="956" height="574" class="bg"/>
   <text x="24" y="32" class="title">The processes of Oban in the example</text>
-  <text x="24" y="52" class="lead">The tree with the config of section 2. Each box is a process. A label in grey is the strategy or the work of the process.</text>
+  <text x="24" y="52" class="lead">The tree with the config of section 13. Each box is a process. A label in grey is the strategy or the work of the process.</text>
   <rect x="378" y="70" width="200" height="40" rx="8" class="app"/>
   <text x="478.0" y="94.0" class="monob" text-anchor="middle">Studio.Supervisor</text>
   <path d="M478,110 L478,124 M114,124 L478,124" class="tree"/>

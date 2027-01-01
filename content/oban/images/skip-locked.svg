@@ -3,7 +3,7 @@
   Two producers fetch rows from one table with FOR UPDATE SKIP LOCKED.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 392" width="956" height="392" role="img"
-     aria-label="Two producers fetch from one table at the same time. The table oban_jobs holds six available rows in the queue payments, with ids 1 to 6. The producer of node-a has a limit of 2 and no job that runs, so it asks for 2 rows. Its statement locks rows 1 and 2 with FOR UPDATE SKIP LOCKED, and sets them to executing. At the same time, the producer of node-b asks for 2 rows. Rows 1 and 2 are locked, so its statement skips them and takes rows 3 and 4. Rows 5 and 6 stay available. No producer waits for a lock, and no row goes to two producers.">
+     aria-label="Two producers fetch from one table at the same time. The table oban_jobs holds six available rows of one queue, with ids 1 to 6. The producer of node-a has a limit of 2 and no job that runs, so it asks for 2 rows. Its statement locks rows 1 and 2 with FOR UPDATE SKIP LOCKED, and sets them to executing. At the same time, the producer of node-b asks for 2 rows. Rows 1 and 2 are locked, so its statement skips them and takes rows 3 and 4. Rows 5 and 6 stay available. No producer waits for a lock, and no row goes to two producers.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }

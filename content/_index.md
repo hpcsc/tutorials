@@ -5,4 +5,4 @@ cascade:
     publishResources: false
 ---
 
-Each tutorial explains one subject with an example project that you can run. Interactive models beside the text show how the parts work.
+Each tutorial explains one subject from the start, with short code and diagrams. You can read each one alone.

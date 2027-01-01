@@ -117,7 +117,7 @@ The last line has one call, `save`. This call cleans the address, checks it, wri
 
 The class is short, and no caller can forget a step. The cost is that the line with `save` does not show the email. An import of old users also sends a welcome email to each of them, unless the author of the import knows about the callback.
 
-Rails puts the work of a user into one place and runs it for you. In Elixir, you write each step as a call. The other sections show what this difference does to each part of an application.
+Rails puts the work of a user into one place and runs it for you. In Elixir, you write each step as a call.
 
 ### The Words That Come Back
 
@@ -130,7 +130,24 @@ Rails puts the work of a user into one place and runs it for you. In Elixir, you
 | Struct | A map with a name and a fixed set of fields, such as `%User{}`. It holds data, and no functions |
 | Callback | In Rails, code that the framework runs by itself at a fixed moment, for example after an insert |
 
+### Where Each Section Goes Deeper
+
+The module `SignUp` already holds the main ideas of this tutorial. Each of the next sections takes one part of it:
+
+| In the sign-up | The question | Where |
+| --- | --- | --- |
+| `clean/1` returned a new map | Why does the old map never change? | Section 2 |
+| The user was a plain map | Where do the functions of a user live? | Section 3 |
+| `params \|> clean() \|> check()` | How do small functions join? | Section 4 |
+| `{:ok, user}` in `with` | How does the code choose between results? | Section 5 |
+| `check/1` had one rule | What about a form with many rules? | Section 6 |
+| The form came from a browser | What is a web request in this way of thinking? | Section 7 |
+| `register/1` returned the error | Which errors do you handle, and which not? | Section 8 |
+| `Accounts` and `Mailer` were other modules | Where does each module go in a project? | Section 9 |
+
 ## 2. Data Does Not Change
+
+After `clean/1` ran, `params` was still the old map. This was not a property of `clean/1`. It is true for all data in Elixir.
 
 ### A Change Makes a New Value
 
@@ -169,6 +186,8 @@ A new value does not copy everything. It shares the parts that are the same with
 
 ## 3. Data and Functions Are Separate
 
+Data that never changes can be simple: it needs no methods that protect it. In the sign-up, the user was a plain map, and the functions were in a module. This section shows the usual form of this idea, and compares it with the class of Rails.
+
 ### A Struct Has No Methods
 
 A struct holds data. The functions for it are in a module, and they get the struct as an argument:
@@ -206,6 +225,8 @@ There is no `ann.save`. A struct does not know the database, and it cannot start
 The separation also changes the tests. A Rails model reads the names of its fields from the table, so `User.new` needs a database. An Ecto schema lists the fields in the code, so a test of the rules needs no database.
 
 ## 4. A Pipeline Shows the Steps
+
+When functions are separate from the data, something must join them. `register/1` did this with `|>`.
 
 ### The Pipe Operator
 
@@ -250,6 +271,8 @@ The first two lines make data. Only the last line talks to the database.
 
 ## 5. Patterns Select the Code
 
+A pipeline is one straight way. But `check/1` had two results, and `register/1` had to choose. It used a pattern, `{:ok, user}`.
+
 ### One Clause for Each Shape
 
 A function in Elixir can have many clauses. Each clause has a pattern, and Elixir runs the first clause whose pattern matches the argument:
@@ -282,9 +305,11 @@ Ruby also has patterns, with `case ... in`. In Elixir, patterns are the usual wa
 
 ## 6. Validation Returns Data
 
+Now the parts come together. `check/1` had one rule and returned one error. A real form has more fields and more rules, and the page must show all errors at once.
+
 ### The Changeset
 
-Real forms have more fields and more rules than the sign-up of section 1. Ecto has a struct for this work, the **changeset**. It holds the old data, the changes and the errors:
+Ecto, the database library from section 3, has a struct for this work: the **changeset**. It holds the old data, the changes and the errors:
 
 ```elixir
 defmodule Shop.Accounts.User do
@@ -340,9 +365,11 @@ The caller selects the rules with the name of the function. In Rails, the rules 
 
 ### What a Pure Function Cannot Know
 
-Some rules need the database. Only the database knows if another user already has the same email. For this rule, Ecto uses a unique index. `Repo.insert/1` gets the error of the index and puts it into the changeset, next to the other errors. The [Ecto tutorial](../ecto/index.md#5-changesets-check-a-change-before-the-write) shows how.
+Some rules need the database. Only the database knows if another user already has the same email. For this rule, Ecto uses a unique index. `Repo.insert/1` gets the error of the index and puts it into the changeset, next to the other errors. The [Ecto tutorial](../ecto/index.md#4-changesets-check-a-change-before-the-write) shows how.
 
 ## 7. A Web Request Is Data
+
+Until now, the data of the form was simply there. In an application, it arrives in a web request, and the answer goes back in a response. Phoenix treats both as data too.
 
 ### A Chain of Functions From Conn to Conn
 
@@ -398,6 +425,8 @@ Not every plug is pure. `json/2` in the function above sends the response, and t
 
 ## 8. Expected Errors Are Values, and Other Errors Stop a Process
 
+The sign-up returned an error for a wrong address. Other things can go wrong too, for example a network that fails. This section shows which errors your code handles, and what happens with the rest.
+
 ### An Error That You Expect
 
 A wrong email address is not a surprise. A function returns it as a value, `{:error, reason}`, and the caller must decide what to do:
@@ -433,6 +462,8 @@ Some processes live longer than one request, for example a process that keeps a 
 Rails also answers an unexpected error with an error page. But the threads of a Ruby server share their memory. When an error stops a request in the middle of a change to a shared object, the next request can find that object half changed. Immutable data and separate processes remove this case. The [tutorial on process design](../process-design/index.md) shows when a process is useful.
 
 ## 9. The Folders Keep Side Effects in One Layer
+
+Section 1 kept the pure steps and the side effects apart in one module. A project with a hundred modules needs the same separation. Phoenix does it with two folders.
 
 ### Rails Sorts by the Kind of Class
 
@@ -491,6 +522,8 @@ The tests follow the same line. The tests in `test/shop/` call the contexts, wit
 No rule of Elixir forces you to keep the layers apart. The compiler accepts a controller that calls `Repo`. The generators of Phoenix, such as `mix phx.gen.html`, write code in this form, and your team must continue with it.
 
 ## 10. Rails and Phoenix in One Table
+
+This table puts the comparisons of all sections next to each other.
 
 | Question | Ruby on Rails | Elixir and Phoenix | Section |
 | --- | --- | --- | --- |

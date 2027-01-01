@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The process tree of the example when it runs.
+  The process tree of the library when it runs.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 544" width="880" height="544" role="img"
      aria-label="A tree. Library.Supervisor starts Library.Repo, Library.App, CatalogProjector, the LoanProcess router and LoanRefusalNotifier, in this order. Library.App starts the event store, the registry and pubsub, and the aggregate supervisor, which starts one process for each aggregate instance, for example book-b1 and member-m1. The LoanProcess router starts one instance process for each active loan, for example L4.">

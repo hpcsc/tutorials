@@ -9,28 +9,20 @@ weight: 11
 ---
 # Event Sourcing in Elixir With Commanded: Pure Functions Decide, OTP Processes Run Them
 
-Commanded divides each part of an event-sourced system into two halves. You write pure functions that make the decisions. Commanded runs these functions in OTP processes that hold the state, talk to the event store, and start again after a failure.
+In most applications, a change overwrites the old data. Event sourcing keeps each change as a fact, such as "Ada borrowed Dune", and computes the current state from these facts. Commanded is a library for event sourcing in Elixir. You write pure functions that make the decisions. Commanded stores the facts, and runs your functions in processes that start again after a failure.
 
-This tutorial is for developers who know event sourcing and CQRS from another language, but who are new to Elixir and Commanded. It builds a small lending library in steps. Each step shows the code first. Then it explains why Commanded works that way.
+This tutorial starts with the idea: one book, its events, and the state that comes from them. Then it builds a small lending library in steps. Each step shows the code first, and then why Commanded works that way. You do not need to know event sourcing, Elixir or Commanded.
 
 <!--more-->
 
-The example project is in the `library/` folder beside the Markdown file of this tutorial. Each code block in this tutorial comes from that project, except where the text says otherwise. The project compiles without warnings, and its tests pass with these versions:
+To follow the text, you must know one programming language well, and you must know what a database transaction is. Section 1 explains event sourcing, and the small part of Elixir that you need. The links to other tutorials give more detail, but you can skip them.
 
-| Software | Version |
-| --- | --- |
-| Elixir | 1.20.4 |
-| Erlang/OTP | 29 |
-| `commanded` | 1.4.12 |
-| `eventstore` | 1.4.12 |
-| `commanded_eventstore_adapter` | 1.4.3 |
-| `commanded_ecto_projections` | 1.4.0 |
-| PostgreSQL | 17 |
+The code runs with Elixir 1.20.4, Erlang/OTP 29, Commanded 1.4.12, EventStore 1.4.12, the EventStore adapter 1.4.3, Commanded Ecto projections 1.4.0 and PostgreSQL 17.
 
 ## Contents
 
-1. [The Elixir You Need](#1-the-elixir-you-need)
-2. [The Example: a Lending Library](#2-the-example-a-lending-library)
+1. [Event Sourcing, and the Elixir You Need](#1-event-sourcing-and-the-elixir-you-need)
+2. [The Application: a Lending Library](#2-the-application-a-lending-library)
 3. [Set Up the Project](#3-set-up-the-project)
 4. [Commands and Events Are Plain Structs](#4-commands-and-events-are-plain-structs)
 5. [The Aggregate Is a Pure Core](#5-the-aggregate-is-a-pure-core)
@@ -45,7 +37,84 @@ The example project is in the `library/` folder beside the Markdown file of this
 14. [The Design Choices in One Table](#14-the-design-choices-in-one-table)
 15. [Where to Go Next](#15-where-to-go-next)
 
-## 1. The Elixir You Need
+## 1. Event Sourcing, and the Elixir You Need
+
+### Keep Each Change, Not Only the Result
+
+A library lends books. The usual design is a table with one row for each book. When Ada borrows Dune, the application changes the status in the row to "lent". When Ada returns the book, it changes the status to "available" again.
+
+Now the row says "available", and nothing more. It does not say that Ada had the book, or when. Each change destroyed the old value.
+
+Event sourcing keeps the changes. In place of one row, the application stores a list of facts about Dune:
+
+| Version | Fact |
+| --- | --- |
+| 1 | The library added Dune |
+| 2 | Ada borrowed Dune |
+| 3 | Ada returned Dune |
+
+Each fact is an **event**. An event says what happened, so its name is in the past tense, such as `BookLent`. The application never changes an event and never deletes one. It only adds new events at the end. The list of the events of one book is the **stream** of that book.
+
+The events also give the status. Read them from the first to the last: after event 1 the book is available, after event 2 it is lent, and after event 3 it is available again. The result of this calculation is the **state** of the book. Programmers call the calculation a **fold**: it starts with an empty state, and each event makes the next state from the last one.
+
+### From a Command to an Event
+
+A **command** is a request, such as "lend Dune to Ada". The application can accept a command or refuse it. It looks at the state of the book and decides. When it accepts the command, it adds an event. When it refuses, it adds nothing, and the caller gets an error.
+
+A web page with all available books cannot fold each stream again for each visitor. Therefore one more part reads each new event, and keeps a table that the page can query. This table is the **read model**:
+
+![A caller sends the command to lend Dune to Ada. The book builds its state from the events in its stream, accepts the command, and adds the event BookLent. A projector reads the event and changes the read model. Then a second command asks for the same book for Ben. The book is lent, so it refuses the command and adds no event.](steps/events-to-state.svg)
+
+The writes go to the events, and the reads go to the read model. This separation has the name **CQRS**, for Command Query Responsibility Segregation.
+
+### The Smallest Code
+
+Two functions are enough for the decision and the state. This module is complete Elixir code, with no library:
+
+```elixir
+defmodule Library.TinyBook do
+  def execute(:available, {:lend, member}), do: {:lent, member}
+  def execute({:lent_to, _member}, {:lend, _other}), do: {:error, :book_already_lent}
+
+  def apply(_state, {:added, _title}), do: :available
+  def apply(_state, {:lent, member}), do: {:lent_to, member}
+  def apply(_state, {:returned, _member}), do: :available
+end
+```
+
+`:available` is an atom: a constant whose value is its name. `{:lend, member}` is a tuple: a group of values. A name that starts with `_` is a value that the function does not use.
+
+`execute/2` gets the state and a command. It returns an event, or an error. `apply/2` gets the state and one event. It returns the next state. Elixir runs the first line whose form matches the arguments.
+
+`Enum.reduce/3` is the fold. It calls `apply/2` for each event, and gives each result to the next call. The fold starts with `nil`, because a book with no events has no state:
+
+```elixir
+events = [{:added, "Dune"}, {:lent, "Ada"}]
+state = Enum.reduce(events, nil, fn event, state -> Library.TinyBook.apply(state, event) end)
+#=> {:lent_to, "Ada"}
+
+Library.TinyBook.execute(state, {:lend, "Ben"})
+#=> {:error, :book_already_lent}
+```
+
+Everything else is the work of Commanded: it stores the events, loads the stream of a book, keeps the state in memory, protects the stream when two writers change it at the same time, and sends each event to the parts that read it.
+
+These words come back in each section:
+
+| Word | Meaning |
+| --- | --- |
+| Event | A fact that happened, such as `BookLent`. It never changes |
+| Stream | The events of one thing, such as one book, in order. Each event has a version: 1, 2, 3 |
+| Event store | The database that keeps the streams |
+| Command | A request for a change, such as `LendBook`. The application can refuse it |
+| Aggregate | The part that decides about the commands for one thing. It has its own stream. Here, each book is one aggregate |
+| State | The result of a fold over the events of one stream |
+| Read model | A table that is ready for queries. The application can delete it and make it again from the events |
+| Projector | The part that reads events and writes a read model |
+
+Event sourcing needs more code than one table with a status. It is a good choice when the history has a value of its own, as for payments, loans or stock.
+
+### The Elixir You Need
 
 You can read Commanded code with a small part of Elixir. This table gives the Elixir form of concepts that you know from object-oriented languages.
 
@@ -96,7 +165,7 @@ Elixir tries the clauses from top to bottom and runs the first clause that match
 
 ### Atoms, Tuples and Results
 
-`:ok` and `:book_already_lent` are atoms: constants whose value is their name. `{:error, :book_already_lent}` is a tuple. Elixir functions often return `:ok`, `{:ok, value}` or `{:error, reason}`, and the caller reads the result with a pattern. This sketch is not from the example project:
+`:ok` and `:book_already_lent` are atoms: constants whose value is their name. `{:error, :book_already_lent}` is a tuple. Elixir functions often return `:ok`, `{:ok, value}` or `{:error, reason}`, and the caller reads the result with a pattern. `dispatch/1` is the function of Commanded that sends a command:
 
 ```elixir
 case Library.App.dispatch(command) do
@@ -113,47 +182,29 @@ A process is a unit of execution in the Erlang virtual machine, the BEAM. It is 
 
 A `GenServer` is a process with a loop. It receives a message, calls a callback with the message and its current state, and keeps the new state that the callback returns. The callback has the same shape as `apply/2` of an aggregate: it takes a state and an input, and returns a new state.
 
-A supervisor starts child processes, and starts a child again when it crashes. Elixir programs often let a process crash on an unexpected error, because the supervisor starts it again with a correct state. In an event-sourced system, the events give that correct state: a process that starts again reads its events again.
+A supervisor starts child processes, and starts a child again when it crashes. Elixir programs often let a process crash on an unexpected error, because the supervisor starts it again with a correct state. In an event-sourced system, the events give that correct state: a process that starts again reads its events again. The [tutorial on processes](../process-design/index.md) explains processes and supervisors in more detail.
 
-## 2. The Example: a Lending Library
+## 2. The Application: a Lending Library
 
-The library has three rules:
+The library of this tutorial has three rules:
 
 1. A member borrows a book and later returns it.
 2. A book has a maximum of one loan at a time.
 3. A member has a maximum of three loans at a time.
 
-Rule 2 is about one book, and rule 3 is about one member. In event sourcing, an aggregate is a consistency boundary: one command changes one aggregate, with one append to one stream. Therefore the example has two aggregates, `Book` and `Member`. A process manager, `LoanProcess`, connects them. When the member is at the limit, the process manager cancels the loan on the book.
+Rule 2 is about one book, and rule 3 is about one member. In event sourcing, one command changes one aggregate, with one append to one stream. An aggregate can therefore only keep a rule about its own events. This limit has the name **consistency boundary**. The application has two aggregates, `Book` and `Member`. A book does not know how many loans a member has.
 
-<!-- @w-seq -->
+A third part, `LoanProcess`, connects them. It is a **process manager**: it reads events and sends commands. This diagram shows a loan over the limit. Ada has three loans and borrows a fourth book. The blue arrows are commands, and the red arrows are events:
 
-```mermaid
-sequenceDiagram
-    participant Caller
-    participant Book as Book aggregate
-    participant LoanProcess
-    participant Member as Member aggregate
+![Ada has three loans and borrows a fourth book. The book accepts the command LendBook and records BookLent. LoanProcess reads the event and sends RecordLoan to the member. The member has three loans, so it records LoanRefused. LoanProcess reads this event and sends CancelLoan to the book. The book records LoanCancelled and is available again.](steps/loan-limit.svg)
 
-    Caller->>Book: LendBook
-    Book-->>LoanProcess: BookLent
-    LoanProcess->>Member: RecordLoan
-    alt the member has fewer than three loans
-        Member-->>LoanProcess: LoanRecorded
-        Note over Caller,Member: Later, the member returns the book
-        Caller->>Book: ReturnBook
-        Book-->>LoanProcess: BookReturned
-        LoanProcess->>Member: EndLoan
-        Member-->>LoanProcess: LoanEnded
-    else the member has three loans
-        Member-->>LoanProcess: LoanRefused
-        LoanProcess->>Book: CancelLoan
-        Book-->>LoanProcess: LoanCancelled
-    end
-```
+When the member has fewer than three loans, the member records `LoanRecorded`, and the loan stays. Later, the member returns the book. The book records `BookReturned`, `LoanProcess` sends `EndLoan`, and the member records `LoanEnded`.
 
-This table lists the parts of the example, and the similar concept in other frameworks:
+The caller gets `:ok` before the member refuses the loan. Section 10 explains why this order is correct.
 
-| Commanded part | Module in the example | What it does | Similar concept |
+This table lists the parts of the application, and the similar concept in other frameworks:
+
+| Commanded part | Module in the library | What it does | Similar concept |
 | --- | --- | --- | --- |
 | Command | `LendBook` | Asks for a change | Command |
 | Event | `BookLent` | Records a fact | Event |
@@ -162,7 +213,7 @@ This table lists the parts of the example, and the similar concept in other fram
 | Commanded application | `Library.App` | Holds the configuration, and starts the processes of Commanded | Framework configuration |
 | Process manager | `LoanProcess` | Reacts to events and sends commands | Saga. In Axon: `@Saga` |
 | Projector | `CatalogProjector` | Writes a read model | Projection |
-| Event handler | `LoanRefusalNotifier` | Runs a side effect | Subscriber. In Axon: `@EventHandler` |
+| Event handler | `LoanRefusalNotifier` | Runs a side effect, such as an email | Subscriber. In Axon: `@EventHandler` |
 | Event store | `Library.EventStore` | Keeps the streams in PostgreSQL | Event store |
 
 ## 3. Set Up the Project
@@ -265,11 +316,12 @@ import_config "#{config_env()}.exs"
 - `Library.App` uses the adapter for `eventstore`. `pubsub: :local` and `registry: :local` are correct for one node. Section 7 explains the registry.
 - `Library.EventStore` uses `Commanded.Serialization.JsonSerializer`. This serializer decodes the JSON of each event into the event struct.
 - `event_stores: [Library.EventStore]` tells the `mix event_store.*` tasks which event store to use.
+- The last line reads a file for each environment. `config/dev.exs` has only the line `import Config`. Section 12 shows `config/test.exs`.
 - The events and the read model are in two databases. One database is also possible: the `schema` option of `use EventStore` puts the tables of the event store in a separate PostgreSQL schema.
 
 ### Database Setup
 
-The `mix.exs` of the example has these aliases:
+Add these aliases to `mix.exs`:
 
 ```elixir
 defp aliases do
@@ -284,7 +336,7 @@ end
 
 `mix event_store.create` makes the database of the event store, and `mix event_store.init` makes its tables. Section 12 explains the `test` alias.
 
-`commanded_ecto_projections` needs a table where each projector keeps the number of the last event that it projected. The example has a migration for it:
+`commanded_ecto_projections` needs a table where each projector keeps the number of the last event that it projected. This migration makes the table:
 
 ```elixir
 defmodule Library.Repo.Migrations.CreateProjectionVersions do
@@ -318,12 +370,24 @@ defmodule Library.Lending.BookLent do
 end
 ```
 
-The example has seven commands and eight events. Each one is in its own file:
+The application has seven commands and eight events:
 
 | Aggregate | Commands | Events |
 | --- | --- | --- |
 | `Book` | `AddBook`, `LendBook`, `ReturnBook`, `CancelLoan` | `BookAdded`, `BookLent`, `BookReturned`, `LoanCancelled` |
 | `Member` | `RegisterMember`, `RecordLoan`, `EndLoan` | `MemberRegistered`, `LoanRecorded`, `LoanRefused`, `LoanEnded` |
+
+Each one is a struct in its own file, as the two above, with these fields:
+
+| Structs | Fields |
+| --- | --- |
+| `AddBook`, `BookAdded` | `book_id`, `title` |
+| `LendBook`, `BookLent`, `BookReturned` | `book_id`, `loan_id`, `member_id` |
+| `ReturnBook` | `book_id` |
+| `CancelLoan`, `LoanCancelled` | `book_id`, `loan_id` |
+| `RegisterMember`, `MemberRegistered` | `member_id`, `name` |
+| `RecordLoan`, `LoanRecorded`, `EndLoan`, `LoanEnded` | `member_id`, `loan_id` |
+| `LoanRefused` | `member_id`, `loan_id`, `reason` |
 
 A command or an event does not extend a base class, does not implement an interface, and has no annotation. The router finds the aggregate of a command from the struct type. An aggregate selects the code for an event with a pattern. A command is a request in the imperative (`LendBook`). An event is a fact in the past tense (`BookLent`).
 
@@ -341,7 +405,7 @@ If you rename or move an event module, Commanded cannot decode the old events of
 
 ### What JSON Does to Your Values
 
-The JSON serializer encodes each event as JSON, and decodes it into the struct again. JSON has no atoms and no dates. An atom comes back as a string, and a `DateTime` comes back as an ISO 8601 string. This check ran against the example project:
+The JSON serializer encodes each event as JSON, and decodes it into the struct again. JSON has no atoms and no dates. An atom comes back as a string, and a `DateTime` comes back as an ISO 8601 string:
 
 ```elixir
 alias Commanded.Serialization.JsonSerializer
@@ -353,11 +417,9 @@ alias Commanded.Serialization.JsonSerializer
 #=> %LoanRefused{member_id: "m1", loan_id: "l1", reason: "loan_limit"}
 ```
 
-Therefore the example uses the string `"loan_limit"` as the reason in `LoanRefused`, not an atom. If a field must decode into another type, implement the `Commanded.Serialization.JsonDecoder` protocol for the event struct.
+Therefore the library uses the string `"loan_limit"` as the reason in `LoanRefused`, not an atom. If a field must decode into another type, implement the `Commanded.Serialization.JsonDecoder` protocol for the event struct.
 
 A unit test of an aggregate does not show this problem, because it uses structs and no JSON. Section 12 makes the integration tests use JSON.
-
-<!-- @w-json -->
 
 ## 5. The Aggregate Is a Pure Core
 
@@ -437,9 +499,16 @@ The pure shape has four results:
 3. **A test needs no framework.** A test folds a list of events, calls `execute/2`, and compares the result. Section 12 shows this.
 4. **The aggregate knows nothing about the infrastructure.** It does not know the event store, the process, or the network. You can read it as a list of business rules.
 
-`&Book.apply(&2, &1)` is the short form of `fn event, book -> Book.apply(book, event) end`. `Enum.reduce/3` gives the element first and the accumulator second, so the two arguments change places.
+This table shows the fold for the book `"b1"`. Each event changes only the fields that it is about:
 
-<!-- @w-fold -->
+| Event | The state after `apply/2` |
+| --- | --- |
+| No event | `%Book{book_id: nil, title: nil, loan_id: nil, member_id: nil}` |
+| `BookAdded` | `%Book{book_id: "b1", title: "Dune", loan_id: nil, member_id: nil}` |
+| `BookLent` | `%Book{book_id: "b1", title: "Dune", loan_id: "L1", member_id: "m1"}` |
+| `BookReturned` | `%Book{book_id: "b1", title: "Dune", loan_id: nil, member_id: nil}` |
+
+`&Book.apply(&2, &1)` is the short form of `fn event, book -> Book.apply(book, event) end`. `Enum.reduce/3` gives the element first and the accumulator second, so the two arguments change places.
 
 ### Keep the Core Pure
 
@@ -468,8 +537,6 @@ Elixir tries the clauses of `execute/2` from top to bottom. Read them as a state
 The order is part of the logic. Clause 3 matches each command for a book that does not exist, so it must come after the `AddBook` clauses. If clause 3 comes first, the library can never add a book.
 
 Clause 8 uses the name `loan_id` in two patterns. The clause matches only when the state and the command have the same value.
-
-<!-- @w-clauses -->
 
 ### Two Kinds of Refusal
 
@@ -573,7 +640,7 @@ The router has more options:
 - `dispatch Command, to: Book, function: :lend` calls `Book.lend/2` instead of `Book.execute/2`.
 - `middleware SomeModule` runs a module before and after each dispatch, for example for validation, authorization, or logs.
 
-`router Library.Router` in `Library.App` adds the router to the application. Then you dispatch commands through the application. These calls come from the tests and a script that ran against the example:
+`router Library.Router` in `Library.App` adds the router to the application. Then you dispatch commands through the application:
 
 ```elixir
 :ok = Library.App.dispatch(%AddBook{book_id: book_id, title: "Dune"})
@@ -638,7 +705,9 @@ These steps happen when you dispatch `LendBook`:
 7. If the append fails because the version is wrong, the process reads the new events and goes back to step 5. It does this a maximum of `retry_attempts` times.
 8. The process replies to the caller. With `consistency: :strong`, `dispatch` also waits for the strong handlers.
 
-<!-- @w-dispatch -->
+Step 7 happens when two nodes change the same book at the same time:
+
+![Two nodes each have a process for the same book, and both processes know version 1 of its stream. Node A appends BookLent with the expected version 1, and the event store accepts it as version 2. Node B also appends with the expected version 1. The store refuses, because the stream is at version 2. Node B reads the missing event and calls execute/2 again, which now returns the error book_already_lent.](steps/version-conflict.svg)
 
 ### Why Commanded Keeps Each Aggregate in a Process
 
@@ -671,7 +740,7 @@ Commanded does not check the lifespan module when the router compiles. If the na
 
 ### Long Streams: Snapshots
 
-A process that starts reads all events of its stream. For a long stream, configure snapshots. This configuration is not in the example project:
+A process that starts reads all events of its stream. For a long stream, configure snapshots. This configuration stores the state of a member after each 100 events:
 
 ```elixir
 config :library, Library.App,
@@ -708,7 +777,7 @@ end
 
 - `use Commanded.Event.Handler` makes the module a process that subscribes to the events of all streams. The macro adds a `handle/2` clause that returns `:ok` for each other event.
 - `handle/2` gets the event and its metadata. The metadata has the event number, the stream, the causation id, the correlation id, the time of creation, and your own metadata.
-- `name` is the name of the subscription in the event store. The event store keeps the position of each subscription. If you change the name, the event store makes a new subscription, and the handler gets the old events again. The example uses a string, so a rename of the module does not change the name.
+- `name` is the name of the subscription in the event store. The event store keeps the position of each subscription. If you change the name, the event store makes a new subscription, and the handler gets the old events again. The name here is a string, so a rename of the module does not change the name.
 - `start_from: :current` starts a new subscription after the last stored event. This handler must not send a message for each old refusal when it starts for the first time. The default is `:origin`, which means all events from the start. `start_from` applies only when the event store makes the subscription.
 - `require Logger` is necessary because the `Logger` functions are macros.
 
@@ -731,7 +800,7 @@ When `handle/2` returns `{:error, reason}` or raises an exception, Commanded cal
 | `:skip` | Acknowledge the event and continue with the next event |
 | `{:stop, reason}` | Stop the handler |
 
-Without `error/3`, the handler stops. Its supervisor starts it again, and it gets the same event again. If the event always fails, the handler crashes again and again. If the handler starts again too many times in a short time, the supervisor also stops, and its parent supervisor gets the failure. In a test against the example, a projector that failed on one event stopped the whole application in less than one second. Add `error/3` to each handler that can fail on bad data.
+Without `error/3`, the handler stops. Its supervisor starts it again, and it gets the same event again. If the event always fails, the handler crashes again and again. If the handler starts again too many times in a short time, the supervisor also stops, and its parent supervisor gets the failure. In a run, a projector that failed on one event stopped the whole application in less than one second. Add `error/3` to each handler that can fail on bad data.
 
 ### Why Each Handler Is a Process
 
@@ -823,12 +892,13 @@ This diagram shows the transaction for event 17, a `BookLent`, on the first deli
 
 ### Strong Consistency for the Read Model
 
-The projector has `consistency: :strong`. A dispatch with `consistency: :strong` waits until each strong handler handles the new events. The next query then sees the change. This test is in the example:
+The projector has `consistency: :strong`. A dispatch with `consistency: :strong` waits until each strong handler handles the new events. The next query then sees the change:
 
 ```elixir
 :ok = App.dispatch(%AddBook{book_id: book_id, title: "Dune"}, consistency: :strong)
 
-assert %CatalogEntry{status: "available"} = Repo.get!(CatalogEntry, book_id)
+Repo.get!(CatalogEntry, book_id).status
+#=> "available"
 ```
 
 The default is `:eventual`: `dispatch` returns after the append, and the read model changes a short time later. Use `:strong` for a read model that a page reads directly after a command. Strong consistency is not a transaction. If the projector fails, the events stay in the store.
@@ -843,6 +913,10 @@ To fill a read model again from all events:
 4. Start the projector. It makes a new subscription and reads all events from the start.
 
 ## 10. Process Managers Coordinate Aggregates
+
+`LoanProcess` connects the book and the member. These are all the messages between them, in the two cases of section 2:
+
+![The loan flow in two cases. Four lifelines: Caller, Book aggregate, LoanProcess and Member aggregate. When the member has fewer than three loans: the caller sends LendBook to the book, the book emits BookLent, LoanProcess sends RecordLoan to the member, and the member emits LoanRecorded. Later, the member returns the book: the caller sends ReturnBook, the book emits BookReturned, LoanProcess sends EndLoan, and the member emits LoanEnded. When the member has three loans: LendBook, BookLent and RecordLoan as before, then the member emits LoanRefused, LoanProcess sends CancelLoan to the book, and the book emits LoanCancelled. Solid blue arrows are commands, and dashed red arrows are events.](images/loan-flow.svg)
 
 ```elixir
 defmodule Library.Lending.LoanProcess do
@@ -915,7 +989,7 @@ This diagram shows where a crash sends a command again:
 
 ![Five steps of LoanProcess for event 17: handle/2 returns RecordLoan, Commanded dispatches it, apply/2 returns the new state, the snapshot stores the state and the number 17, and Commanded acknowledges event 17. A crash after the dispatch or after apply/2 sends RecordLoan a second time. A crash after handle/2 or after the snapshot sends it one time only.](images/process-manager-crash-points.svg)
 
-<!-- @w-pm -->
+The snapshot also holds the number of the last event. After a crash between the snapshot and the acknowledgement, the event comes again. The instance sees that it handled this number before. It acknowledges the event and sends nothing.
 
 ### Why the Caller Does Not Check the Limit
 
@@ -923,7 +997,7 @@ The caller can read the read model, see that the member has two loans, and send 
 
 ### Errors in a Process Manager
 
-Without an `error/3` callback, a process manager stops when an event fails or a command fails. An `error/3` callback can retry, skip, or stop, the same as in an event handler. For a failed command, it can also skip the command, or send different commands with `{:continue, commands, context}`. The commands of the example return an event or `[]` for each business rule, and never an error. Therefore the example has no `error/3`.
+Without an `error/3` callback, a process manager stops when an event fails or a command fails. An `error/3` callback can retry, skip, or stop, the same as in an event handler. For a failed command, it can also skip the command, or send different commands with `{:continue, commands, context}`. The commands that `LoanProcess` sends return an event or `[]` for each business rule, and never an error. Therefore it has no `error/3`.
 
 `use Commanded.ProcessManagers.ProcessManager` has more options:
 
@@ -1135,7 +1209,7 @@ The events stay in the store, but the code changes. Commanded has two tools for 
 - **A new field with a fixed default:** add the field to `defstruct` with the default, for example `defstruct [..., copies: 1]`. The old JSON has no key for the field, and the decoder uses the default of the struct.
 - **A renamed field or a computed value:** implement the `Commanded.Event.Upcaster` protocol. Commanded calls `upcast/2` for each event that it reads, before an aggregate, a handler, or a process manager gets the event. Your code then needs to know only the newest shape.
 
-In this example, an old version of `BookLent` had a field `borrower_id`, and the new version calls it `member_id`. The code is not in the example project. A test against the example appended an old event with only `borrower_id`, and the aggregate, the projector and the process manager all got the `member_id`:
+In this example, an old version of `BookLent` had a field `borrower_id`, and the new version calls it `member_id`. In a run, the store had an old event with only `borrower_id`. The aggregate, the projector and the process manager all got the `member_id`:
 
 ```elixir
 defmodule Library.Lending.BookLent do
@@ -1178,18 +1252,7 @@ A protocol is the Elixir form of an interface: Elixir selects the implementation
 
 ## 15. Where to Go Next
 
-Run the example project:
-
-```console
-cd library
-mix deps.get
-mix setup
-mix test
-```
-
-The project expects PostgreSQL on `localhost:5432` with the user `postgres` and the password `postgres`. Change `config/config.exs` for other values.
-
-More documentation:
+Documentation:
 
 - Commanded: <https://hexdocs.pm/commanded>
 - EventStore: <https://hexdocs.pm/eventstore>

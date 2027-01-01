@@ -1,0 +1,42 @@
+<div class="diagram-player" id="d-version-conflict" data-diagram data-title="Two nodes change one book">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-version-conflict-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-version-conflict-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-version-conflict-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-version-conflict-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 330" role="img" aria-label="Two nodes each have a process for the same book, and both processes know version 1 of its stream. Node A appends BookLent with the expected version 1, and the event store accepts it as version 2. Node B also appends with the expected version 1. The store refuses, because the stream is at version 2. Node B reads the missing event and calls execute/2 again, which now returns the error book_already_lent.">
+      <defs><marker id="d-version-conflict-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-version-conflict-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-version-conflict-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-version-conflict-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-version-conflict-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-version-conflict-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-version-conflict-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="196" y="16" width="232" height="130" rx="10" class="panel" data-id="node-a"/>
+      <text x="210" y="36" class="t-label" style="font-size:12px" data-id="node-a">Node A</text>
+      <rect x="196" y="184" width="232" height="130" rx="10" class="panel" data-id="node-b"/>
+      <text x="210" y="204" class="t-label" style="font-size:12px" data-id="node-b">Node B</text>
+      <path d="M570 50 A147 10 0 0 1 864 50 V280 A147 10 0 0 1 570 280 Z" class="panel" data-id="store"/><path d="M570 50 A147 10 0 0 0 864 50" class="rim" data-id="store"/>
+      <text x="584" y="80" class="t-label" style="font-size:12px" data-id="store">Event store: stream book-b4</text>
+      <g class="box" data-id="one"><rect x="16" y="62" width="100" height="48" rx="8" class="shape"/><text x="26" y="82" class="box-title">Caller 1</text><text x="26" y="99" class="box-sub">for Ada</text></g>
+      <g class="box" data-id="two"><rect x="16" y="230" width="100" height="48" rx="8" class="shape"/><text x="26" y="250" class="box-title">Caller 2</text><text x="26" y="267" class="box-sub">for Ben</text></g>
+      <g class="box" data-id="a"><rect x="212" y="62" width="200" height="48" rx="8" class="shape"/><text x="222" y="82" class="box-title">Book process</text><text x="222" y="99" class="box-sub" data-id="a-sub" data-text="a-sub" data-value="version 1: available">version 1: available</text></g>
+      <g class="box" data-id="b"><rect x="212" y="230" width="200" height="48" rx="8" class="shape"/><text x="222" y="250" class="box-title">Book process</text><text x="222" y="267" class="box-sub" data-id="b-sub" data-text="b-sub" data-value="version 1: available">version 1: available</text></g>
+      <g data-id="events"><text x="590" y="108" class="t-head">version</text><text x="664" y="108" class="t-head">event</text><text x="764" y="108" class="t-head">data</text><g data-table="events" data-layout="{&quot;x&quot;:590,&quot;y&quot;:108,&quot;gap&quot;:22,&quot;columns&quot;:[{&quot;x&quot;:590,&quot;style&quot;:&quot;list&quot;},{&quot;x&quot;:664,&quot;style&quot;:&quot;list&quot;},{&quot;x&quot;:764,&quot;style&quot;:&quot;list&quot;}],&quot;empty&quot;:&quot;no events&quot;}"></g></g>
+      <g class="arrow" data-id="call-a" data-arrow data-middle="164 76"><path d="M116 76 H212" class="edge" marker-end="url(#d-version-conflict-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="reply-a" data-arrow data-middle="164 98"><path d="M212 98 H116" class="edge" marker-end="url(#d-version-conflict-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="call-b" data-arrow data-middle="164 244"><path d="M116 244 H212" class="edge" marker-end="url(#d-version-conflict-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="reply-b" data-arrow data-middle="164 266"><path d="M212 266 H116" class="edge" marker-end="url(#d-version-conflict-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="append-a" data-arrow data-middle="491 86"><path d="M412 86 H570" class="edge" marker-end="url(#d-version-conflict-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="append-b" data-arrow data-middle="491 244"><path d="M412 244 H570" class="edge" marker-end="url(#d-version-conflict-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="back-b" data-arrow data-middle="491 266"><path d="M570 266 H412" class="edge" marker-end="url(#d-version-conflict-head)"/><g class="dots"></g></g>
+      <g data-badge="append-b" data-forward="554 244" data-backward="428 244"></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Two processes","text":"Two nodes each have a process for the same book. Both processes know version 1 of the stream. The book is available.","active":["a","b"],"tables":{"events":[["1","BookAdded","Middlemarch"]]}},{"phase":"Two commands","text":"Two LendBook commands arrive at the same time, one on each node. In both processes, execute/2 accepts the command and returns BookLent.","active":["call-a","call-b","a","b"],"messages":{"call-a":"LendBook","call-b":"LendBook"}},{"phase":"The first append","text":"Node A appends its event with the expected version 1. The stream is at version 1, so the store accepts the event as version 2.","active":["append-a","reply-a","a"],"messages":{"append-a":"expects 1","reply-a":":ok"},"texts":{"a-sub":"version 2: lent to Ada"},"tables":{"events":[["1","BookAdded","Middlemarch"],[{"text":"2","style":"active"},{"text":"BookLent","style":"active"},{"text":"to Ada","style":"active"}]]}},{"phase":"The second append","warning":true,"text":"Node B also appends with the expected version 1. But the stream is at version 2. The store refuses the event with the error wrong_expected_version.","active":["append-b"],"messages":{"append-b":"expects 1"},"badges":{"append-b":"lost"},"failed":["b"],"texts":{"b-sub":"the append failed"},"tables":{"events":[["1","BookAdded","Middlemarch"],["2","BookLent","to Ada"]]}},{"phase":"The retry","text":"The process on node B reads the event that it did not know. It now has version 2: the book is lent to Ada.","active":["back-b","b"],"messages":{"back-b":"version 2"},"failed":[],"texts":{"b-sub":"version 2: lent to Ada"}},{"phase":"The retry","text":"Commanded calls execute/2 again with the same command. The book is lent now, so the result is {:error, :book_already_lent}. Caller 2 gets this error.","active":["reply-b","b"],"messages":{"reply-b":"error"}}]</script>
+</div>

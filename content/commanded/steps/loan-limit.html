@@ -1,0 +1,41 @@
+<div class="diagram-player" id="d-loan-limit" data-diagram data-title="The fourth loan of Ada">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-loan-limit-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-loan-limit-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-loan-limit-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-loan-limit-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 324" role="img" aria-label="Ada has three loans and borrows a fourth book. The book accepts the command LendBook and records BookLent. LoanProcess reads the event and sends RecordLoan to the member. The member has three loans, so it records LoanRefused. LoanProcess reads this event and sends CancelLoan to the book. The book records LoanCancelled and is available again.">
+      <defs><marker id="d-loan-limit-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-loan-limit-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-loan-limit-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-loan-limit-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-loan-limit-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-loan-limit-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-loan-limit-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <path d="M170 190 A125 10 0 0 1 420 190 V298 A125 10 0 0 1 170 298 Z" class="panel" data-id="book-stream"/><path d="M170 190 A125 10 0 0 0 420 190" class="rim" data-id="book-stream"/>
+      <text x="184" y="220" class="t-label" style="font-size:12px" data-id="book-stream">Stream of the book</text>
+      <path d="M614 190 A125 10 0 0 1 864 190 V298 A125 10 0 0 1 614 298 Z" class="panel" data-id="member-stream"/><path d="M614 190 A125 10 0 0 0 864 190" class="rim" data-id="member-stream"/>
+      <text x="628" y="220" class="t-label" style="font-size:12px" data-id="member-stream">Stream of the member</text>
+      <g class="box" data-id="caller"><rect x="16" y="62" width="110" height="48" rx="8" class="shape"/><text x="26" y="82" class="box-title">Caller</text><text x="26" y="99" class="box-sub">the library</text></g>
+      <g class="box" data-id="book"><rect x="214" y="62" width="162" height="48" rx="8" class="shape"/><text x="224" y="82" class="box-title">Book</text><text x="224" y="99" class="box-sub" data-id="book-sub" data-text="book-sub" data-value="Middlemarch: available">Middlemarch: available</text></g>
+      <g class="box" data-id="process"><rect x="480" y="62" width="130" height="48" rx="8" class="shape"/><text x="490" y="82" class="box-title">LoanProcess</text><text x="490" y="99" class="box-sub">one for each loan</text></g>
+      <g class="box" data-id="member"><rect x="714" y="62" width="150" height="48" rx="8" class="shape"/><text x="724" y="82" class="box-title">Member</text><text x="724" y="99" class="box-sub">Ada: 3 loans</text></g>
+      <g data-id="book-events" data-list="book-events" data-x="190" data-y="242" data-gap="20" data-style="list" data-empty="no events"></g>
+      <g data-id="member-events" data-list="member-events" data-x="634" data-y="242" data-gap="20" data-style="list" data-empty="no events"></g>
+      <g class="arrow c-slate" data-id="lend" data-arrow data-middle="170 76"><path d="M126 76 H214" class="edge" marker-end="url(#d-loan-limit-head-slate)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="ok" data-arrow data-middle="170 98"><path d="M214 98 H126" class="edge" marker-end="url(#d-loan-limit-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="book-append" data-arrow data-middle="295 145"><path d="M295 110 V180" class="edge" marker-end="url(#d-loan-limit-head)"/><g class="dots"></g></g>
+      <g class="arrow c-red" data-id="from-book" data-arrow data-middle="428 76"><path d="M376 76 H480" class="edge" marker-end="url(#d-loan-limit-head-red)"/><g class="dots"></g></g>
+      <g class="arrow c-slate" data-id="to-book" data-arrow data-middle="428 98"><path d="M480 98 H376" class="edge" marker-end="url(#d-loan-limit-head-slate)"/><g class="dots"></g></g>
+      <g class="arrow c-slate" data-id="to-member" data-arrow data-middle="662 76"><path d="M610 76 H714" class="edge" marker-end="url(#d-loan-limit-head-slate)"/><g class="dots"></g></g>
+      <g class="arrow c-red" data-id="from-member" data-arrow data-middle="662 98"><path d="M714 98 H610" class="edge" marker-end="url(#d-loan-limit-head-red)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="member-append" data-arrow data-middle="789 145"><path d="M789 110 V180" class="edge" marker-end="url(#d-loan-limit-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"The loan","text":"Ada has three loans, and three is the maximum. The caller sends LendBook: lend Middlemarch to Ada.","active":["lend","caller"],"messages":{"lend":"LendBook"},"hidden":["process","from-book","to-book","to-member","from-member"],"lists":{"book-events":["1  BookAdded"],"member-events":["1  MemberRegistered","2 to 4  LoanRecorded"]}},{"phase":"The loan","text":"Middlemarch is available, so the book records BookLent. The book does not know how many loans Ada has. The caller gets :ok now.","active":["book-append","ok","book"],"messages":{"ok":":ok"},"texts":{"book-sub":"lent to Ada"},"lists":{"book-events":["1  BookAdded",{"text":"2  BookLent","style":"active"}]}},{"phase":"The member decides","text":"LoanProcess reads the event BookLent. It sends a command to the member: record this loan.","active":["from-book","to-member","process"],"messages":{"from-book":"BookLent","to-member":"RecordLoan"},"hidden":[],"lists":{"book-events":["1  BookAdded","2  BookLent"]}},{"phase":"The member decides","warning":true,"text":"The member counts the loans in its own state: three. It cannot take a fourth loan, so it records LoanRefused.","active":["member-append","member"],"lists":{"member-events":["1  MemberRegistered","2 to 4  LoanRecorded",{"text":"5  LoanRefused","style":"failed"}]}},{"phase":"The loan goes back","text":"LoanProcess reads the event LoanRefused. It sends a command to the book: cancel this loan.","active":["from-member","to-book","process"],"messages":{"from-member":"LoanRefused","to-book":"CancelLoan"},"lists":{"member-events":["1  MemberRegistered","2 to 4  LoanRecorded","5  LoanRefused"]}},{"phase":"The loan goes back","text":"The book records LoanCancelled and is available again. Nobody deleted an event, so the stream still shows that the loan existed for a short time.","active":["book-append","book"],"texts":{"book-sub":"Middlemarch: available"},"lists":{"book-events":["1  BookAdded","2  BookLent",{"text":"3  LoanCancelled","style":"active"}]}}]</script>
+</div>

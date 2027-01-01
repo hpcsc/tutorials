@@ -1,0 +1,78 @@
+{
+  "id": "loan-limit",
+  "title": "The fourth loan of Ada",
+  "width": 880,
+  "height": 324,
+  "label": "Ada has three loans and borrows a fourth book. The book accepts the command LendBook and records BookLent. LoanProcess reads the event and sends RecordLoan to the member. The member has three loans, so it records LoanRefused. LoanProcess reads this event and sends CancelLoan to the book. The book records LoanCancelled and is available again.",
+  "frames": [
+    { "id": "book-stream", "x": 170, "y": 180, "w": 250, "h": 128, "label": "Stream of the book", "shape": "cylinder" },
+    { "id": "member-stream", "x": 614, "y": 180, "w": 250, "h": 128, "label": "Stream of the member", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "caller", "x": 16, "y": 62, "w": 110, "title": "Caller", "sub": "the library" },
+    { "id": "book", "x": 214, "y": 62, "w": 162, "title": "Book", "sub": "Middlemarch: available", "subId": "book-sub" },
+    { "id": "process", "x": 480, "y": 62, "w": 130, "title": "LoanProcess", "sub": "one for each loan" },
+    { "id": "member", "x": 714, "y": 62, "w": 150, "title": "Member", "sub": "Ada: 3 loans" }
+  ],
+  "lists": [
+    { "id": "book-events", "x": 190, "y": 242, "gap": 20, "style": "list", "empty": "no events" },
+    { "id": "member-events", "x": 634, "y": 242, "gap": 20, "style": "list", "empty": "no events" }
+  ],
+  "arrows": [
+    { "id": "lend", "path": "M126 76 H214", "color": "slate" },
+    { "id": "ok", "path": "M214 98 H126" },
+    { "id": "book-append", "path": "M295 110 V180" },
+    { "id": "from-book", "path": "M376 76 H480", "color": "red" },
+    { "id": "to-book", "path": "M480 98 H376", "color": "slate" },
+    { "id": "to-member", "path": "M610 76 H714", "color": "slate" },
+    { "id": "from-member", "path": "M714 98 H610", "color": "red" },
+    { "id": "member-append", "path": "M789 110 V180" }
+  ],
+  "steps": [
+    {
+      "phase": "The loan",
+      "text": "Ada has three loans, and three is the maximum. The caller sends LendBook: lend Middlemarch to Ada.",
+      "active": ["lend", "caller"],
+      "messages": { "lend": "LendBook" },
+      "hidden": ["process", "from-book", "to-book", "to-member", "from-member"],
+      "lists": { "book-events": ["1  BookAdded"], "member-events": ["1  MemberRegistered", "2 to 4  LoanRecorded"] }
+    },
+    {
+      "phase": "The loan",
+      "text": "Middlemarch is available, so the book records BookLent. The book does not know how many loans Ada has. The caller gets :ok now.",
+      "active": ["book-append", "ok", "book"],
+      "messages": { "ok": ":ok" },
+      "texts": { "book-sub": "lent to Ada" },
+      "lists": { "book-events": ["1  BookAdded", { "text": "2  BookLent", "style": "active" }] }
+    },
+    {
+      "phase": "The member decides",
+      "text": "LoanProcess reads the event BookLent. It sends a command to the member: record this loan.",
+      "active": ["from-book", "to-member", "process"],
+      "messages": { "from-book": "BookLent", "to-member": "RecordLoan" },
+      "hidden": [],
+      "lists": { "book-events": ["1  BookAdded", "2  BookLent"] }
+    },
+    {
+      "phase": "The member decides",
+      "warning": true,
+      "text": "The member counts the loans in its own state: three. It cannot take a fourth loan, so it records LoanRefused.",
+      "active": ["member-append", "member"],
+      "lists": { "member-events": ["1  MemberRegistered", "2 to 4  LoanRecorded", { "text": "5  LoanRefused", "style": "failed" }] }
+    },
+    {
+      "phase": "The loan goes back",
+      "text": "LoanProcess reads the event LoanRefused. It sends a command to the book: cancel this loan.",
+      "active": ["from-member", "to-book", "process"],
+      "messages": { "from-member": "LoanRefused", "to-book": "CancelLoan" },
+      "lists": { "member-events": ["1  MemberRegistered", "2 to 4  LoanRecorded", "5  LoanRefused"] }
+    },
+    {
+      "phase": "The loan goes back",
+      "text": "The book records LoanCancelled and is available again. Nobody deleted an event, so the stream still shows that the loan existed for a short time.",
+      "active": ["book-append", "book"],
+      "texts": { "book-sub": "Middlemarch: available" },
+      "lists": { "book-events": ["1  BookAdded", "2  BookLent", { "text": "3  LoanCancelled", "style": "active" }] }
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "id": "events-to-state",
+  "title": "Commands, events, state and a read model",
+  "width": 880,
+  "height": 336,
+  "still": 5,
+  "label": "A caller sends the command to lend Dune to Ada. The book builds its state from the events in its stream, accepts the command, and adds the event BookLent. A projector reads the event and changes the read model. Then a second command asks for the same book for Ben. The book is lent, so it refuses the command and adds no event.",
+  "frames": [
+    { "id": "store", "x": 520, "y": 16, "w": 344, "h": 156, "label": "Event store: the stream of Dune", "shape": "cylinder" },
+    { "id": "read", "x": 520, "y": 200, "w": 344, "h": 120, "label": "Read model: a table for the web page", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "caller", "x": 16, "y": 62, "w": 150, "title": "Caller", "sub": "sends commands" },
+    { "id": "book", "x": 250, "y": 62, "w": 180, "title": "The book Dune", "sub": "decides", "subId": "book-sub" },
+    { "id": "projector", "x": 250, "y": 238, "w": 180, "title": "Projector", "sub": "reads each new event" }
+  ],
+  "tables": [
+    {
+      "id": "events", "x": 540, "y": 80, "empty": "no events",
+      "columns": [
+        { "title": "version", "width": 80 },
+        { "title": "event", "width": 110 },
+        { "title": "data", "width": 110 }
+      ]
+    },
+    {
+      "id": "rows", "x": 540, "y": 264, "empty": "no rows",
+      "columns": [
+        { "title": "title", "width": 80 },
+        { "title": "status", "width": 110 },
+        { "title": "member", "width": 110 }
+      ]
+    }
+  ],
+  "arrows": [
+    { "id": "command", "path": "M166 76 H250" },
+    { "id": "answer", "path": "M250 98 H166" },
+    { "id": "append", "path": "M430 76 H520" },
+    { "id": "load", "path": "M520 98 H430" },
+    { "id": "follow", "path": "M520 150 H340 V238" },
+    { "id": "write", "path": "M430 262 H520" }
+  ],
+  "steps": [
+    {
+      "phase": "The start",
+      "text": "The library added Dune, so the stream of Dune has one event: BookAdded. The read model has one row, and a web page shows it.",
+      "active": ["store"],
+      "tables": {
+        "events": [["1", "BookAdded", "Dune"]],
+        "rows": [["Dune", "available", ""]]
+      }
+    },
+    {
+      "phase": "A command",
+      "text": "A command arrives: lend Dune to Ada. A command is a request. The book can accept it or refuse it.",
+      "active": ["command", "caller"],
+      "messages": { "command": "lend" }
+    },
+    {
+      "phase": "A command",
+      "text": "The book builds its state from the events in its stream. There is one event, BookAdded. Therefore the book is available.",
+      "active": ["load", "book"],
+      "messages": { "load": "1 event" },
+      "texts": { "book-sub": "state: available" }
+    },
+    {
+      "phase": "An event",
+      "text": "The book accepts the command. It adds the event BookLent at the end of the stream. The first event does not change.",
+      "active": ["append", "book", "answer"],
+      "messages": { "append": "BookLent", "answer": ":ok" },
+      "texts": { "book-sub": "state: lent to Ada" },
+      "tables": { "events": [["1", "BookAdded", "Dune"], [{ "text": "2", "style": "active" }, { "text": "BookLent", "style": "active" }, { "text": "to Ada", "style": "active" }]] }
+    },
+    {
+      "phase": "The read model",
+      "text": "The projector reads the new event and changes the row of Dune. The web page reads this table. It does not read the events.",
+      "active": ["follow", "write", "projector"],
+      "tables": {
+        "events": [["1", "BookAdded", "Dune"], ["2", "BookLent", "to Ada"]],
+        "rows": [["Dune", { "text": "lent", "style": "active" }, { "text": "Ada", "style": "active" }]]
+      }
+    },
+    {
+      "phase": "A refusal",
+      "text": "A second command arrives: lend Dune to Ben. The state of the book now comes from two events: added, then lent to Ada.",
+      "active": ["command", "caller", "book"],
+      "messages": { "command": "lend" },
+      "tables": { "rows": [["Dune", "lent", "Ada"]] }
+    },
+    {
+      "phase": "A refusal",
+      "warning": true,
+      "text": "The book is lent, so it refuses the command. The caller gets an error. The stream gets no new event, and the read model does not change.",
+      "active": ["answer"],
+      "messages": { "answer": "error" },
+      "failed": ["book"]
+    }
+  ]
+}

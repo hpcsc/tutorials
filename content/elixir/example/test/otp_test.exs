@@ -41,6 +41,26 @@ defmodule OtpTest do
       refute new_pid == old_pid
     end
 
+    test "an error stops Counter, and the new process has the name and the first state" do
+      import ExUnit.CaptureLog
+
+      for _ <- 1..3, do: Counter.increment()
+      old_pid = Process.whereis(Counter)
+      ref = Process.monitor(old_pid)
+
+      capture_log(fn ->
+        GenServer.cast(Counter, :no_such_message)
+        assert_receive {:DOWN, ^ref, :process, ^old_pid, {:function_clause, _stack}}, 1_000
+      end)
+
+      new_pid = wait_until(fn -> new_pid(Process.whereis(Counter), old_pid) end)
+
+      assert [{Counter, ^new_pid, :worker, [Counter]}] =
+               Supervisor.which_children(Greeter.Supervisor)
+
+      assert Counter.get() == 0
+    end
+
     test "a supervisor allows 3 restarts in 5 seconds by default" do
       {:ok, supervisor} = Supervisor.start_link([{Agent, fn -> 0 end}], strategy: :one_for_one)
       Process.unlink(supervisor)

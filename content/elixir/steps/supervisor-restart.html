@@ -1,0 +1,31 @@
+<div class="diagram-player" id="d-supervisor-restart" data-diagram data-title="A supervisor starts a child again">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-supervisor-restart-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-supervisor-restart-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-supervisor-restart-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-supervisor-restart-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 268" role="img" aria-label="A supervisor starts Counter with the count 0. A caller sends three increments, and the count is 3. An error stops Counter, and its state and its mailbox are gone. The supervisor gets an exit signal and calls start_link again. The new Counter has a new pid, the same name and the count 0.">
+      <defs><marker id="d-supervisor-restart-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-supervisor-restart-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-supervisor-restart-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-supervisor-restart-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-supervisor-restart-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-supervisor-restart-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-supervisor-restart-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <g class="box" data-id="sup"><rect x="350" y="16" width="220" height="48" rx="8" class="shape"/><text x="360" y="36" class="box-title">Supervisor</text><text x="360" y="53" class="box-sub">strategy: :one_for_one</text></g>
+      <g class="box" data-id="caller"><rect x="16" y="180" width="170" height="48" rx="8" class="shape"/><text x="26" y="200" class="box-title">Caller</text><text x="26" y="217" class="box-sub">knows only the name</text></g>
+      <g class="box" data-id="counter"><rect x="350" y="180" width="220" height="48" rx="8" class="shape"/><text x="360" y="200" class="box-title">Counter</text><text x="360" y="217" class="box-sub" data-id="state" data-text="state" data-value="count: 0">count: 0</text></g>
+      <text x="640" y="190" class="t-muted">The name Counter belongs to</text>
+      <text x="640" y="214" class="t-mono" data-id="name" data-text="name" data-value="#PID&lt;0.150.0&gt;">#PID&lt;0.150.0&gt;</text>
+      <g class="arrow" data-id="start" data-arrow data-middle="400 122"><path d="M400 64 V180" class="edge" marker-end="url(#d-supervisor-restart-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="exit" data-arrow data-middle="520 122"><path d="M520 180 V64" class="edge" marker-end="url(#d-supervisor-restart-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="call" data-arrow data-middle="268 204"><path d="M186 204 H350" class="edge" marker-end="url(#d-supervisor-restart-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"The first start","text":"The supervisor calls Counter.start_link(0). The new process registers the name Counter and starts with the count 0. The process and the supervisor have a link.","active":["start","sup","counter"],"messages":{"start":"start_link(0)"}},{"phase":"Normal work","text":"A caller sends three increments to the name Counter. The count is 3. It is only in the memory of this process.","active":["call","counter"],"messages":{"call":":increment"},"texts":{"state":"count: 3"}},{"phase":"An error","warning":true,"text":"A message arrives that the code does not expect, and Counter stops with an error. The count and the messages in its mailbox are gone. The name belongs to no process. A call at this moment exits with :noproc.","active":["call"],"messages":{"call":"bad message"},"failed":["counter"],"texts":{"state":"stopped, no memory","name":"no process"}},{"phase":"An error","text":"The link sends an exit signal to the supervisor. The supervisor traps exits, so it gets a message with the pid and the reason, and does not stop.","active":["exit","sup"],"messages":{"exit":":EXIT"}},{"phase":"The second start","text":"The supervisor calls Counter.start_link(0) again, with the same argument as the first time. The new process has a new pid, the same name and the count 0.","active":["start","sup","counter"],"messages":{"start":"start_link(0)"},"failed":[],"texts":{"state":"count: 0","name":"#PID\u003c0.163.0>"}},{"phase":"Normal work","text":"The caller uses the name, so its next message goes to the new process. The caller does not need to know that the old process stopped.","active":["call","counter"],"messages":{"call":":increment"},"texts":{"state":"count: 1"}}]</script>
+</div>

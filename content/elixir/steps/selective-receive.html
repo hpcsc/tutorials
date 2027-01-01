@@ -1,0 +1,32 @@
+<div class="diagram-player" id="d-selective-receive" data-diagram data-title="A receive skips the messages that do not match">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-selective-receive-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-selective-receive-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-selective-receive-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-selective-receive-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 236" role="img" aria-label="A process has two messages in its mailbox. Its receive accepts only a reply, so it skips both messages and waits. Another process sends a reply. The receive takes the reply out of the mailbox, and the two older messages stay there.">
+      <defs><marker id="d-selective-receive-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-selective-receive-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-selective-receive-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-selective-receive-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-selective-receive-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-selective-receive-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-selective-receive-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="256" y="16" width="608" height="204" rx="10" class="panel"/>
+      <text x="270" y="36" class="t-label" style="font-size:12px">The receiver process</text>
+      <rect x="280" y="56" width="250" height="140" rx="10" class="panel" data-id="mailbox"/>
+      <text x="294" y="76" class="t-label" style="font-size:12px" data-id="mailbox">Mailbox, oldest message first</text>
+      <g class="box" data-id="sender"><rect x="16" y="102" width="150" height="48" rx="8" class="shape"/><text x="26" y="122" class="box-title">Other process</text><text x="26" y="139" class="box-sub">has the answer</text></g>
+      <g class="box" data-id="receive"><rect x="630" y="102" width="210" height="48" rx="8" class="shape"/><text x="640" y="122" class="box-title">receive</text><text x="640" y="139" class="box-sub" data-id="pattern" data-text="pattern" data-value="runs other code">runs other code</text></g>
+      <g data-id="messages" data-list="messages" data-x="298" data-y="106" data-gap="26" data-style="mono" data-empty="no message"></g>
+      <g class="arrow" data-id="send" data-arrow data-middle="223 126"><path d="M166 126 H280" class="edge" marker-end="url(#d-selective-receive-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="take" data-arrow data-middle="580 126"><path d="M530 126 H630" class="edge" marker-end="url(#d-selective-receive-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Before the receive","text":"Two messages arrived while the process ran other code. They wait in the mailbox in the order of their arrival.","active":["mailbox"],"lists":{"messages":["{:log, \"start\"}",":tick"]}},{"phase":"The receive","text":"The process runs a receive that accepts only {:reply, value}. It compares the oldest message with this pattern. The message does not match, so it stays in the mailbox.","active":["receive"],"texts":{"pattern":"{:reply, value} -> value"},"lists":{"messages":[{"text":"{:log, \"start\"}","style":"active"},":tick"]}},{"phase":"The receive","text":"The second message does not match either. No message is left to compare, so the process leaves the run queue and waits. Both messages stay.","active":["receive"],"lists":{"messages":["{:log, \"start\"}",{"text":":tick","style":"active"}]}},{"phase":"The reply","text":"Another process sends the reply. The BEAM puts it at the end of the mailbox, and the receiver goes back to a run queue.","active":["send","sender"],"messages":{"send":":reply"},"lists":{"messages":["{:log, \"start\"}",":tick",{"text":"{:reply, 42}","style":"active"}]}},{"phase":"The reply","text":"The new message matches. The receive takes it out of the mailbox and returns 42. The two older messages are still there, and a later receive can take them.","active":["take","receive"],"messages":{"take":"42"},"texts":{"pattern":"returns 42"},"lists":{"messages":["{:log, \"start\"}",":tick"]}}]</script>
+</div>

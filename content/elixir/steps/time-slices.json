@@ -1,0 +1,64 @@
+{
+  "id": "time-slices",
+  "title": "One scheduler and three processes",
+  "width": 880,
+  "height": 282,
+  "label": "One scheduler runs two busy loops, and Counter waits for a message. The message puts Counter at the end of the run queue. Each loop runs until its budget of 4,000 reductions is used, and then goes to the end of the run queue. Counter then runs, handles the message, and waits again.",
+  "frames": [
+    { "id": "waiting", "x": 16, "y": 84, "w": 210, "h": 116, "label": "Waits for a message", "style": "logical" },
+    { "x": 316, "y": 44, "w": 548, "h": 222, "label": "Scheduler: one thread of the OS" },
+    { "id": "queue", "x": 340, "y": 84, "w": 210, "h": 116, "label": "Run queue" }
+  ],
+  "boxes": [
+    { "id": "cpu", "x": 660, "y": 118, "w": 180, "title": "Loop A", "titleId": "cpu-name", "sub": "runs now", "subId": "cpu-sub" }
+  ],
+  "lists": [
+    { "id": "wait-list", "x": 34, "y": 132, "gap": 22, "empty": "no process" },
+    { "id": "queue-list", "x": 358, "y": 132, "gap": 22, "empty": "no process" }
+  ],
+  "arrows": [
+    { "id": "wake", "path": "M226 142 H340" },
+    { "id": "next", "path": "M550 142 H660" },
+    { "id": "back", "path": "M750 166 V236 H445 V200" },
+    { "id": "sleep", "path": "M750 118 V22 H121 V84", "optional": true, "crossingAllowed": true }
+  ],
+  "steps": [
+    {
+      "phase": "Before the message",
+      "text": "The scheduler runs Loop A. Loop B is ready to run, so it is in the run queue. Counter waits for a message. It is not in the run queue and uses no CPU.",
+      "active": ["cpu"],
+      "lists": { "wait-list": ["Counter"], "queue-list": ["1. Loop B"] }
+    },
+    {
+      "phase": "The message",
+      "text": "A message for Counter arrives. The BEAM puts Counter at the end of the run queue. Loop A continues to run.",
+      "active": ["wake", "queue"],
+      "messages": { "wake": "message" },
+      "lists": { "wait-list": [], "queue-list": ["1. Loop B", { "text": "2. Counter", "style": "active" }] }
+    },
+    {
+      "phase": "The budget",
+      "text": "Loop A used its 4,000 reductions. The loop does not stop by itself, so the scheduler stops it and puts it at the end of the run queue. Loop B runs next.",
+      "active": ["back", "next", "cpu"],
+      "messages": { "back": "Loop A", "next": "Loop B" },
+      "texts": { "cpu-name": "Loop B" },
+      "lists": { "queue-list": [{ "text": "1. Counter", "style": "active" }, "2. Loop A"] }
+    },
+    {
+      "phase": "The budget",
+      "text": "Loop B used its 4,000 reductions too. It goes to the end of the run queue, and Counter runs.",
+      "active": ["back", "next", "cpu"],
+      "messages": { "back": "Loop B", "next": "Counter" },
+      "texts": { "cpu-name": "Counter", "cpu-sub": "adds 1 to its number" },
+      "lists": { "queue-list": ["1. Loop A", "2. Loop B"] }
+    },
+    {
+      "phase": "Counter waits again",
+      "text": "Counter needs only a few reductions for its message. Then it waits for the next message, leaves the scheduler, and Loop A runs again. Counter waited for one budget of each loop, and not for the end of a loop.",
+      "active": ["sleep", "next", "cpu"],
+      "messages": { "sleep": "Counter", "next": "Loop A" },
+      "texts": { "cpu-name": "Loop A", "cpu-sub": "runs now" },
+      "lists": { "wait-list": [{ "text": "Counter", "style": "done" }], "queue-list": ["1. Loop B"] }
+    }
+  ]
+}

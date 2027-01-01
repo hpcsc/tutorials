@@ -1,0 +1,64 @@
+{
+  "id": "one-process-each",
+  "title": "One process for each visitor",
+  "width": 880,
+  "height": 292,
+  "label": "Three visitors use one program. A supervisor starts one process for each visitor, and each process holds the cart of its visitor. The process of Bo fails and its cart is gone. The processes of Ann and Cy continue to run with their carts. The supervisor starts a new process for Bo with an empty cart.",
+  "frames": [
+    { "x": 236, "y": 16, "w": 628, "h": 260, "label": "One program on the BEAM" }
+  ],
+  "boxes": [
+    { "id": "ann", "x": 16, "y": 56, "w": 140, "title": "Ann", "sub": "a visitor", "shape": "person" },
+    { "id": "bo", "x": 16, "y": 132, "w": 140, "title": "Bo", "sub": "a visitor", "shape": "person" },
+    { "id": "cy", "x": 16, "y": 208, "w": 140, "title": "Cy", "sub": "a visitor", "shape": "person" },
+    { "id": "p-ann", "x": 260, "y": 56, "w": 250, "title": "Process for Ann", "sub": "cart: []", "subId": "cart-ann" },
+    { "id": "p-bo", "x": 260, "y": 132, "w": 250, "title": "Process for Bo", "titleId": "name-bo", "sub": "cart: []", "subId": "cart-bo" },
+    { "id": "p-cy", "x": 260, "y": 208, "w": 250, "title": "Process for Cy", "sub": "cart: []", "subId": "cart-cy" },
+    { "id": "sup", "x": 680, "y": 132, "w": 160, "title": "Supervisor", "sub": "starts the processes" }
+  ],
+  "arrows": [
+    { "id": "ann-in", "path": "M156 80 H260" },
+    { "id": "bo-in", "path": "M156 156 H260" },
+    { "id": "cy-in", "path": "M156 232 H260" },
+    { "id": "start-ann", "path": "M760 132 V80 H510" },
+    { "id": "start-bo", "path": "M680 156 H510" },
+    { "id": "start-cy", "path": "M760 180 V232 H510" }
+  ],
+  "steps": [
+    {
+      "phase": "Three visitors",
+      "text": "Ann, Bo and Cy open the shop. The supervisor starts one process for each visitor. Each process has its own memory, with an empty cart.",
+      "active": ["sup", "start-ann", "start-bo", "start-cy"]
+    },
+    {
+      "phase": "Three visitors",
+      "text": "Each visitor adds an item, and the process of that visitor makes a new cart. The three processes run at the same time. No process can read or change the cart of another process, so there is no lock.",
+      "active": ["ann-in", "bo-in", "cy-in", "p-ann", "p-bo", "p-cy"],
+      "messages": { "ann-in": "add tea", "bo-in": "add milk", "cy-in": "add rice" },
+      "texts": { "cart-ann": "cart: [\"tea\"]", "cart-bo": "cart: [\"milk\"]", "cart-cy": "cart: [\"rice\"]" }
+    },
+    {
+      "phase": "An error",
+      "warning": true,
+      "text": "Bo sends data that the code does not expect. The process of Bo stops with an error, and the BEAM frees its memory. The cart of Bo is gone.",
+      "active": ["bo-in"],
+      "messages": { "bo-in": "bad data" },
+      "failed": ["p-bo"],
+      "texts": { "cart-bo": "stopped, no memory" }
+    },
+    {
+      "phase": "An error",
+      "text": "The other processes do not notice the error. Ann adds another item, and the process of Ann makes a new cart as before.",
+      "active": ["ann-in", "p-ann"],
+      "messages": { "ann-in": "add milk" },
+      "texts": { "cart-ann": "cart: [\"milk\", \"tea\"]" }
+    },
+    {
+      "phase": "A new start",
+      "text": "The supervisor sees that the process of Bo stopped. It starts a new process for Bo, with an empty cart. The bad data is gone too.",
+      "active": ["start-bo", "sup", "p-bo"],
+      "failed": [],
+      "texts": { "name-bo": "New process for Bo", "cart-bo": "cart: []" }
+    }
+  ]
+}

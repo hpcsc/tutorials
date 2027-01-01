@@ -32,6 +32,13 @@ defmodule ErrorsTest do
     end
   end
 
+  describe "a transfer to the same account" do
+    test "adds the amount, because the last value of the key wins" do
+      assert Bank.transfer(%{"ann" => 100, "bo" => 0}, "ann", "ann", 30) ==
+               {:ok, %{"ann" => 130, "bo" => 0}}
+    end
+  end
+
   describe "exceptions" do
     test "rescue gets the exception struct" do
       result =

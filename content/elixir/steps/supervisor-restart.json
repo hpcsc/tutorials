@@ -1,0 +1,66 @@
+{
+  "id": "supervisor-restart",
+  "title": "A supervisor starts a child again",
+  "width": 880,
+  "height": 268,
+  "label": "A supervisor starts Counter with the count 0. A caller sends three increments, and the count is 3. An error stops Counter, and its state and its mailbox are gone. The supervisor gets an exit signal and calls start_link again. The new Counter has a new pid, the same name and the count 0.",
+  "boxes": [
+    { "id": "sup", "x": 350, "y": 16, "w": 220, "title": "Supervisor", "sub": "strategy: :one_for_one" },
+    { "id": "caller", "x": 16, "y": 180, "w": 170, "title": "Caller", "sub": "knows only the name" },
+    { "id": "counter", "x": 350, "y": 180, "w": 220, "title": "Counter", "sub": "count: 0", "subId": "state" }
+  ],
+  "texts": [
+    { "x": 640, "y": 190, "value": "The name Counter belongs to", "style": "muted" },
+    { "id": "name", "x": 640, "y": 214, "value": "#PID<0.150.0>", "style": "mono" }
+  ],
+  "arrows": [
+    { "id": "start", "path": "M400 64 V180" },
+    { "id": "exit", "path": "M520 180 V64" },
+    { "id": "call", "path": "M186 204 H350" }
+  ],
+  "steps": [
+    {
+      "phase": "The first start",
+      "text": "The supervisor calls Counter.start_link(0). The new process registers the name Counter and starts with the count 0. The process and the supervisor have a link.",
+      "active": ["start", "sup", "counter"],
+      "messages": { "start": "start_link(0)" }
+    },
+    {
+      "phase": "Normal work",
+      "text": "A caller sends three increments to the name Counter. The count is 3. It is only in the memory of this process.",
+      "active": ["call", "counter"],
+      "messages": { "call": ":increment" },
+      "texts": { "state": "count: 3" }
+    },
+    {
+      "phase": "An error",
+      "warning": true,
+      "text": "A message arrives that the code does not expect, and Counter stops with an error. The count and the messages in its mailbox are gone. The name belongs to no process. A call at this moment exits with :noproc.",
+      "active": ["call"],
+      "messages": { "call": "bad message" },
+      "failed": ["counter"],
+      "texts": { "state": "stopped, no memory", "name": "no process" }
+    },
+    {
+      "phase": "An error",
+      "text": "The link sends an exit signal to the supervisor. The supervisor traps exits, so it gets a message with the pid and the reason, and does not stop.",
+      "active": ["exit", "sup"],
+      "messages": { "exit": ":EXIT" }
+    },
+    {
+      "phase": "The second start",
+      "text": "The supervisor calls Counter.start_link(0) again, with the same argument as the first time. The new process has a new pid, the same name and the count 0.",
+      "active": ["start", "sup", "counter"],
+      "messages": { "start": "start_link(0)" },
+      "failed": [],
+      "texts": { "state": "count: 0", "name": "#PID<0.163.0>" }
+    },
+    {
+      "phase": "Normal work",
+      "text": "The caller uses the name, so its next message goes to the new process. The caller does not need to know that the old process stopped.",
+      "active": ["call", "counter"],
+      "messages": { "call": ":increment" },
+      "texts": { "state": "count: 1" }
+    }
+  ]
+}

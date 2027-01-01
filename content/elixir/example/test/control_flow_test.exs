@@ -77,6 +77,29 @@ defmodule ControlFlowTest do
   end
 
   describe "Enum and Stream" do
+    test "Enum runs each step for all numbers, and Stream runs all steps for each number" do
+      parent = self()
+
+      trace = fn step, value, x ->
+        send(parent, {:step, {step, x}})
+        value
+      end
+
+      run = fn module ->
+        1..4
+        |> module.map(&trace.(:map, &1 * 2, &1))
+        |> module.filter(&trace.(:filter, rem(&1, 4) == 0, div(&1, 2)))
+        |> Enum.take(1)
+
+        received(:step)
+      end
+
+      assert run.(Enum) ==
+               for(n <- 1..4, do: {:map, n}) ++ for(n <- 1..4, do: {:filter, n})
+
+      assert run.(Stream) == [map: 1, filter: 1, map: 2, filter: 2]
+    end
+
     test "a stream reads only the elements that the last step needs" do
       parent = self()
 

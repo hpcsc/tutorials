@@ -1,0 +1,58 @@
+{
+  "id": "selective-receive",
+  "title": "A receive skips the messages that do not match",
+  "width": 880,
+  "height": 236,
+  "label": "A process has two messages in its mailbox. Its receive accepts only a reply, so it skips both messages and waits. Another process sends a reply. The receive takes the reply out of the mailbox, and the two older messages stay there.",
+  "frames": [
+    { "x": 256, "y": 16, "w": 608, "h": 204, "label": "The receiver process" },
+    { "id": "mailbox", "x": 280, "y": 56, "w": 250, "h": 140, "label": "Mailbox, oldest message first" }
+  ],
+  "boxes": [
+    { "id": "sender", "x": 16, "y": 102, "w": 150, "title": "Other process", "sub": "has the answer" },
+    { "id": "receive", "x": 630, "y": 102, "w": 210, "title": "receive", "sub": "runs other code", "subId": "pattern" }
+  ],
+  "lists": [
+    { "id": "messages", "x": 298, "y": 106, "gap": 26, "style": "mono", "empty": "no message" }
+  ],
+  "arrows": [
+    { "id": "send", "path": "M166 126 H280" },
+    { "id": "take", "path": "M530 126 H630" }
+  ],
+  "steps": [
+    {
+      "phase": "Before the receive",
+      "text": "Two messages arrived while the process ran other code. They wait in the mailbox in the order of their arrival.",
+      "active": ["mailbox"],
+      "lists": { "messages": ["{:log, \"start\"}", ":tick"] }
+    },
+    {
+      "phase": "The receive",
+      "text": "The process runs a receive that accepts only {:reply, value}. It compares the oldest message with this pattern. The message does not match, so it stays in the mailbox.",
+      "active": ["receive"],
+      "texts": { "pattern": "{:reply, value} -> value" },
+      "lists": { "messages": [{ "text": "{:log, \"start\"}", "style": "active" }, ":tick"] }
+    },
+    {
+      "phase": "The receive",
+      "text": "The second message does not match either. No message is left to compare, so the process leaves the run queue and waits. Both messages stay.",
+      "active": ["receive"],
+      "lists": { "messages": ["{:log, \"start\"}", { "text": ":tick", "style": "active" }] }
+    },
+    {
+      "phase": "The reply",
+      "text": "Another process sends the reply. The BEAM puts it at the end of the mailbox, and the receiver goes back to a run queue.",
+      "active": ["send", "sender"],
+      "messages": { "send": ":reply" },
+      "lists": { "messages": ["{:log, \"start\"}", ":tick", { "text": "{:reply, 42}", "style": "active" }] }
+    },
+    {
+      "phase": "The reply",
+      "text": "The new message matches. The receive takes it out of the mailbox and returns 42. The two older messages are still there, and a later receive can take them.",
+      "active": ["take", "receive"],
+      "messages": { "take": "42" },
+      "texts": { "pattern": "returns 42" },
+      "lists": { "messages": ["{:log, \"start\"}", ":tick"] }
+    }
+  ]
+}

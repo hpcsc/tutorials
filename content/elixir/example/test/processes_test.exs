@@ -30,6 +30,29 @@ defmodule ProcessesTest do
       assert_received {:log, "first"}
     end
 
+    test "a receive with no message that matches waits, and a later reply ends the wait" do
+      parent = self()
+
+      pid =
+        spawn(fn ->
+          value =
+            receive do
+              {:reply, value} -> value
+            end
+
+          send(parent, {:got, value, Process.info(self(), :messages)})
+        end)
+
+      send(pid, {:log, "start"})
+      send(pid, :tick)
+      wait_until(fn -> Process.info(pid, :status) == {:status, :waiting} end)
+      assert Process.info(pid, :messages) == {:messages, [{:log, "start"}, :tick]}
+
+      send(pid, {:reply, 42})
+
+      assert_receive {:got, 42, {:messages, [{:log, "start"}, :tick]}}, 1_000
+    end
+
     test "messages from one sender arrive in the order of the sends" do
       for n <- 1..100, do: send(self(), {:n, n})
 
@@ -105,6 +128,13 @@ defmodule ProcessesTest do
         |> Enum.map(fn {:ok, upper} -> upper end)
 
       assert result == ["A", "B", "C"]
+    end
+  end
+
+  defp wait_until(condition) do
+    unless condition.() do
+      Process.sleep(1)
+      wait_until(condition)
     end
   end
 end

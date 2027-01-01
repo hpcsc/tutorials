@@ -36,6 +36,10 @@ defmodule FunctionsTest do
       assert_raise FunctionClauseError, fn -> Sign.describe(Enum.random([2.5])) end
       assert_raise FunctionClauseError, fn -> Sign.describe(Enum.random(["7"])) end
     end
+
+    test "the pattern 0 does not match the float 0.0" do
+      assert_raise FunctionClauseError, fn -> Sign.describe(Enum.random([0.0])) end
+    end
   end
 
   describe "short forms" do

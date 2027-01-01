@@ -8,30 +8,19 @@ weight: 1
 ---
 # Elixir for Python, Go, and C# Developers: Syntax, Concepts, and the Erlang Runtime
 
-Elixir is a functional language with dynamic types. It runs on the BEAM, the virtual machine of Erlang. This tutorial teaches Elixir through the languages that you know: Python, Go and C#.
+Elixir is a programming language for programs that do many things at the same time and must continue to run when one of them fails, such as web servers and chat systems. It is a functional language with dynamic types. It runs on the BEAM, the virtual machine of the language Erlang.
 
-For each part of the language, the tutorial shows how to read the syntax and what the compiler and the BEAM do with the code. It also shows where Elixir works against the habits of your other language.
+This tutorial teaches Elixir to a developer who knows Python, Go or C#. It starts with one small function and one small process. Then it explains each part of the language: how to read the syntax, what the compiler and the BEAM do with the code, and where Elixir works against the habits of your other language. You do not need to know Erlang or another functional language.
 
 <!--more-->
 
-The example project is in the `example/` folder beside the Markdown file of this tutorial. It is the project that `mix new greeter --sup` makes, with the modules of this tutorial added. Each Elixir code block and each `iex>` output in this tutorial comes from that project, and its tests check the outputs. The code in Python, Go and C# is for comparison only. It is not in the project.
+To follow the text, you must know one programming language well. The comparisons use Python, Go and C#. Skip the code and the columns of a language that you do not know. The links to other tutorials give more detail, and you can skip them too.
 
-| Software | Version |
-| --- | --- |
-| Elixir | 1.20.4 |
-| Erlang/OTP | 29.1, with ERTS 17.1 |
-
-The project has no dependencies. To run the tests, or to type the `iex>` examples into the shell with the project loaded:
-
-```console
-cd example
-mix test
-iex -S mix
-```
+The code runs with Elixir 1.20.4 and Erlang/OTP 29. Section 2 shows how to install both.
 
 ## Contents
 
-1. [Five Ideas That Change How You Write Code](#1-five-ideas-that-change-how-you-write-code)
+1. [What Elixir Is](#1-what-elixir-is)
 2. [Tools and the Interactive Shell](#2-tools-and-the-interactive-shell)
 3. [How the BEAM Runs Your Code](#3-how-the-beam-runs-your-code)
 4. [Basic Types and Operators](#4-basic-types-and-operators)
@@ -48,27 +37,108 @@ iex -S mix
 15. [Traps for Each Background](#15-traps-for-each-background)
 16. [Next Steps](#16-next-steps)
 
-## 1. Five Ideas That Change How You Write Code
+## 1. What Elixir Is
 
-Most surprises for a Python, Go or C# developer come from five ideas. Learn them before the syntax.
+### Many Users in One Program
 
-1. **All data is immutable.** No function can change a value. A function that "updates" a map returns a new map, and the old map stays the same.
-2. **`=` is a match, not an assignment.** The left side is a pattern. Elixir binds the variables in the pattern so that the two sides are equal. If it cannot, it raises an error.
-3. **Modules hold functions, and data holds no behaviour.** Elixir has no classes, no objects, no methods and no inheritance.
-4. **Concurrency uses isolated processes.** A process is a small unit of execution with its own memory. Processes share nothing. They send messages to each other.
-5. **Supervisors handle failure.** A process that meets an unexpected error crashes. A supervisor process starts it again in a known good state.
+A web shop has 10,000 visitors at the same time, and one program serves all of them. The program has two problems:
 
-Each idea has a partial equivalent in the languages that you know:
+- **Shared data.** Two parts of the program run at the same time and change the same data. Without a lock, the data can become wrong. With many locks, the program becomes slow and difficult to understand.
+- **Errors.** One visitor sends data that the code does not expect, and the code fails. This error must not stop the program for the other 9,999 visitors.
+
+Telephone exchanges had the same problems in the 1980s: many calls at the same time, and no time to stop. The company Ericsson made the language Erlang for them. A virtual machine, the BEAM, runs the Erlang code. Elixir is a newer language for the same virtual machine. It has its own syntax and its own tools, and it can call each Erlang library.
+
+Elixir has an answer to each problem. No code can change a value that exists, and separate parts of the program run in separate processes. The next two parts show both answers in small pieces of code.
+
+### A Function Returns New Data
+
+This is a complete Elixir module:
+
+```elixir
+defmodule Cart do
+  def add(items, item) do
+    [item | items]
+  end
+end
+```
+
+`defmodule` starts a **module**, a group of functions with a name. `def` defines a function. The function `add` gets a list and one item, and `[item | items]` makes a new list with the item at the front. A function returns the value of its last line, so Elixir has no `return`.
+
+The Elixir shell has the name `iex`. In this tutorial, you type the text after `iex>`, and the shell prints the line below it. When a result is not important, the tutorial leaves it out.
+
+```elixir
+iex> cart = ["tea"]
+["tea"]
+iex> Cart.add(cart, "milk")
+["milk", "tea"]
+iex> cart
+["tea"]
+```
+
+The last result shows the first rule of Elixir: `cart` is still the same list. `Cart.add` cannot change the list. It can only return a new list. All data in Elixir is **immutable**, which means that no code can change a value after the value exists. When you give a list to a function, you know that your list stays the same.
+
+To continue with the new list, give it a name: `cart = Cart.add(cart, "milk")`.
+
+The cart is not an object, and `add` is not a method of the cart. The cart is plain data, and the module holds functions that work with this data. Elixir has no classes.
+
+### A Process Runs Code on Its Own
+
+A **process** is a piece of code that runs, together with its own memory. It is a part of the BEAM, and not a process of the operating system. It is so small that one program can have hundreds of thousands of processes. The function `spawn` starts one:
+
+```elixir
+iex> spawn(fn -> IO.puts("Hello from a new process") end)
+Hello from a new process
+#PID<0.112.0>
+```
+
+`fn -> ... end` is a function without a name. `spawn` starts a process that runs this function, and returns the **pid** of the process, its identifier. The process ends when the function ends.
+
+The shell is a process too. Now start a process that fails:
+
+```elixir
+iex> spawn(fn -> raise "no connection" end)
+#PID<0.113.0>
+
+13:33:19.275 [error] Process #PID<0.113.0> raised an exception
+** (RuntimeError) no connection
+iex> Cart.add(["tea"], "milk")
+["milk", "tea"]
+```
+
+The error stopped only the new process, and the BEAM wrote it to the log. The shell runs in another process, so the next line works.
+
+The web shop can use the same idea. Each visitor gets a process, and the process holds the cart of that visitor. One more process, the **supervisor**, starts these processes. When a process fails, the supervisor starts a new process in its place:
+
+![Three visitors use one program. A supervisor starts one process for each visitor, and each process holds the cart of its visitor. The process of Bo fails and its cart is gone. The processes of Ann and Cy continue to run with their carts. The supervisor starts a new process for Bo with an empty cart.](steps/one-process-each.svg)
+
+The processes do not share memory, so they need no locks. When two processes must work together, they send **messages** to each other, and each message is a copy of the data. Section 10 shows messages, and section 11 shows supervisors.
+
+The diagram also shows the cost: the cart of Bo is gone, because it was only in the memory of the process. Data that must survive an error goes outside the process, for example into a database.
+
+### Words That Come Back in Each Section
+
+| Word | Meaning |
+| --- | --- |
+| Module | A group of functions with a name, such as `Cart` |
+| `Cart.add/2` | The function `add` with two arguments, in the module `Cart`. Elixir writes the number of arguments after the name |
+| Process | A piece of code that runs on its own, with its own memory |
+| Pid | The identifier of a process |
+| Message | A copy of some data that one process sends to another process |
+| Mailbox | The place where the messages for one process wait, in the order of their arrival |
+| Supervisor | A process that starts other processes, and starts them again when they fail |
+| BEAM | The virtual machine that runs the code and all the processes |
+| OTP | The standard library of Erlang. It has ready parts for processes, such as servers and supervisors |
+
+### The Nearest Equivalents in Python, Go and C#
+
+Each of these ideas has a partial equivalent in the languages that you know:
 
 | Idea | Python | Go | C# |
 | --- | --- | --- | --- |
-| Immutable data | `tuple`, `frozenset`, frozen `dataclass` | none. Assignment copies a struct, but slices and maps share memory | `record`, `readonly struct`, `ImmutableList<T>` |
-| `=` as a match | tuple assignment `a, b = pair`, the `match` statement | more than one return value | deconstruction, `switch` patterns |
-| Functions in modules | a module of functions | a package of functions | a `static class` |
-| Isolated processes | `multiprocessing` (OS processes) | goroutines, but with shared memory | actors in Akka.NET or Orleans |
-| Supervisors | systemd or Kubernetes, at the level of the OS | none in the standard library | supervision in Akka.NET |
-
-Section 5 explains the first two ideas, section 8 the third, section 10 the fourth and section 11 the fifth. Section 3 comes first, because the runtime explains why the ideas work together.
+| Immutable data (section 5) | `tuple`, `frozenset`, frozen `dataclass` | none. Assignment copies a struct, but slices and maps share memory | `record`, `readonly struct`, `ImmutableList<T>` |
+| Functions in modules, and no classes (section 8) | a module of functions | a package of functions | a `static class` |
+| Processes with their own memory (section 10) | `multiprocessing` (OS processes) | goroutines, but with shared memory | actors in Akka.NET or Orleans |
+| Supervisors (section 11) | systemd or Kubernetes, at the level of the OS | none in the standard library | supervision in Akka.NET |
 
 ## 2. Tools and the Interactive Shell
 
@@ -146,9 +216,11 @@ Start the shell with `iex`. Inside a project, start it with `iex -S mix`. Then t
 
 To stop the shell, press Ctrl+C two times.
 
+To run the code of this tutorial, put each module in a file in `lib/`, for example `lib/cart.ex`. Type `recompile` in the shell, and then type the `iex>` lines. You can also paste a module directly into the shell.
+
 ## 3. How the BEAM Runs Your Code
 
-This section gives the model of the runtime. The later sections refer back to it. The desk at the top of the page is a live model of the same rules: two schedulers with their run queues, and processes with a mailbox, a heap and a count of reductions.
+This section shows two things: how source code becomes machine code, and how one BEAM runs many processes at the same time. You can read sections 4 to 9 without it. If you want to see the syntax first, go to section 4, and come back before section 10.
 
 ### From Source Code to Machine Code
 
@@ -194,14 +266,16 @@ Erlang/OTP 29 [erts-17.1] [source] [64-bit] [smp:12:12] [ds:12:12:10] [async-thr
 - `ds:12:12:10`: 12 dirty CPU schedulers, 12 of them online, and 10 dirty I/O schedulers.
 - `jit`: BeamAsm compiles the bytecode.
 
-An Elixir process is not an OS process and not an OS thread. It is a data structure in the BEAM: a stack and a heap in one block of memory, a mailbox, and some flags. In the example project, a new process uses 2,624 bytes: 328 words of 8 bytes. 233 of these words are the heap and the stack. One instance of the BEAM is a **node**. By default, a node accepts 1,048,576 processes at the same time. The `+P` flag of `erl` changes this limit.
+An Elixir process is not an OS process and not an OS thread. It is a data structure in the BEAM: a stack and a heap in one block of memory, a mailbox, and some flags. On Erlang/OTP 29, a new process uses 2,624 bytes: 328 words of 8 bytes. 233 of these words are the heap and the stack. One instance of the BEAM is a **node**. By default, a node accepts 1,048,576 processes at the same time. The `+P` flag of `erl` changes this limit.
 
 ![One OS process, the BEAM node. Inside it, two scheduler threads, each with a run queue. Scheduler 1 runs a process and has two processes in its run queue. Scheduler 2 runs a process and has one in its run queue. Three processes wait in receive outside the run queues and use no CPU. Each process has a stack and a heap in one block, a mailbox, and a count of reductions. Below the schedulers, areas that all processes share: the binaries of more than 64 bytes with a reference count, the atom table, ETS tables, and the code and literals of the loaded modules. Beside them, the dirty CPU and dirty I/O schedulers for long native code.](images/node-schedulers.svg)
+
+Two names in the diagram come back later. An ETS table is a key-value table in memory (section 11). A NIF is a function written in C that Elixir code can call.
 
 | | Python thread | asyncio task | goroutine | C# `Task` | Elixir process |
 | --- | --- | --- | --- | --- | --- |
 | Who schedules it | the OS, but the GIL lets one thread run Python code at a time | the event loop | the Go runtime | the .NET thread pool | the BEAM |
-| When it gives up the CPU | when the OS decides, or when it releases the GIL | at an `await` | when it waits for I/O, a channel or a lock, or when the runtime preempts it | at an `await` | after a budget of reductions, or at a `receive` |
+| When it gives up the CPU | when the OS decides, or when it releases the GIL | at an `await` | when it waits for I/O, a channel or a lock, or when the runtime preempts it | at an `await` | after a fixed amount of work, or when it waits for a message |
 | Memory | shared with all threads | shared | shared | shared | private heap |
 | Communication | shared objects and locks, `queue.Queue` | shared objects, `asyncio.Queue` | channels, or shared memory and a mutex | shared objects and `lock`, `Channel<T>` | messages to a mailbox |
 | An unhandled error | stops the thread. Other threads continue | goes into the task result | a panic stops the whole program | goes into the task result | stops the process. Linked processes get an exit signal |
@@ -210,7 +284,11 @@ Since Python 3.13, an optional build of Python has no GIL. The default build sti
 
 ### Reductions: How the BEAM Preempts a Process
 
-A scheduler gives each process a budget of 4,000 reductions. The budget is the constant `CONTEXT_REDS` in `erts/emulator/beam/erl_vm.h` of OTP 29.1. A reduction is a unit of work. A function call costs one reduction, and a built-in function costs reductions in proportion to its work. When a process uses its budget, the scheduler puts it at the end of the run queue and runs the next process. A process that waits in `receive` leaves the run queue and uses no CPU.
+A scheduler gives each process a budget of 4,000 reductions. The budget is the constant `CONTEXT_REDS` in `erts/emulator/beam/erl_vm.h` of OTP 29.1. A reduction is a unit of work. A function call costs one reduction, and a built-in function costs reductions in proportion to its work. When a process uses its budget, the scheduler puts it at the end of the run queue and runs the next process. A process that waits for a message leaves the run queue and uses no CPU. The construct `receive` does this wait (section 10).
+
+The diagram shows one scheduler with three processes. Two of them are loops that never end. The third one, `Counter`, waits for messages and adds 1 to a number for each message:
+
+![One scheduler runs two busy loops, and Counter waits for a message. The message puts Counter at the end of the run queue. Each loop runs until its budget of 4,000 reductions is used, and then goes to the end of the run queue. Counter then runs, handles the message, and waits again.](steps/time-slices.svg)
 
 Therefore a process in an infinite loop does not block the other processes. `Spin.forever/0` loops and never waits:
 
@@ -220,21 +298,20 @@ defmodule Spin do
 end
 ```
 
-This test starts two loops for each scheduler. Then it measures a sleep of 100 ms in the test process:
+Start two of these loops for each scheduler. Then measure a sleep of 100 ms in the shell:
 
 ```elixir
-test "a sleep of 100 ms ends while busy loops run on every scheduler" do
-  spinners = for _ <- 1..(System.schedulers_online() * 2), do: spawn(&Spin.forever/0)
-
-  {microseconds, :ok} = :timer.tc(fn -> Process.sleep(100) end)
-
-  assert Enum.all?(spinners, &Process.alive?/1)
-  assert div(microseconds, 1000) >= 100
-  Enum.each(spinners, &Process.exit(&1, :kill))
-end
+iex> loops = for _ <- 1..(System.schedulers_online() * 2), do: spawn(&Spin.forever/0)
+iex> {microseconds, :ok} = :timer.tc(fn -> Process.sleep(100) end)
+iex> div(microseconds, 1000)
+100
+iex> Enum.all?(loops, &Process.alive?/1)
+true
+iex> Enum.each(loops, &Process.exit(&1, :kill))
+:ok
 ```
 
-The sleep ends, and the loops still run. Without preemption, the sleep never ends. On the computer of the example, the sleep took 100 ms, although each scheduler had two loops to run. The test process wakes up, goes into a run queue, and runs after the loops ahead of it use one budget each.
+`:timer.tc/1` runs a function and returns its time in microseconds. The sleep ends after about 100 ms, and all the loops still run. Without preemption, the sleep never ends. The shell wakes up, goes into a run queue, and runs after the loops ahead of it use one budget each. A trace of one scheduler with two such loops showed about 2 microseconds for one budget.
 
 Compare the other runtimes:
 
@@ -242,9 +319,7 @@ Compare the other runtimes:
 - **C#:** a CPU loop in `async` code holds a thread of the thread pool. The pool adds threads slowly.
 - **Go:** since Go 1.14, the runtime interrupts a long loop with a signal. Go is close to the BEAM here.
 
-**Trap:** the budget applies only to Elixir and Erlang code. A NIF, a function written in C, runs until it returns. The Erlang documentation tells a NIF to return within 1 millisecond. A longer NIF must run on a dirty scheduler. Otherwise it delays all processes in the run queue of its scheduler.
-
-<!-- @w-slice -->
+**Trap:** the budget applies only to Elixir and Erlang code. A NIF runs until it returns. The Erlang documentation tells a NIF to return within 1 millisecond. A longer NIF must run on a dirty scheduler. Otherwise it delays all processes in the run queue of its scheduler.
 
 ### One Heap for Each Process
 
@@ -257,7 +332,7 @@ Each process has its own heap. The garbage collector works on one process at a t
 | CLR | one heap | generational, with background collection and pauses for all threads |
 | BEAM | one heap for each process | generational and copies the data, for each process separately |
 
-A new process starts with a heap of 233 words. A short job that needs less memory ends before its first collection. The tests of the example show both cases: a process that sums 50 numbers ends with no collection, and a process that builds a list of 10,000 numbers collects its own heap. Phoenix runs each connection and each LiveView in its own process, so most garbage goes away with the process.
+A new process starts with a heap of 233 words. A short job that needs less memory ends before its first collection. On OTP 29, a process that sums 50 numbers ends with no collection. A process that builds a list of 10,000 numbers collects its own heap. Phoenix, the usual web framework for Elixir, runs each connection in its own process, so most garbage goes away with the process.
 
 A binary of more than 64 bytes is not on a heap. It is in a shared area, with a count of the references to it. The BEAM frees the binary when the last reference goes away.
 
@@ -268,7 +343,7 @@ A binary of more than 64 bytes is not on a heap. It is in a shared area, with a 
 
 ### How the BEAM Stores Each Value
 
-The BEAM stores each value as a term of one word. Some values fit inside that word, with a tag. They are immediate, and they use no heap. The other values have a pointer in the word, and their data is on the heap. `:erts_debug.size/1` returns the number of heap words of a value. It is a debug function of the BEAM, not a public API. The example measured these sizes on a 64-bit system:
+The BEAM stores each value as a term of one word. Some values fit inside that word, with a tag. They are immediate, and they use no heap. The other values have a pointer in the word, and their data is on the heap. `:erts_debug.size/1` returns the number of heap words of a value. It is a debug function of the BEAM, not a public API. These sizes come from Erlang/OTP 29 on a 64-bit system:
 
 | Value | How the BEAM stores it | Heap words |
 | --- | --- | --- |
@@ -290,7 +365,7 @@ A small integer has 60 bits on a 64-bit system, so it holds the values from -2<s
 
 When a process sends a message to another process of the same node, the BEAM copies the message into memory that belongs to the receiver. The two processes never share memory that can change, so they need no lock. The Erlang efficiency guide names two exceptions:
 
-- **A binary of more than 64 bytes.** The BEAM copies only the reference, and adds 1 to the reference count. A test in the example sees the same binary in both processes, with the count 2.
+- **A binary of more than 64 bytes.** The BEAM copies only the reference, and adds 1 to the reference count. After the send, `Process.info(pid, :binary)` shows the same binary in both processes, with the count 2.
 - **A literal, a constant in the code of a module.** The BEAM does not copy it.
 
 A message to a process on another node is different. The BEAM encodes it in the external term format and sends it through a TCP connection.
@@ -307,30 +382,27 @@ A message to a process on another node is different. The BEAM encodes it in the 
 
 Send small messages, such as IDs. To send a large map to 10,000 processes costs 10,000 copies.
 
-**Trap:** the copy does not keep shared parts. In `{list, list}`, the tuple holds two pointers to one list of 100 numbers, so the tuple uses 203 words. The receiver gets two separate lists, 403 words. This test from the example shows it:
+**Trap:** the copy does not keep shared parts. In `{list, list}`, the tuple holds two pointers to one list of 100 numbers, so the tuple uses 203 words. The receiver gets two separate lists, 403 words. You can see it in the shell:
 
 ```elixir
-list = Enum.to_list(1..String.to_integer("100"))
-pair = {list, list}
-parent = self()
-
-pid =
-  spawn(fn ->
-    receive do
-      message -> send(parent, {:size, :erts_debug.size(message)})
-    end
-  end)
-
-send(pid, pair)
-
-assert :erts_debug.size(pair) == 203
-assert :erts_debug.flat_size(pair) == 403
-assert_receive {:size, 403}
+iex> list = Enum.to_list(1..100)
+iex> pair = {list, list}
+iex> {:erts_debug.size(pair), :erts_debug.flat_size(pair)}
+{203, 403}
+iex> shell = self()
+iex> pid = spawn(fn ->
+...>   receive do
+...>     message -> send(shell, {:size, :erts_debug.size(message)})
+...>   end
+...> end)
+iex> send(pid, pair)
+iex> receive do
+...>   {:size, words} -> words
+...> end
+403
 ```
 
-`:erts_debug.flat_size/1` gives the size without shared parts: the size after a copy. The test builds the number 100 from a string, so that the compiler cannot make the list a literal.
-
-<!-- @w-copy -->
+`:erts_debug.flat_size/1` gives the size without shared parts: the size after a copy. `self/0` returns the pid of the process that calls it. The new process measures the message that it received, and sends the size back to the shell.
 
 ### Atoms Stay Forever
 
@@ -422,7 +494,9 @@ iex> Enum.sort([:b, 3, "x", {1}, [1], %{}])
 [3, :b, {1}, %{}, [1], "x"]
 ```
 
-This order has a trap. `<` on two structs compares their fields as a map, not the values that they represent. Two maps of the same size compare their keys first, then their values in the order of the keys. For a `Date`, the order of the keys puts `day` before `month` and `year`. Use the `compare/2` function of the module:
+This order has two traps. The first one is `nil`. It is an atom, and each atom is greater than each number, so `nil > 18` is `true`. A missing age passes the test `age > 18`.
+
+The second trap is a struct, a map with a name such as `Date` (section 8). `<` on two structs compares their fields as a map, not the values that they represent. Two maps of the same size compare their keys first, then their values in the order of the keys. For a `Date`, the order of the keys puts `day` before `month` and `year`. Use the `compare/2` function of the module:
 
 ```elixir
 iex> feb = ~D[2026-02-01]
@@ -434,8 +508,6 @@ iex> Date.compare(feb, dec)
 ```
 
 The compiler warns about `<` on a struct in a compiled module, but only when it knows the type: `comparison with structs found`. The shell does not type-check what you type, so it gives no warning.
-
-<!-- @w-compare -->
 
 ### Strings
 
@@ -451,7 +523,7 @@ A string is a binary of UTF-8 bytes. Each language counts the length of the same
 
 `String.length/1` reads the whole string. `byte_size/1` reads a field of the binary and takes constant time.
 
-<!-- @w-length -->
+One character can have more than one form in Unicode. `"é"` is one code point of 2 bytes, and `"e\u0301"` is the letter `e` with an accent, 3 bytes. Both have the length 1, but `==` compares the bytes and returns `false`. `String.equivalent?/2` returns `true` for them.
 
 A **charlist** is a list of integers, for the Erlang libraries that need one. The shell shows a list of printable integers as a charlist. This surprises many new users:
 
@@ -473,7 +545,7 @@ iex> Map.put(%{a: 1}, :name, 2)
 %{name: 2, a: 1}
 ```
 
-In OTP 29, a small map with atom keys sorts them by an internal index of the atom table, not by name. The order can change from one node to another: a plain `iex` without the project printed `%{c: 3, a: 2, b: 1}` for the same map. When the order is important, use a list or a keyword list, or sort the keys.
+In OTP 29, a small map with atom keys sorts them by an internal index of the atom table, not by name. The order can change from one node to another: another shell printed `%{c: 3, a: 2, b: 1}` for the same map. When the order is important, use a list or a keyword list, or sort the keys.
 
 ### Names
 
@@ -529,7 +601,7 @@ iex> list = [1 | tail]
 [1, 2, 3]
 ```
 
-`[1 | tail]` makes one new list cell. The cell holds `1` and a pointer to `tail`. A test in the example checks with `:erts_debug.same/2` that `tl(list)` and `tail` are the same term in memory.
+`[1 | tail]` makes one new list cell. The cell holds `1` and a pointer to `tail`. `tl(list)` returns the list without its first element, and `:erts_debug.same(tl(list), tail)` returns `true`: both are the same data in memory.
 
 ![Top: list points to a new cell that holds 1, and the cell points to the cells 2 and 3, which tail also points to. Nothing is copied. Bottom: list ++ [4] copies the cells 1, 2 and 3 of the left list into new cells, and the last new cell points to the cell 4. The old list stays as it was.](images/list-sharing.svg)
 
@@ -572,7 +644,7 @@ Go had this problem with loop variables until Go 1.22. C# 5 fixed it for `foreac
 
 ### Patterns
 
-`=` compares the shape of the left side with the value on the right side. It binds the variables on the left side. It raises `MatchError` if the shapes are different.
+In Elixir, `=` is a **match**, not an assignment. The left side is a pattern. `=` compares the shape of the pattern with the value on the right side, and binds the variables in the pattern. It raises `MatchError` if the shapes are different. The line `x = 1` is the simplest match: the pattern `x` accepts any value.
 
 ```elixir
 iex> {:ok, value} = {:ok, 42}
@@ -616,9 +688,7 @@ iex> name
 "Ann"
 ```
 
-<!-- @w-match -->
-
-Python 3.10 and C# also have patterns, but only in some statements. Go has no patterns. A type switch is the nearest feature. These two blocks are Python and C#, and the Elixir block after them does the same work:
+You know a small form of a match from `a, b = pair` in Python, from deconstruction in C#, and from functions in Go that return more than one value. Python 3.10 and C# also have full patterns, but only in some statements. Go has no patterns. A type switch is the nearest feature. These two blocks are Python and C#, and the Elixir block after them does the same work:
 
 ```python
 match shape:
@@ -701,7 +771,7 @@ In a compiled module, Elixir 1.20 finds this error before the program runs. It i
 
 ### The Short Forms in a Definition
 
-`def area(shape), do: shape` and a `def` with a `do ... end` block are the same definition. The parser turns the block into the keyword list `[do: shape]`, and the keyword list is the last argument of `def`. Parentheses around the arguments of a call are optional, so the whole line is a call of the macro `def` with two arguments. The AST of the block form shows the keyword list, and a test in the example checks that the one-line form gives the same AST:
+`def area(shape), do: shape` and a `def` with a `do ... end` block are the same definition. The parser turns the block into the keyword list `[do: shape]`, and the keyword list is the last argument of `def`. Parentheses around the arguments of a call are optional, so the whole line is a call of the macro `def` with two arguments. The AST of the block form shows the keyword list. The one-line form gives the same AST:
 
 ```elixir
 iex> quote do
@@ -732,11 +802,9 @@ end
 
 A guard can use only a fixed set of expressions: type checks such as `is_integer/1`, comparisons, arithmetic and some functions of `Kernel`. It cannot call your functions. This rule makes sure that a guard has no side effects and finishes quickly. To give a name to a guard, use `defguard`.
 
-`Sign.describe(2.5)` and `Sign.describe("7")` match no clause, because each guard needs an integer. Elixir raises `FunctionClauseError`.
+`Sign.describe(2.5)` and `Sign.describe("7")` match no clause, because each guard needs an integer. Elixir raises `FunctionClauseError`. `Sign.describe(0.0)` raises the same error, because the pattern `0` matches only the integer 0 and not the float.
 
 **Trap:** an error inside a guard does not raise. The guard fails, and Elixir tries the next clause. Outside a guard, `map_size([1, 2])` raises `BadMapError`. In the guard `when map_size(x) > 0`, a list only makes the clause fail.
-
-<!-- @w-clauses -->
 
 ### No `return` Statement
 
@@ -797,7 +865,7 @@ string.Join(" ", "the cat the dog".Split(' ').Distinct().Order());
 
 Python reads from the inside out. C# reads from left to right because of extension methods. The Elixir pipe also reads from left to right, and it needs no extension methods. It works because each function in the standard library takes its main data as the first argument. Follow this rule in your own functions.
 
-The pipe is a macro. The compiler rewrites the pipe into nested calls, so it has no cost when the program runs. A test in the example expands `"a b" |> String.split() |> length()` and gets `length(String.split("a b"))`.
+The pipe is a macro. The compiler rewrites the pipe into nested calls, so it has no cost when the program runs. It turns `"a b" |> String.split() |> length()` into `length(String.split("a b"))`.
 
 ### Recursion and Tail Calls
 
@@ -854,7 +922,7 @@ iex> size
 :big
 ```
 
-A variable that you bind inside `if`, `case` or another block is not visible outside the block. In Python, a variable that you set inside an `if` stays in the scope of the function. To get a value out of a block, bind the result of the block. This code is the first form of a test in the example:
+A variable that you bind inside `if`, `case` or another block is not visible outside the block. In Python, a variable that you set inside an `if` stays in the scope of the function. To get a value out of a block, bind the result of the block. This code does not do what a Python developer expects:
 
 ```elixir
 x = 1
@@ -941,9 +1009,9 @@ iex> 1..1_000_000_000 |> Stream.map(&(&1 * 2)) |> Stream.filter(&(rem(&1, 3) == 
 [6, 12, 18]
 ```
 
-This pipeline reads only the first nine numbers of the range. A test in the example counts them. With `Enum.map/2`, the pipeline makes a list of one billion elements first.
+This pipeline reads only the first nine numbers of the range. With `Enum.map/2` and `Enum.filter/2`, the pipeline makes a list of one billion elements first.
 
-<!-- @w-stream -->
+The order of the work is different too. With `Enum`, the first step handles each number before the second step starts. With `Stream`, the number 1 goes through all the steps, then the number 2, and the pipeline stops at the third result.
 
 ## 8. Data Models Without Classes
 
@@ -1093,7 +1161,7 @@ Elixir checks types when the program runs, as Python does. Three tools give more
 1. **Typespecs** document a function. They have no effect when the program runs:
 
    ```elixir
-   @type role :: :member | :admin
+   @type t :: %__MODULE__{}
    @spec promote(t()) :: t()
    ```
 
@@ -1118,8 +1186,6 @@ Elixir checks types when the program runs, as Python does. Three tools give more
 
        binary()
    ```
-
-The typespec lines are an example only: the `User` module of the project has no typespecs. A test in the example compiles `label/1` and checks the warning.
 
 A type warning does not stop the build, as a type error does in Go and C#. Run `mix compile --warnings-as-errors` in CI to make each warning stop the build.
 
@@ -1183,9 +1249,7 @@ iex> Bank.transfer(accounts, "bo", "ann", 30)
 
 `Map.fetch/2` returns the bare atom `:error` for a key that does not exist, and the `else` branch turns it into `{:error, :unknown_account}`. If no clause of `else` matches, `with` raises `WithClauseError`.
 
-<!-- @w-with -->
-
-The widget also shows a bug of `Bank`. A transfer from `"ann"` to `"ann"` writes the key `"ann"` two times in one update. The last value wins, so the transfer adds 30 to the account. A real `transfer/4` needs a clause for this case.
+`Bank` still has a bug. A transfer from `"ann"` to `"ann"` writes the key `"ann"` two times in one update. The last value wins, so the transfer adds 30 to the account. A real `transfer/4` needs a clause for this case.
 
 ### Exceptions
 
@@ -1259,16 +1323,18 @@ iex> receive do
 ### The Rules of the Mailbox
 
 - Each process has one mailbox, and only that process reads it.
-- `send/2` never waits. The mailbox has no size limit. A test in the example sends 10,000 messages to a process that never reads them, and all 10,000 wait in its mailbox.
+- `send/2` never waits. The mailbox has no size limit. If you send 10,000 messages to a process that never reads them, all 10,000 wait in its mailbox.
 - Messages from one sender to one receiver arrive in the order of the sends. Elixir does not define the order of messages from different senders.
 - `receive` skips the messages that match no pattern, and leaves them in the mailbox.
 - A process in `receive` with no message that matches leaves the run queue. A new message puts it back.
 
+The diagram shows a `receive` that waits for one kind of message, while two other messages are in the mailbox:
+
+![A process has two messages in its mailbox. Its receive accepts only a reply, so it skips both messages and waits. Another process sends a reply. The receive takes the reply out of the mailbox, and the two older messages stay there.](steps/selective-receive.svg)
+
 `receive` reads the mailbox from the first message each time. Many old messages that match no pattern make each `receive` slow. The compiler has an optimisation for the pattern that `GenServer.call/3` uses: when the pattern contains a reference that the process made just before, `receive` skips the messages that were in the mailbox before the reference.
 
 A process can register a name with `Process.register(pid, :name)`. Then `send(:name, message)` works. The `Registry` module registers names with any key, such as a user ID.
-
-<!-- @w-mailbox -->
 
 ### Mailboxes Compared With Go Channels
 
@@ -1453,7 +1519,11 @@ One module holds the code of two processes. `start_link/1`, `increment/0` and `g
 
 ### Supervisor
 
-A supervisor starts child processes and starts them again when they stop. The application of the example starts `Counter` under the supervisor `Greeter.Supervisor` ([Application](#application)). In `iex -S mix`, kill `Counter` and call it again:
+A supervisor starts child processes and starts them again when they stop:
+
+![A supervisor starts Counter with the count 0. A caller sends three increments, and the count is 3. An error stops Counter, and its state and its mailbox are gone. The supervisor gets an exit signal and calls start_link again. The new Counter has a new pid, the same name and the count 0.](steps/supervisor-restart.svg)
+
+You can see the same in the shell. Put `Counter` under the supervisor of the project `greeter` from section 2. The part [Application](#application) shows the one line to change. Then start `iex -S mix`, kill `Counter` and call it again:
 
 ```elixir
 iex> Counter.increment()
@@ -1481,15 +1551,13 @@ iex> Counter.child_spec(0)
 | `:one_for_all` | stops all other children, and starts all of them again |
 | `:rest_for_one` | stops the children that started after that child, and starts that child and them again |
 
-By default, a supervisor accepts 3 restarts in 5 seconds. After more restarts, the supervisor stops too, and its own supervisor reacts. The failure goes up the tree until one level can fix it, or the application stops. A test in the example kills a child four times and sees the supervisor stop with the reason `:shutdown`.
-
-<!-- @w-strategy -->
+By default, a supervisor accepts 3 restarts in 5 seconds. After more restarts, the supervisor stops too, and its own supervisor reacts. The failure goes up the tree until one level can fix it, or the application stops. At the fourth crash of a child in 5 seconds, the supervisor stops with the reason `:shutdown`.
 
 Kubernetes starts a crashed pod again, and systemd starts a crashed service again. A supervisor does the same for one process inside the BEAM, in microseconds, while the rest of the system continues to run.
 
 ### Application
 
-An OTP application is a component with a start function and a supervision tree. Your Mix project is an application, and each dependency is an application. `mix new greeter --sup` makes the module `Greeter.Application`. The example adds `Counter` to its children:
+An OTP application is a component with a start function and a supervision tree. Your Mix project is an application, and each dependency is an application. `mix new greeter --sup` makes the module `Greeter.Application`. This version has `Counter` in its list of children:
 
 ```elixir
 defmodule Greeter.Application do
@@ -1514,7 +1582,7 @@ def application do
 end
 ```
 
-Configuration goes into `config/config.exs`, and into `config/runtime.exs` for values that the release reads when it starts, such as environment variables. Code reads it with `Application.fetch_env!/2`. Compare `appsettings.json` with `IOptions<T>` in C#, and a settings module in Python. The example has no configuration.
+Configuration goes into `config/config.exs`, and into `config/runtime.exs` for values that the release reads when it starts, such as environment variables. Code reads it with `Application.fetch_env!/2`. Compare `appsettings.json` with `IOptions<T>` in C#, and a settings module in Python.
 
 ### Other OTP Tools
 
@@ -1570,7 +1638,7 @@ Much of the language is macros: `if`, `unless`, `def`, `defmodule`, `|>` and `us
 | C# | source generators | when the code compiles | syntax trees. It can add code but cannot change code |
 | Elixir | macros | when the code compiles | the AST. It returns new AST |
 
-Write a function first. Write a macro only when a function cannot do the job. For example, a macro can read the code itself, do work when the code compiles, or define a small domain-specific language. The [tutorial on macros](../elixir-macros/index.md#3-a-macro-turns-code-into-other-code) explains macros, `use`, module attributes, behaviours and protocols in depth, with a router DSL that you can run.
+Write a function first. Write a macro only when a function cannot do the job. For example, a macro can read the code itself, do work when the code compiles, or define a small domain-specific language. The [tutorial on macros](../elixir-macros/index.md#3-a-macro-turns-code-into-other-code) explains macros, `use`, module attributes, behaviours and protocols in depth, with a small router DSL.
 
 ## 13. Tests With ExUnit
 

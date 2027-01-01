@@ -1,0 +1,36 @@
+<div class="diagram-player" id="d-time-slices" data-diagram data-title="One scheduler and three processes">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-time-slices-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-time-slices-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-time-slices-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-time-slices-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 282" role="img" aria-label="One scheduler runs two busy loops, and Counter waits for a message. The message puts Counter at the end of the run queue. Each loop runs until its budget of 4,000 reductions is used, and then goes to the end of the run queue. Counter then runs, handles the message, and waits again.">
+      <defs><marker id="d-time-slices-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-time-slices-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-time-slices-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-time-slices-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-time-slices-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-time-slices-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-time-slices-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="16" y="84" width="210" height="116" rx="10" class="logical" data-id="waiting"/>
+      <text x="30" y="104" class="t-label" style="font-size:12px" data-id="waiting">Waits for a message</text>
+      <rect x="316" y="44" width="548" height="222" rx="10" class="panel"/>
+      <text x="330" y="64" class="t-label" style="font-size:12px">Scheduler: one thread of the OS</text>
+      <rect x="340" y="84" width="210" height="116" rx="10" class="panel" data-id="queue"/>
+      <text x="354" y="104" class="t-label" style="font-size:12px" data-id="queue">Run queue</text>
+      <g class="box" data-id="cpu"><rect x="660" y="118" width="180" height="48" rx="8" class="shape"/><text x="670" y="138" class="box-title" data-id="cpu-name" data-text="cpu-name" data-value="Loop A">Loop A</text><text x="670" y="155" class="box-sub" data-id="cpu-sub" data-text="cpu-sub" data-value="runs now">runs now</text></g>
+      <g data-id="wait-list" data-list="wait-list" data-x="34" data-y="132" data-gap="22" data-style="list" data-empty="no process"></g>
+      <g data-id="queue-list" data-list="queue-list" data-x="358" data-y="132" data-gap="22" data-style="list" data-empty="no process"></g>
+      <g class="arrow" data-id="wake" data-arrow data-middle="283 142"><path d="M226 142 H340" class="edge" marker-end="url(#d-time-slices-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="next" data-arrow data-middle="605 142"><path d="M550 142 H660" class="edge" marker-end="url(#d-time-slices-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="back" data-arrow data-middle="614.5 236"><path d="M750 166 L750 228 Q750 236 742 236 L453 236 Q445 236 445 228 L445 200" class="edge" marker-end="url(#d-time-slices-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="sleep" data-arrow data-middle="452.5 22" data-optional="true" hidden><path d="M750 118 L750 30 Q750 22 742 22 L129 22 Q121 22 121 30 L121 84" class="edge" marker-end="url(#d-time-slices-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Before the message","text":"The scheduler runs Loop A. Loop B is ready to run, so it is in the run queue. Counter waits for a message. It is not in the run queue and uses no CPU.","active":["cpu"],"lists":{"wait-list":["Counter"],"queue-list":["1. Loop B"]}},{"phase":"The message","text":"A message for Counter arrives. The BEAM puts Counter at the end of the run queue. Loop A continues to run.","active":["wake","queue"],"messages":{"wake":"message"},"lists":{"wait-list":[],"queue-list":["1. Loop B",{"text":"2. Counter","style":"active"}]}},{"phase":"The budget","text":"Loop A used its 4,000 reductions. The loop does not stop by itself, so the scheduler stops it and puts it at the end of the run queue. Loop B runs next.","active":["back","next","cpu"],"messages":{"back":"Loop A","next":"Loop B"},"texts":{"cpu-name":"Loop B"},"lists":{"queue-list":[{"text":"1. Counter","style":"active"},"2. Loop A"]}},{"phase":"The budget","text":"Loop B used its 4,000 reductions too. It goes to the end of the run queue, and Counter runs.","active":["back","next","cpu"],"messages":{"back":"Loop B","next":"Counter"},"texts":{"cpu-name":"Counter","cpu-sub":"adds 1 to its number"},"lists":{"queue-list":["1. Loop A","2. Loop B"]}},{"phase":"Counter waits again","text":"Counter needs only a few reductions for its message. Then it waits for the next message, leaves the scheduler, and Loop A runs again. Counter waited for one budget of each loop, and not for the end of a loop.","active":["sleep","next","cpu"],"messages":{"sleep":"Counter","next":"Loop A"},"texts":{"cpu-name":"Loop A","cpu-sub":"runs now"},"lists":{"wait-list":[{"text":"Counter","style":"done"}],"queue-list":["1. Loop B"]}}]</script>
+</div>

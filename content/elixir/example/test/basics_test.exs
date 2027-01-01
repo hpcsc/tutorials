@@ -73,6 +73,10 @@ defmodule BasicsTest do
       assert Enum.random([1]) < Enum.random([:a])
     end
 
+    test "nil is greater than each number" do
+      assert Enum.random([nil]) > 18
+    end
+
     test "< on two dates compares the fields, not the dates" do
       feb = ~D[2026-02-01]
       dec = ~D[2025-12-31]
@@ -102,6 +106,16 @@ defmodule BasicsTest do
       assert String.length(thumbs) == 1
       assert length(String.codepoints(thumbs)) == 2
       assert byte_size(thumbs) == 8
+    end
+
+    test "== compares the bytes, and String.equivalent?/2 compares the characters" do
+      one = "é"
+      two = "e\u0301"
+
+      assert {String.length(one), byte_size(one)} == {1, 2}
+      assert {String.length(two), byte_size(two)} == {1, 3}
+      refute one == two
+      assert String.equivalent?(one, two)
     end
 
     test "a list of printable integers prints as a charlist" do

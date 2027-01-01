@@ -1,0 +1,36 @@
+<div class="diagram-player" id="d-with-stops" data-diagram data-title="with stops at the first step that fails">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-with-stops-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-with-stops-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-with-stops-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-with-stops-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 260" role="img" aria-label="A with that runs two steps. For the customer ann, step 1 finds the city Perth, step 2 finds the price 1600, and the result is an ok tuple with both values. For the customer cy, step 1 returns :error, step 2 does not run, and the result is :error. For the customer bob, step 2 returns :error, and this is the result.">
+      <defs><marker id="d-with-stops-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-with-stops-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-with-stops-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-with-stops-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-with-stops-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-with-stops-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-with-stops-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <g class="box" data-id="name"><rect x="16" y="60" width="104" height="48" rx="8" class="shape"/><text x="26" y="80" class="box-title" data-id="name-title" data-text="name-title" data-value="&quot;ann&quot;">&quot;ann&quot;</text><text x="26" y="97" class="box-sub">customer</text></g>
+      <g class="box" data-id="step1"><rect x="196" y="60" width="176" height="48" rx="8" class="shape"/><text x="206" y="80" class="box-title">Step 1: the city</text><text x="206" y="97" class="box-sub">Map.fetch(cities, ...)</text></g>
+      <g class="box" data-id="step2"><rect x="448" y="60" width="176" height="48" rx="8" class="shape"/><text x="458" y="80" class="box-title">Step 2: the price</text><text x="458" y="97" class="box-sub">Map.fetch(prices, ...)</text></g>
+      <g class="box" data-id="result"><rect x="696" y="60" width="168" height="48" rx="8" class="shape"/><text x="706" y="80" class="box-title">Result of with</text><text x="706" y="97" class="box-sub" data-id="result-sub" data-text="result-sub" data-value=""></text></g>
+      <text x="196" y="44" class="t-mono-small" data-id="returns1" data-text="returns1" data-value=""></text>
+      <text x="448" y="44" class="t-mono-small" data-id="returns2" data-text="returns2" data-value=""></text>
+      <text x="16" y="24" class="t-muted">ok: the value goes to the next step</text>
+      <text x="16" y="224" class="t-muted">error: with returns it at once</text>
+      <g class="arrow" data-id="start" data-arrow data-middle="158 84"><path d="M120 84 H196" class="edge" marker-end="url(#d-with-stops-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="city" data-arrow data-middle="410 84"><path d="M372 84 H448" class="edge" marker-end="url(#d-with-stops-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="cents" data-arrow data-middle="660 84"><path d="M624 84 H696" class="edge" marker-end="url(#d-with-stops-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="error1" data-arrow data-middle="542 220"><path d="M284 108 L284 212 Q284 220 292 220 L792 220 Q800 220 800 212 L800 108" class="edge" marker-end="url(#d-with-stops-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="error2" data-arrow data-middle="648 170"><path d="M536 108 L536 162 Q536 170 544 170 L752 170 Q760 170 760 162 L760 108" class="edge" marker-end="url(#d-with-stops-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"The customer ann","text":"The chain starts with the name \"ann\". Step 1 looks for the city of this customer.","active":["start","step1"],"messages":{"start":"\"ann\""}},{"phase":"The customer ann","text":"Step 1 returns {:ok, \"Perth\"}. This matches the pattern {:ok, city}, so with gives the value \"Perth\" to step 2.","active":["city","step2"],"messages":{"city":"\"Perth\""},"texts":{"returns1":"{:ok, \"Perth\"}"}},{"phase":"The customer ann","text":"Step 2 returns {:ok, 1600}. No step failed, so the code after do builds the result from both values.","active":["cents","result"],"messages":{"cents":"1600"},"texts":{"returns2":"{:ok, 1600}","result-sub":"{:ok, \"Perth: 1600 ...\"}"}},{"phase":"The customer cy","text":"Now the chain starts with \"cy\". Step 1 looks for the city, and finds no entry for this customer.","active":["start","step1"],"messages":{"start":"\"cy\""},"texts":{"name-title":"\"cy\"","returns1":"","returns2":"","result-sub":""}},{"phase":"The customer cy","warning":true,"text":"Step 1 returns :error. This does not match {:ok, city}, so with returns :error as its result at once. Step 2 does not run: it has no city to look for.","active":["error1","result"],"messages":{"error1":":error"},"failed":["step1"],"stopped":["step2"],"texts":{"returns1":":error","result-sub":":error"}},{"phase":"The customer bob","warning":true,"text":"For \"bob\", step 1 returns {:ok, \"Oslo\"}, so step 2 runs. The map of prices has no entry for \"Oslo\". Step 2 returns :error, and this is the result.","active":["error2","result"],"messages":{"error2":":error"},"failed":["step2"],"stopped":[],"texts":{"name-title":"\"bob\"","returns1":"{:ok, \"Oslo\"}","returns2":":error","result-sub":":error"}}]</script>
+</div>

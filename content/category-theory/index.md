@@ -8,25 +8,15 @@ weight: 12
 ---
 # Functors, Monoids and Monads in Elixir: Three Patterns Behind Enum.reduce, Enum.map and with
 
-You already use three patterns from functional programming in Elixir. `Enum.reduce/3` combines many values into one, `Enum.map/2` changes the values inside a list, and `with` runs steps that can fail. Functional programmers call these patterns monoid, functor and monad. The names come from category theory, but you do not need the mathematics to use them.
+Three small tasks come back in almost every Elixir program: combine many values into one, change each value of a list, and run steps that can fail. `Enum.reduce/3`, `Enum.map/2` and `with` do this work. Each of these tasks is a pattern with a name in functional programming: monoid, functor and monad.
 
-Each pattern has a few rules. When your code follows the rules, you know which changes to the code are safe: split work across processes, join two passes over a list into one, or move steps into a function of their own. For each pattern, this tutorial starts from Elixir code that you know. Then it gives the pattern its name, and shows its rules and what they give you.
+The names sound difficult, but the ideas are small. Each pattern has a few rules, and the rules tell you which changes to your code are safe. For example, you can split work across processes, join two passes over a list into one, or move steps into a function of their own. This tutorial starts from code that you know, then gives each pattern its name, and then shows its rules. You do not need the mathematics behind the names.
 
 <!--more-->
 
-The example project is in the `example/` folder beside the Markdown file of this tutorial. Each Elixir code block comes from that project, or ran in IEx with the output shown. `mix test` in the project runs each IEx block of this file as a doctest, and checks each rule of this tutorial on random values. The Python, Go and C# blocks are comparisons. Where the text shows the output of a Python block, the block ran with Python 3.15.
+To follow the text, you must be able to read simple Elixir code: lists, maps, tuples such as `{:ok, value}`, and the pipe operator `|>`. The [tutorial on Elixir](../elixir/index.md) explains them. You can skip the links to other tutorials.
 
-```console
-cd example
-mix test
-```
-
-| Software | Version |
-| --- | --- |
-| Elixir | 1.20.4 |
-| Erlang/OTP | 29 |
-
-The order of the explanations follows [F# for Fun and Profit](https://fsharpforfunandprofit.com/) by Scott Wlaschin, which explains the same patterns in F#. Section 7 lists its posts. For the basics of Elixir, read [Elixir for Python, Go, and C# Developers](../elixir/index.md). Its sections on [the pipe operator](../elixir/index.md#the-pipe-operator), [`with`](../elixir/index.md#case-cond-and-with) and [tasks](../elixir/index.md#tasks) are the base of this tutorial.
+The code ran with Elixir 1.20.4 and Erlang/OTP 29. The Python, Go and C# blocks are comparisons.
 
 ## Contents
 
@@ -41,31 +31,85 @@ The order of the explanations follows [F# for Fun and Profit](https://fsharpforf
 
 ## 1. Three Patterns You Already Use
 
-| Pattern | What the code does | Elixir |
+### Combine Many Values Into One
+
+A customer pays three times: 1250 cents, 300 cents and 450 cents. The total is one value:
+
+```elixir
+iex> Enum.sum([1250, 300, 450])
+2000
+```
+
+You can group the three amounts in two ways. Add the first two amounts first, or add the last two amounts first:
+
+```elixir
+iex> (1250 + 300) + 450
+2000
+iex> 1250 + (300 + 450)
+2000
+```
+
+The grouping does not change the total. You know this rule from school, and it is also useful in a program: two processes can each add a part of a long list. Not every operation has this rule. `(10 - 4) - 3` is 3, but `10 - (4 - 3)` is 9.
+
+Values that you can combine in this way are the first pattern. Its name is **monoid**. Section 2 gives the exact rules.
+
+### Change Each Value and Keep the List
+
+This code doubles each amount:
+
+```elixir
+iex> Enum.map([1250, 300, 450], &(&1 * 2))
+[2500, 600, 900]
+```
+
+Three values go in, and three values come out, in the same order. `Enum.map/2` changes the values, and the list around them stays the same. This is true for each function that you give to `Enum.map/2`. You therefore know the length and the order of the result before you read that function.
+
+A type that holds other values, such as a list, is a **container**. A container with such a map function is the second pattern. Its name is **functor**.
+
+### Run Steps That Can Fail
+
+A delivery service must find the city of a customer, and then the price of a delivery to that city. Each step can fail, because a map does not have each key. `Map.fetch/2` returns `{:ok, value}` or `:error`, and `with` runs the two steps one after the other:
+
+```elixir
+iex> cities = %{"ann" => "Perth", "bob" => "Oslo"}
+iex> prices = %{"Perth" => 1600}
+iex> with {:ok, city} <- Map.fetch(cities, "ann"),
+...>      {:ok, cents} <- Map.fetch(prices, city) do
+...>   {:ok, "#{city}: #{cents} cents"}
+...> end
+{:ok, "Perth: 1600 cents"}
+```
+
+The second step needs the value of the first step. `with` takes the city out of `{:ok, city}`, and gives it to the second step. When a step fails, `with` returns the value of that step at once, and no later step runs:
+
+![A with that runs two steps. For the customer ann, step 1 finds the city Perth, step 2 finds the price 1600, and the result is an ok tuple with both values. For the customer cy, step 1 returns :error, step 2 does not run, and the result is :error. For the customer bob, step 2 returns :error, and this is the result.](steps/with-stops.svg)
+
+The tuple `{:ok, city}` also holds a value, so it is a container too. A chain of steps that each return a container is the third pattern. The value inside one container goes to the next step. The name of this pattern is **monad**.
+
+### What the Names Give You
+
+You can use `Enum.sum/1`, `Enum.map/2` and `with` without these names. The names help because each pattern has a few **rules**. A rule is an equation that is true for all inputs, for example `(a + b) + c == a + (b + c)`. When your code follows the rules, you know that some changes to it are safe:
+
+| Pattern | What the code does | A change that the rules make safe |
 | --- | --- | --- |
-| Monoid | Combines many values of one type into one value of the same type | `Enum.reduce/3`<br>`Enum.sum/1`<br>`Map.merge/2` |
-| Functor | Changes each value inside a container, and keeps the container | `Enum.map/2`<br>`Map.new/2`<br>`Stream.map/2` |
-| Monad | Runs steps that can fail, one after the other, and stops at the first error | `with`<br>`Enum.flat_map/2`<br>`for` |
+| Monoid | Combines many values of one type into one value of the same type | Split a long list, and combine each part in its own process |
+| Functor | Changes each value inside a container, and keeps the container | Join two passes over a list into one |
+| Monad | Runs steps one after the other. Each step returns a container | Move a group of steps into a function of their own |
 
-The same patterns are in the languages that you know:
+Functional programmers often call the rules laws, for example the functor laws and the monad laws. Elixir does not check the rules. Section 6 shows how your tests can check them.
 
-| Pattern | C# | Go | Python |
-| --- | --- | --- | --- |
-| Monoid | `Sum()`, `Aggregate()` | a `for` loop with a total | `sum`, `functools.reduce` |
-| Functor | `Select()` | a `for` loop that appends to a new slice | `map`, a list comprehension |
-| Monad | `SelectMany()`, the `?.` operator | `if err != nil { return err }` after each call | a list comprehension with two `for` clauses |
+### The Same Patterns in Your Language
 
-![Three panels. Monoid, combine: two values in, one value of the same type out. (3 + 1) + 4 and 3 + (1 + 4) both give 8, and the identity element 0 changes nothing. The signatures are combine(m, m) :: m and empty() :: m. In Elixir: + and 0, <> and the empty string, ++ and the empty list, Totals.combine/2 and the empty map. Functor, map: change the values and keep the structure. Enum.map with a function that doubles turns [1, 2, 3] into [2, 4, 6]: three values in the same order. The signature is map(container(a), (a -> b)) :: container(b). In Elixir: Enum.map/2, Stream.map/2, Map.new/2 and Result.map/2. Monad, bind: chain steps that return a container. With the step Payment.parse/1, Result.map/2 turns {:ok, "ann,1250"} into the nested {:ok, {:ok, %Payment{}}}, and Result.bind/2 gives one container: {:ok, %Payment{}}. The signature is bind(container(a), (a -> container(b))) :: container(b). In Elixir: with, Result.bind/2, Enum.flat_map/2 and for.](images/three-patterns.svg)
+| Pattern | Elixir | C# | Go | Python |
+| --- | --- | --- | --- | --- |
+| Monoid | `Enum.reduce/3`, `Enum.sum/1`, `Map.merge/2` | `Sum()`, `Aggregate()` | a `for` loop with a total | `sum`, `functools.reduce` |
+| Functor | `Enum.map/2`, `Map.new/2`, `Stream.map/2` | `Select()` | a `for` loop that appends to a new slice | `map`, a list comprehension |
+| Monad | `with`, `Enum.flat_map/2`, `for` | `SelectMany()`, the `?.` operator | `if err != nil { return err }` after each call | a list comprehension with two `for` clauses |
 
-This tutorial uses these words:
+Two words come back in the next sections:
 
-- A **container** is a type that holds values of another type. In Elixir, a list, a map, a stream and a result are containers. In C#, `List<T>`, `Task<T>` and `Nullable<T>` are containers. In Go, a slice `[]T` is a container.
-- A **result** is `{:ok, value}` or `{:error, reason}`.
-- A **rule** is an equation that is true for all inputs. Functional programmers call the rules of these patterns laws, for example the functor laws and the monad laws.
-
-Elixir does not check the rules. The tests of the example project check them on random values, and Section 6 shows how.
-
-The model at the top of the page, **Payments.totals/2, step by step**, shows one function that uses all three patterns. Section 5 explains it. You can use it now to see the patterns in real data, or after Section 4.
+- A **container** holds values of another type. In Elixir, a list, a map, a stream and a result are containers. In C#, `List<T>`, `Task<T>` and `Nullable<T>` are containers. In Go, a slice `[]T` is a container.
+- A **result** is `{:ok, value}` or `{:error, reason}`. Most Elixir functions that can fail return a result. `Map.fetch/2` returns `:error` with no reason, because the reason is always the same: the key does not exist.
 
 ## 2. Monoids: Combine Many Values Into One
 
@@ -106,11 +150,12 @@ A **monoid** is a type with a combine operation that follows these three rules. 
 | Maps | `Map.merge/2`. The value of the right map wins. | `%{}` |
 | Sets | `MapSet.union/2` | `MapSet.new()` |
 | Booleans | `and` | `true` |
-| Totals of payments | `Totals.combine/2` from the example project | `%{}` |
 
 ### A Monoid of Your Own
 
-`Totals` from the example project keeps the cents of each customer in a map. `Totals.combine/2` merges two maps, and adds the values of a key that is in both maps. The empty map is the identity element:
+You can write a monoid for your own data. This tutorial uses payments. A payment is a struct with a customer and an amount, for example `%Payment{customer: "ann", cents: 1250}`. Section 4 shows its module.
+
+The module `Totals` keeps the cents of each customer in a map. `Totals.combine/2` merges two maps, and adds the values of a key that is in both maps. The empty map is the identity element:
 
 ```elixir
 defmodule Totals do
@@ -142,7 +187,7 @@ iex> Totals.combine(Totals.empty(), %{"ann" => 5})
 %{"ann" => 5}
 ```
 
-Each rule of a monoid gives you something. The next four subsections show what.
+`Totals.of/1` and `Totals.of/2` use this monoid to calculate the totals of a list of payments. The next parts explain them, and show what each rule gives you.
 
 ### Closure Lets You Combine a List
 
@@ -177,9 +222,7 @@ iex> for size <- 1..6, do: Totals.of(payments, size) == Totals.of(payments)
 [true, true, true, true, true, true]
 ```
 
-Each chunk size gives another grouping, and each grouping gives the same totals. The widget shows the calls of the combine operation for each grouping, for five operations. Four of the operations are monoids. Subtraction is not.
-
-<!-- @w-monoid -->
+Each chunk size gives another grouping, and each grouping gives the same totals.
 
 ### Associativity Lets You Add New Values to an Old Result
 
@@ -205,7 +248,7 @@ The method works because `Totals.of/1` turns one monoid into another monoid. Lis
 - `Totals.of(a ++ b) == Totals.combine(Totals.of(a), Totals.of(b))`
 - `Totals.of([]) == Totals.empty()`
 
-Mathematics calls a function with these two properties a monoid homomorphism. A test of the example project checks both properties on random lists of payments.
+Mathematics calls a function with these two properties a monoid homomorphism.
 
 ### The Identity Element Gives an Answer for No Values
 
@@ -307,9 +350,19 @@ This is a general method for work that you want to split: turn each value into a
   9
   ```
 
-- **Event replay.** [The Commanded tutorial](../commanded/index.md#5-the-aggregate-is-a-pure-core) rebuilds a book from its events with `Enum.reduce(events, %Book{}, &Book.apply(&2, &1))`. `Book.apply/2` takes a book and an event: the two arguments have different types. Therefore `Book.apply/2` is not a combine operation, and the rules of this section do not let you split the replay into chunks. The replay must start at the first event, or at a snapshot, and go in order.
+  With chunks, the code still runs, and no error shows the problem. Only the result is wrong:
 
-In other languages, the monoid is in the library functions that sum or merge:
+  ```elixir
+  iex> subtract = fn numbers -> Enum.reduce(numbers, 0, fn number, acc -> acc - number end) end
+  iex> subtract.([3, 1, 4, 1, 5, 9])
+  -23
+  iex> [3, 1, 4, 1, 5, 9] |> Enum.chunk_every(2) |> Enum.map(subtract) |> subtract.()
+  23
+  ```
+
+- **Event replay.** Some applications save each change of a book as an event, for example "a reader borrowed the book". They rebuild the book from its events with `Enum.reduce(events, %Book{}, &Book.apply(&2, &1))`, as the [tutorial on Commanded](../commanded/index.md#5-the-aggregate-is-a-pure-core) shows. `Book.apply/2` takes a book and an event: the two arguments have different types. Therefore `Book.apply/2` is not a combine operation, and the rules of this section do not let you split the replay into chunks. The replay must start at the first event, or at a saved copy of the book, and go in order.
+
+In other languages, the monoid is in the library functions that sum or merge. In Python, `+` on two `Counter` objects adds the counts of each key:
 
 ```python
 from collections import Counter
@@ -317,9 +370,13 @@ from collections import Counter
 print(Counter({"ann": 1250}) + Counter({"ann": 450, "bob": 300}))
 ```
 
+Python 3.15 prints this:
+
 ```text
 Counter({'ann': 1700, 'bob': 300})
 ```
+
+In C#, PLINQ can run `Aggregate` in parallel:
 
 ```csharp
 var total = numbers.AsParallel().Aggregate(
@@ -329,7 +386,7 @@ var total = numbers.AsParallel().Aggregate(
     sum => sum);
 ```
 
-The PLINQ overload of `Aggregate` takes four arguments: the start value, a function for one item, a function that combines two partitions, and a function for the final result. The result is correct only if the combine function is associative. The C# compiler does not check this rule, and the Elixir compiler does not check it either.
+This form of `Aggregate` takes four arguments: the start value, a function for one item, a function that combines two partitions, and a function for the final result. The result is correct only if the combine function is associative. The C# compiler does not check this rule, and the Elixir compiler does not check it either.
 
 ## 3. Functors: Change the Values Inside a Container
 
@@ -342,40 +399,14 @@ iex> Enum.map([1, 2, 3], &(&1 * 2))
 [2, 4, 6]
 ```
 
-Now take the result `{:ok, 1250}` and the same function. The value is inside the result, so you cannot call the function on it directly. You need a map function for results. Elixir has none, so the example project has a small `Result` module:
+Now take the result `{:ok, 1250}` and the same function. The value is inside the result, so you cannot call the function on it directly. You need a map function for results. Elixir has none, so this tutorial builds a small module, `Result`. Its first function is `map/2`:
 
 ```elixir
-defmodule Result do
-  def ok(value), do: {:ok, value}
-
-  def map({:ok, value}, fun), do: {:ok, fun.(value)}
-  def map({:error, _reason} = error, _fun), do: error
-
-  def bind({:ok, value}, fun), do: fun.(value)
-  def bind({:error, _reason} = error, _fun), do: error
-
-  def all(results) do
-    results
-    |> Enum.reduce_while({:ok, []}, fn
-      {:ok, value}, {:ok, values} -> {:cont, {:ok, [value | values]}}
-      {:error, _reason} = error, _values -> {:halt, error}
-    end)
-    |> map(&Enum.reverse/1)
-  end
-
-  def collect(results) do
-    reasons = for {:error, reason} <- results, do: reason
-
-    if reasons == [] do
-      {:ok, for({:ok, value} <- results, do: value)}
-    else
-      {:error, reasons}
-    end
-  end
-end
+def map({:ok, value}, fun), do: {:ok, fun.(value)}
+def map({:error, _reason} = error, _fun), do: error
 ```
 
-This section uses `Result.map/2`. On an ok result, it calls the function on the value, and puts the return value back into an ok result. On an error, it does not call the function. Section 4 explains the other functions of the module.
+On an ok result, `Result.map/2` calls the function on the value, and puts the return value back into an ok result. On an error, it does not call the function.
 
 ```elixir
 iex> Result.map({:ok, 1250}, &(&1 * 2))
@@ -390,7 +421,7 @@ A **functor** is a container with a map function that follows two rules. The rul
 | --- | --- |
 | A list | `Enum.map/2` |
 | A map | `Map.new(map, fn {key, value} -> {key, f.(value)} end)` |
-| A result | `Result.map/2` from the example project |
+| A result | `Result.map/2` |
 | A stream | `Stream.map/2`. The calls run when you read the stream. |
 
 ```elixir
@@ -417,7 +448,14 @@ The **structure** of a container is all of the container except its values. A ma
 - **Identity.** A map with `Function.identity/1` returns the same container.
 - **Composition.** A map with `f` and then a map with `g` give the same container as one map. The function of that one map calls `f` and then `g`.
 
-The module `Numbers` of the example project has the functions `double/1`, `add_one/1` and `square/1`:
+Two small functions show both rules:
+
+```elixir
+defmodule Numbers do
+  def double(number), do: number * 2
+  def add_one(number), do: number + 1
+end
+```
 
 ```elixir
 iex> Enum.map([1, 2, 3], &Function.identity/1)
@@ -428,8 +466,6 @@ iex> Enum.map([1, 2, 3], &(&1 |> Numbers.double() |> Numbers.add_one()))
 [3, 5, 7]
 ```
 
-<!-- @w-functor -->
-
 The identity rule means that a map has no effect of its own. It does not drop values, add values or change their order. If a function in your code does one of these things, it is not a map, and the rules do not apply to it.
 
 The composition rule lets you change the code in two directions:
@@ -439,7 +475,7 @@ The composition rule lets you change the code in two directions:
 
 ### Fusion and the Order of Calls
 
-The name of this join of two maps into one is fusion. Fusion keeps the values of the result. It changes the order of the calls. The functions `Trace.double/1` and `Trace.add_one/1` of the example project record each call, and `Trace.calls/0` returns the record:
+The name of this join of two maps into one is fusion. Fusion keeps the values of the result. It changes the order of the calls. To show the order, `Trace.double/1` and `Trace.add_one/1` do the same work as the functions of `Numbers`, and also record each call. `Trace.calls/0` returns the calls since the last time, in their order:
 
 ```elixir
 iex> [1, 2, 3] |> Enum.map(&Trace.double/1) |> Enum.map(&Trace.add_one/1)
@@ -452,9 +488,9 @@ iex> Trace.calls()
 ["double(1)", "add_one(2)", "double(2)", "add_one(4)", "double(3)", "add_one(6)"]
 ```
 
-Two calls of `Enum.map/2` run all calls of the first function, and then all calls of the second function. `Stream.map/2` joins the two functions for you: it runs both functions on one element before the next element.
+Two calls of `Enum.map/2` run all calls of the first function, and then all calls of the second function. `Stream.map/2` joins the two functions for you: it runs both functions on one element before the next element. One `Enum.map/2` with both functions has the same order as the streams:
 
-<!-- @w-order -->
+![The order of six calls in two forms of the same code. With two calls of Enum.map/2, double runs on all three elements first, and then add_one runs on all three results. With two calls of Stream.map/2, both functions run on element 1, then on element 2, then on element 3. Both forms return the list 3, 5, 7.](steps/call-order.svg)
 
 If the functions are pure, the order of the calls does not matter. If a function writes a log line, sends a message or writes to the database, fusion changes the order of these effects. Section 6 comes back to this limit.
 
@@ -512,7 +548,7 @@ The Python dict comprehension is the map function of a dict: it keeps the keys. 
 
 ### Start From Steps That Can Fail
 
-`Payment` from the example project parses one line of text, for example `"ann,1250"`, into a payment. It uses three steps, and each step can fail:
+The module `Payment` parses one line of text, for example `"ann,1250"`, into a payment. It uses three steps, and each step can fail:
 
 1. `split/1` splits the line into a name and an amount.
 2. `customer/1` checks that the name is a known customer.
@@ -563,7 +599,7 @@ iex> Payment.cents("12.50")
 {:error, {:bad_cents, "12.50"}}
 ```
 
-`parse/1` must run the three steps in order, and stop at the first error. This section builds `parse/1` in three ways, from the longest to the shortest. The first way uses only `case`:
+`parse/1` must run the three steps in order, and stop at the first error. This section builds `parse/1` in three ways, from the longest to the shortest. The first two ways are functions of a module `PaymentForms`. The first way uses only `case`:
 
 ```elixir
 def nested_case(line) do
@@ -601,7 +637,14 @@ The next step gets `{:ok, %Payment{...}}`, not the payment. Each further step ad
 
 ### `bind` Chains the Steps
 
-`Result.bind/2` gives the value of an ok result to a step, and returns the result of the step. It does not add a level. On an error, it returns the error and does not call the step:
+The second function of `Result` is `bind/2`. It gives the value of an ok result to a step, and returns the result of the step. It does not add a level. On an error, it returns the error and does not call the step:
+
+```elixir
+def bind({:ok, value}, fun), do: fun.(value)
+def bind({:error, _reason} = error, _fun), do: error
+```
+
+The only difference from `map/2` is in the first line. `map/2` puts the return value of the function into a new `{:ok, ...}`, and `bind/2` does not:
 
 ```elixir
 iex> Result.bind({:ok, "ann,1250"}, &Payment.parse/1)
@@ -620,8 +663,6 @@ iex> Enum.map(["ann,1250 bob,300", "cy,75"], &String.split/1)
 iex> Enum.flat_map(["ann,1250 bob,300", "cy,75"], &String.split/1)
 ["ann,1250", "bob,300", "cy,75"]
 ```
-
-<!-- @w-nest -->
 
 The second way to write `parse/1` chains the steps with `Result.bind/2`:
 
@@ -658,17 +699,15 @@ iex> PaymentForms.bind_pipe("dan,abc")
 {:error, {:unknown_customer, "dan"}}
 ```
 
-A test of the example project checks that the three ways give the same result for each test line. In `"dan,abc"`, the cents are bad too, but `Payment.cents/1` does not run. The customer step fails first, and the error goes to the end.
+The three ways give the same result for each line. In `"dan,abc"`, the cents are bad too, but `Payment.cents/1` does not run. The customer step fails first, and the error goes to the end.
 
-F# for Fun and Profit draws a chain of steps as a railway with two tracks: a success track and a failure track. The diagram shows the same idea as an ok path and an error path:
+[F# for Fun and Profit](https://fsharpforfunandprofit.com/), a site about functional programming, draws a chain of steps as a railway with two tracks: a success track and a failure track. The diagram shows the same idea as an ok path and an error path:
 
 ![Two examples of Payment.parse/1, each with an ok path on top and an error path below. The steps are Payment.split/1, Payment.customer/1 and Payment.cents/1, then the result. Example 1, the input "ann,1250": split returns {:ok, {"ann", "1250"}}, customer returns {:ok, "ann"}, cents returns {:ok, 1250}, and the result is {:ok, %Payment{customer: "ann", cents: 1250}}. No step returns an error. Example 2, the input "dan,500": split returns {:ok, {"dan", "500"}}, then customer returns {:error, {:unknown_customer, "dan"}}. The error goes down to the error path and along it to the result, {:error, {:unknown_customer, "dan"}}. Payment.cents/1 does not run. Each step returns {:ok, value} or {:error, reason}. bind gives the value to the next step. An error goes to the end, and no other step runs.](images/monad-two-paths.svg)
 
-<!-- @w-monad -->
-
 A **monad** is a container with two functions that follow three rules. The rules come later in this section.
 
-- A function that puts a value into the container: `Result.ok/1` for results, `&[&1]` for lists. F# for Fun and Profit calls it `return`.
+- A function that puts a value into the container: `Result.ok/1` for results, `&[&1]` for lists. `Result.ok/1` only returns `{:ok, value}`. F# for Fun and Profit calls this function `return`.
 - **bind**, which gives each value to a step and returns one container with no extra level: `Result.bind/2` for results, `Enum.flat_map/2` for lists.
 
 ### Values and Containers on Two Levels
@@ -684,7 +723,25 @@ The functions of this section move a value or a function between two levels. A v
 | `Result.bind/2` | a step: a function from a value to a container | a function from a container to a container | `bind` |
 | `Result.all/1` | a list of containers | a container with a list | `sequence` |
 
-In Elixir, `Result.map/2` takes the container and the function in one call. Without the container, `&Result.map(&1, fun)` is the function on the upper level: it takes a container and returns a container. `Result.bind/2` works in the same way. The name of `Enum.map/2` with a step and then `Result.all/1` is traverse. `Payments.totals/2` in Section 5 uses it.
+In Elixir, `Result.map/2` takes the container and the function in one call. Without the container, `&Result.map(&1, fun)` is the function on the upper level: it takes a container and returns a container. `Result.bind/2` works in the same way. The name of `Enum.map/2` with a step and then `Result.all/1` is traverse. Section 5 uses it. `Result.all/1` reads the list, and stops at the first error:
+
+```elixir
+def all(results) do
+  results
+  |> Enum.reduce_while({:ok, []}, fn
+    {:ok, value}, {:ok, values} -> {:cont, {:ok, [value | values]}}
+    {:error, _reason} = error, _values -> {:halt, error}
+  end)
+  |> map(&Enum.reverse/1)
+end
+```
+
+```elixir
+iex> Result.all([{:ok, 1}, {:ok, 2}])
+{:ok, [1, 2]}
+iex> Result.all([{:ok, 1}, {:error, :not_found}, {:ok, 3}])
+{:error, :not_found}
+```
 
 ### The Three Rules of a Monad
 
@@ -773,7 +830,7 @@ iex> Enum.flat_map(["ann", "bob"], fn customer ->
 [{"ann", 1}, {"ann", 2}, {"bob", 1}, {"bob", 2}]
 ```
 
-The list monad gives each combination of values. The result monad gives one value or the first error. The two monads do different work, but the three rules are the same, and the tests of the example project check both.
+The list monad gives each combination of values. The result monad gives one value or the first error. The two monads do different work, but the three rules are the same.
 
 In Go, each step returns a value and an error, and you write the bind by hand after each call:
 
@@ -852,7 +909,7 @@ iex> PaymentForms.check("ann,1250")
 {:ok, %Payment{customer: "ann", cents: 1250}}
 ```
 
-IEx prints a list of two-element tuples with an atom first as a keyword list. `[unknown_customer: "dan", bad_cents: "abc"]` is the list `[{:unknown_customer, "dan"}, {:bad_cents, "abc"}]`. In the step widget of this section, select the form **check: all errors** and the line `"dan,abc"`, then compare it with the form **with**.
+IEx prints a list of two-element tuples with an atom first as a keyword list. `[unknown_customer: "dan", bad_cents: "abc"]` is the list `[{:unknown_customer, "dan"}, {:bad_cents, "abc"}]`.
 
 The reasons are a monoid: `++` joins two lists of reasons, and `[]` is the identity element. A function that runs independent steps and joins their errors is the `apply` of an applicative functor. This pattern is between a functor and a monad:
 
@@ -863,7 +920,7 @@ F# for Fun and Profit shows this pattern as validation functions that run in par
 
 ## 5. The Three Patterns in One Function
 
-`Payments.totals/2` reads lines of text and returns the totals of each customer. Each line of the function uses one of the three patterns:
+`Payments.totals/2` reads lines of text and returns the totals of each customer. It uses only functions from the sections before. Each line of the function uses one of the three patterns:
 
 ```elixir
 defmodule Payments do
@@ -876,11 +933,24 @@ defmodule Payments do
 end
 ```
 
+This is the value after each line, for two lines of text:
+
+```elixir
+iex> parsed = Enum.map(["ann,1250", "bob,300"], &Payment.parse/1)
+[{:ok, %Payment{customer: "ann", cents: 1250}}, {:ok, %Payment{customer: "bob", cents: 300}}]
+iex> all = Result.all(parsed)
+{:ok, [%Payment{customer: "ann", cents: 1250}, %Payment{customer: "bob", cents: 300}]}
+iex> Result.map(all, &Totals.of(&1, 2))
+{:ok, %{"ann" => 1250, "bob" => 300}}
+```
+
 | Line | Pattern | What the rules let you change |
 | --- | --- | --- |
 | `Enum.map(&Payment.parse/1)` | Functor on the list. Each call of `Payment.parse/1` is a chain of steps in the result monad. | Add a step before or after `Payment.parse/1` in the same map. The list keeps its length and order. |
 | `Result.all/1` | Monad. With the `Enum.map/2` before it, this line is a traverse: a list of results becomes one result. | Use `Result.collect/1` to get all errors. `Result.all/1` returns the first error in the order of the lines. |
 | `Result.map(&Totals.of(&1, chunk_size))` | Functor on the result. Inside it, `Totals.of/2` uses the monoid of totals. | The chunk size. Each chunk size gives the same totals. |
+
+More lines, two bad lines, and no lines give these results:
 
 ```elixir
 iex> lines = ["ann,1250", "bob,300", "ann,450", "cy,75", "bob,1200", "ann,100"]
@@ -904,7 +974,7 @@ iex> Result.collect(results)
 {:error, [unknown_customer: "dan", bad_cents: "4.50"]}
 ```
 
-A changeset of Ecto uses the same idea. Each validation function adds its errors to the changeset and does not stop the pipeline. Therefore the caller gets all errors of a form at one time. [The Ecto tutorial](../ecto/index.md#5-changesets-check-a-change-before-the-write) shows the changeset pipeline.
+Ecto, the database library of Elixir, uses the same idea in its changesets. Each validation function adds its errors to the changeset and does not stop the pipeline. Therefore the caller gets all errors of a form at one time. The [tutorial on Ecto](../ecto/index.md#5-changesets-check-a-change-before-the-write) shows the changeset pipeline.
 
 ## 6. Where the Rules Do Not Help
 
@@ -931,7 +1001,7 @@ A sum of floats in chunks can give a different result for each chunk size. The d
 
 ### The Compiler Does Not Check the Rules
 
-Elixir does not check that an operation is associative, or that a map keeps the structure. The tests must check the rules. `test/laws_test.exs` in the example project checks each rule on 200 random inputs. This helper checks the two rules of a monoid that need a test. Closure needs no test of its own, because each check calls the combine operation on its own results.
+Elixir does not check that an operation is associative, or that a map keeps the structure. Your tests must check the rules, and random inputs are a good way to do it. This helper checks the two rules of a monoid that need a test. Closure needs no test of its own, because each check calls the combine operation on its own results.
 
 ```elixir
 defp assert_monoid(samples, combine, empty) do
@@ -943,19 +1013,21 @@ defp assert_monoid(samples, combine, empty) do
 end
 ```
 
+`Samples.totals/0` returns a random map of totals, and `triples/1` calls it to make 200 lists of three maps:
+
 ```elixir
 test "Totals.combine/2 and Totals.empty/0 form a monoid" do
   assert_monoid(triples(&Samples.totals/0), &Totals.combine/2, Totals.empty())
 end
 ```
 
-A property-based test library, for example StreamData, generates the inputs and shrinks a failure to a small input. The example project generates its inputs with `:rand`, so it needs no dependency.
+A property-based test library, for example StreamData, generates the inputs, and shrinks a failure to a small input. Without a library, `:rand` of Erlang can make the random values. The rules of each functor and each monoid in this tutorial passed such a test with 200 random inputs.
 
 ### No Abstraction for the Patterns
 
 In Haskell, `Functor`, `Monoid` and `Monad` are type classes. One function, for example `fmap`, works for each functor, and the compiler finds the implementation from the type. Elixir has no such abstraction:
 
-- A protocol of Elixir chooses the implementation from the type of one value at run time. A protocol can define `map` for lists and maps. It cannot give a result tuple its own implementation, because all tuples share one implementation of a protocol.
+- A protocol of Elixir chooses the implementation from the type of one value at run time. A protocol can define `map` for lists and maps. It cannot give a result its own implementation, because all tuples share one implementation of a protocol.
 - The type system of Elixir 1.20 uses set-theoretic types: unions, intersections and negations of types. It checks the types of values, not the rules of functions.
 - Libraries such as Witchcraft add type classes to Elixir. Few Elixir projects use them. Idiomatic Elixir code calls the concrete function: `Enum.map/2`, `Map.new/2`, `with`.
 
@@ -998,13 +1070,15 @@ You do not need these definitions to use the patterns. The rules of Sections 2 t
 
 ### Other Explanations of the Patterns
 
-[F# for Fun and Profit](https://fsharpforfunandprofit.com/) by Scott Wlaschin explains the same patterns in F#:
+[F# for Fun and Profit](https://fsharpforfunandprofit.com/) by Scott Wlaschin explains the same patterns in F#. This tutorial follows the order of its explanations:
 
 - [Monoids without tears](https://fsharpforfunandprofit.com/posts/monoids-without-tears/) starts from integer addition and states the three rules: closure, associativity and identity. Section 2 follows its order.
 - [Map and Bind and Apply, Oh my!](https://fsharpforfunandprofit.com/posts/elevated-world/) explains `map`, `return`, `apply`, `bind`, `traverse` and `sequence` with the normal world and the elevated world.
 - [Railway Oriented Programming](https://fsharpforfunandprofit.com/rop/) draws each function that can fail with two output tracks: success and failure. `bind` and `map` let each function fit into a pipeline with two tracks.
 
 ## 8. Quick Reference
+
+![Three panels. Monoid, combine: two values in, one value of the same type out. (3 + 1) + 4 and 3 + (1 + 4) both give 8, and the identity element 0 changes nothing. The signatures are combine(m, m) :: m and empty() :: m. In Elixir: + and 0, <> and the empty string, ++ and the empty list, Totals.combine/2 and the empty map. Functor, map: change the values and keep the structure. Enum.map with a function that doubles turns [1, 2, 3] into [2, 4, 6]: three values in the same order. The signature is map(container(a), (a -> b)) :: container(b). In Elixir: Enum.map/2, Stream.map/2, Map.new/2 and Result.map/2. Monad, bind: chain steps that return a container. With the step Payment.parse/1, Result.map/2 turns {:ok, "ann,1250"} into the nested {:ok, {:ok, %Payment{}}}, and Result.bind/2 gives one container: {:ok, %Payment{}}. The signature is bind(container(a), (a -> container(b))) :: container(b). In Elixir: with, Result.bind/2, Enum.flat_map/2 and for.](images/three-patterns.svg)
 
 | Pattern | The question | Elixir | Rules | What the rules let you change | Trap |
 | --- | --- | --- | --- | --- | --- |

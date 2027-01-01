@@ -1,0 +1,386 @@
+{
+  "id": "call-order",
+  "title": "The order of the calls in two forms of the same code",
+  "width": 880,
+  "height": 210,
+  "label": "The order of six calls in two forms of the same code. With two calls of Enum.map/2, double runs on all three elements first, and then add_one runs on all three results. With two calls of Stream.map/2, both functions run on element 1, then on element 2, then on element 3. Both forms return the list 3, 5, 7.",
+  "frames": [
+    {
+      "id": "enum",
+      "x": 16,
+      "y": 16,
+      "w": 414,
+      "h": 178,
+      "label": "Enum.map, then Enum.map"
+    },
+    {
+      "id": "stream",
+      "x": 450,
+      "y": 16,
+      "w": 414,
+      "h": 178,
+      "label": "Stream.map, then Stream.map"
+    }
+  ],
+  "tables": [
+    {
+      "id": "enum-calls",
+      "x": 36,
+      "y": 72,
+      "gap": 28,
+      "columns": [
+        {
+          "title": "element",
+          "width": 78
+        },
+        {
+          "title": "double",
+          "width": 144
+        },
+        {
+          "title": "add_one",
+          "width": 150
+        }
+      ]
+    },
+    {
+      "id": "stream-calls",
+      "x": 470,
+      "y": 72,
+      "gap": 28,
+      "columns": [
+        {
+          "title": "element",
+          "width": 78
+        },
+        {
+          "title": "double",
+          "width": 144
+        },
+        {
+          "title": "add_one",
+          "width": 150
+        }
+      ]
+    }
+  ],
+  "still": 4,
+  "steps": [
+    {
+      "phase": "Before",
+      "text": "Both forms start with the list [1, 2, 3], and both have the same two functions. The number of calls is also the same: six. Only the order is different.",
+      "tables": {
+        "enum-calls": [
+          [
+            "1",
+            "",
+            ""
+          ],
+          [
+            "2",
+            "",
+            ""
+          ],
+          [
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "stream-calls": [
+          [
+            "1",
+            "",
+            ""
+          ],
+          [
+            "2",
+            "",
+            ""
+          ],
+          [
+            "3",
+            "",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "Call 1",
+      "text": "Both forms start with the same call: double on element 1.",
+      "tables": {
+        "enum-calls": [
+          [
+            "1",
+            {
+              "text": "double(1) = 2",
+              "style": "active"
+            },
+            ""
+          ],
+          [
+            "2",
+            "",
+            ""
+          ],
+          [
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "stream-calls": [
+          [
+            "1",
+            {
+              "text": "double(1) = 2",
+              "style": "active"
+            },
+            ""
+          ],
+          [
+            "2",
+            "",
+            ""
+          ],
+          [
+            "3",
+            "",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "Call 2",
+      "text": "Enum.map/2 continues with element 2. The stream does not: it gives the value 2 to add_one first. Element 1 is now ready.",
+      "tables": {
+        "enum-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            ""
+          ],
+          [
+            "2",
+            {
+              "text": "double(2) = 4",
+              "style": "active"
+            },
+            ""
+          ],
+          [
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "stream-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            {
+              "text": "add_one(2) = 3",
+              "style": "active"
+            }
+          ],
+          [
+            "2",
+            "",
+            ""
+          ],
+          [
+            "3",
+            "",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "Call 3",
+      "text": "The first Enum.map/2 reads the last element, and returns the whole list [2, 4, 6]. The stream starts element 2.",
+      "tables": {
+        "enum-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            ""
+          ],
+          [
+            "2",
+            "double(2) = 4",
+            ""
+          ],
+          [
+            "3",
+            {
+              "text": "double(3) = 6",
+              "style": "active"
+            },
+            ""
+          ]
+        ],
+        "stream-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            "add_one(2) = 3"
+          ],
+          [
+            "2",
+            {
+              "text": "double(2) = 4",
+              "style": "active"
+            },
+            ""
+          ],
+          [
+            "3",
+            "",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "Call 4",
+      "text": "The second Enum.map/2 starts only now, with the first value of the new list. The stream finishes element 2.",
+      "tables": {
+        "enum-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            {
+              "text": "add_one(2) = 3",
+              "style": "active"
+            }
+          ],
+          [
+            "2",
+            "double(2) = 4",
+            ""
+          ],
+          [
+            "3",
+            "double(3) = 6",
+            ""
+          ]
+        ],
+        "stream-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            "add_one(2) = 3"
+          ],
+          [
+            "2",
+            "double(2) = 4",
+            {
+              "text": "add_one(4) = 5",
+              "style": "active"
+            }
+          ],
+          [
+            "3",
+            "",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "Call 5",
+      "text": "The second Enum.map/2 continues with element 2. The stream starts element 3.",
+      "tables": {
+        "enum-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            "add_one(2) = 3"
+          ],
+          [
+            "2",
+            "double(2) = 4",
+            {
+              "text": "add_one(4) = 5",
+              "style": "active"
+            }
+          ],
+          [
+            "3",
+            "double(3) = 6",
+            ""
+          ]
+        ],
+        "stream-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            "add_one(2) = 3"
+          ],
+          [
+            "2",
+            "double(2) = 4",
+            "add_one(4) = 5"
+          ],
+          [
+            "3",
+            {
+              "text": "double(3) = 6",
+              "style": "active"
+            },
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "Call 6",
+      "text": "Both forms return [3, 5, 7]. The streams made no list [2, 4, 6] between the two functions.",
+      "tables": {
+        "enum-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            "add_one(2) = 3"
+          ],
+          [
+            "2",
+            "double(2) = 4",
+            "add_one(4) = 5"
+          ],
+          [
+            "3",
+            "double(3) = 6",
+            {
+              "text": "add_one(6) = 7",
+              "style": "active"
+            }
+          ]
+        ],
+        "stream-calls": [
+          [
+            "1",
+            "double(1) = 2",
+            "add_one(2) = 3"
+          ],
+          [
+            "2",
+            "double(2) = 4",
+            "add_one(4) = 5"
+          ],
+          [
+            "3",
+            "double(3) = 6",
+            {
+              "text": "add_one(6) = 7",
+              "style": "active"
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}

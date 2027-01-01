@@ -149,7 +149,7 @@ def seq_centered(svg, cx, y, pieces, cls="mono"):
 
 # 1. Three patterns
 s = Svg(
-    956, 448,
+    956, 460,
     "Three patterns in Elixir code: a monoid combines, a functor maps, a monad binds.",
     "Three panels. Monoid, combine: two values in, one value of the same type out. (3 + 1) + 4 and 3 + (1 + 4) both give 8, and the identity element 0 changes nothing. The signatures are combine(m, m) :: m and empty() :: m. In Elixir: + and 0, <> and the empty string, ++ and the empty list, Totals.combine/2 and the empty map. Functor, map: change the values and keep the structure. Enum.map with a function that doubles turns [1, 2, 3] into [2, 4, 6]: three values in the same order. The signature is map(container(a), (a -> b)) :: container(b). In Elixir: Enum.map/2, Stream.map/2, Map.new/2 and Result.map/2. Monad, bind: chain steps that return a container. With the step Payment.parse/1, Result.map/2 turns {:ok, \"ann,1250\"} into the nested {:ok, {:ok, %Payment{}}}, and Result.bind/2 gives one container: {:ok, %Payment{}}. The signature is bind(container(a), (a -> container(b))) :: container(b). In Elixir: with, Result.bind/2, Enum.flat_map/2 and for.",
 )
@@ -157,7 +157,7 @@ s.text(24, 32, "Three patterns in Elixir code", "title")
 s.text(24, 52, "Each pattern has a function with a fixed signature, and rules for that function. The highlights show the groups for combine and the values for map.", "lead")
 panels = [24, 330, 636]
 for x0 in panels:
-    s.box(x0, 72, 296, 356, "module", 8)
+    s.box(x0, 72, 296, 368, "module", 8)
 
 x0 = panels[1]
 s.text(x0 + 16, 100, "Functor: map", "head")

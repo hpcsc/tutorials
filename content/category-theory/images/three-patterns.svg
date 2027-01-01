@@ -2,7 +2,7 @@
 <!--
   Three patterns in Elixir code: a monoid combines, a functor maps, a monad binds.
 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 448" width="956" height="448" role="img"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 460" width="956" height="460" role="img"
      aria-label="Three panels. Monoid, combine: two values in, one value of the same type out. (3 + 1) + 4 and 3 + (1 + 4) both give 8, and the identity element 0 changes nothing. The signatures are combine(m, m) :: m and empty() :: m. In Elixir: + and 0, &lt;&gt; and the empty string, ++ and the empty list, Totals.combine/2 and the empty map. Functor, map: change the values and keep the structure. Enum.map with a function that doubles turns [1, 2, 3] into [2, 4, 6]: three values in the same order. The signature is map(container(a), (a -&gt; b)) :: container(b). In Elixir: Enum.map/2, Stream.map/2, Map.new/2 and Result.map/2. Monad, bind: chain steps that return a container. With the step Payment.parse/1, Result.map/2 turns {:ok, &quot;ann,1250&quot;} into the nested {:ok, {:ok, %Payment{}}}, and Result.bind/2 gives one container: {:ok, %Payment{}}. The signature is bind(container(a), (a -&gt; container(b))) :: container(b). In Elixir: with, Result.bind/2, Enum.flat_map/2 and for.">
   <style>
     .bg { fill: #FFFFFF; }
@@ -88,12 +88,12 @@
     <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
     <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
-  <rect x="0" y="0" width="956" height="448" class="bg"/>
+  <rect x="0" y="0" width="956" height="460" class="bg"/>
   <text x="24" y="32" class="title">Three patterns in Elixir code</text>
   <text x="24" y="52" class="lead">Each pattern has a function with a fixed signature, and rules for that function. The highlights show the groups for combine and the values for map.</text>
-  <rect x="24" y="72" width="296" height="356" rx="8" class="module"/>
-  <rect x="330" y="72" width="296" height="356" rx="8" class="module"/>
-  <rect x="636" y="72" width="296" height="356" rx="8" class="module"/>
+  <rect x="24" y="72" width="296" height="368" rx="8" class="module"/>
+  <rect x="330" y="72" width="296" height="368" rx="8" class="module"/>
+  <rect x="636" y="72" width="296" height="368" rx="8" class="module"/>
   <text x="346" y="100" class="head">Functor: map</text>
   <text x="346" y="120" class="s m">Change the values, keep the structure.</text>
   <rect x="350" y="136" width="100" height="30" rx="6" class="you"/>

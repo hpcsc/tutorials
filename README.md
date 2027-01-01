@@ -215,4 +215,4 @@ A step diagram shows a mechanism one step at a time. The reader selects **Next**
 
 `task steps` also writes `assets/css/steps.css` and `assets/js/steps.js` from the library, so that the site itself does not need the library or Node.
 
-The site does not show Mermaid blocks.
+The site does not show Mermaid blocks. A Mermaid block in a tutorial stops the build with an error.

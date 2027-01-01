@@ -509,6 +509,16 @@ The producer monitors each task. When a task process stops before step 5, for ex
 
 The worker is a string in the row, not a module. Oban finds the module when the job runs, maybe days after the insert. If you rename a worker module, the rows with the old name fail with `unknown worker`, and they retry until they reach `max_attempts`. The same applies to a change of the args: a row from before a deploy has the old args. Keep the old name and the old args until no row uses them.
 
+### One Queue Runs Many Workers
+
+A queue does not belong to one worker. In `Studio`, the queue `mailers` runs the jobs of `SendWelcome`, `SendReminder` and `SendReceipt`:
+
+![The queue mailers has two jobs with different workers. The producer fetches both rows by their queue and starts one task for each row. Each task reads the name of the worker in its row, finds the module with this name and calls its perform/1. The row in the queue payments stays for another producer.](steps/one-queue-many-workers.svg)
+
+The queue decides which producer fetches the row. The name of the worker decides which code runs. Each node that runs a queue must therefore have the code of every worker in that queue.
+
+All workers of a queue share its limit. Section 11 shows when a worker needs a queue of its own.
+
 ## 6. The Return Value Decides the Next State
 
 ### The States of a Job

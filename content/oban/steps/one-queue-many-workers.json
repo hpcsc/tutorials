@@ -1,0 +1,88 @@
+{
+  "id": "one-queue-many-workers",
+  "title": "One queue runs the jobs of two workers",
+  "width": 880,
+  "height": 350,
+  "label": "The queue mailers has two jobs with different workers. The producer fetches both rows by their queue and starts one task for each row. Each task reads the name of the worker in its row, finds the module with this name and calls its perform/1. The row in the queue payments stays for another producer.",
+  "frames": [
+    { "id": "db", "x": 16, "y": 16, "w": 336, "h": 166, "label": "PostgreSQL: table oban_jobs", "shape": "cylinder" },
+    { "id": "modules", "x": 560, "y": 16, "w": 304, "h": 318, "label": "Worker modules: code, not processes", "style": "logical" }
+  ],
+  "boxes": [
+    { "id": "producer", "x": 16, "y": 250, "w": 150, "title": "Producer", "sub": "queue mailers" },
+    { "id": "t1", "x": 290, "y": 214, "w": 160, "title": "Task 1", "sub": "has a row", "subId": "t1-sub" },
+    { "id": "t2", "x": 290, "y": 286, "w": 160, "title": "Task 2", "sub": "has a row", "subId": "t2-sub" },
+    { "id": "welcome", "x": 580, "y": 52, "w": 264, "title": "SendWelcome", "sub": "perform/1" },
+    { "id": "reminder", "x": 580, "y": 120, "w": 264, "title": "SendReminder", "sub": "perform/1" },
+    { "id": "receipt", "x": 580, "y": 188, "w": 264, "title": "SendReceipt", "sub": "perform/1" },
+    { "id": "charge", "x": 580, "y": 256, "w": 264, "title": "ChargeCard", "sub": "perform/1" }
+  ],
+  "tables": [
+    {
+      "id": "rows", "x": 32, "y": 82, "empty": "no jobs",
+      "columns": [
+        { "title": "queue", "width": 90 },
+        { "title": "worker", "width": 120 },
+        { "title": "state", "width": 90 }
+      ]
+    }
+  ],
+  "arrows": [
+    { "id": "fetch", "path": "M91 250 V182" },
+    { "id": "start-1", "path": "M166 264 H230 V238 H290" },
+    { "id": "start-2", "path": "M166 284 H230 V310 H290" },
+    { "id": "call-1", "path": "M450 238 H500 V144 H580" },
+    { "id": "call-2", "path": "M450 310 H530 V212 H580" }
+  ],
+  "steps": [
+    {
+      "phase": "The jobs",
+      "text": "Three jobs wait in the table. Two of them are in the queue mailers, and these two have different workers.",
+      "active": ["db"],
+      "hidden": ["t1", "t2", "start-1", "start-2", "call-1", "call-2"],
+      "tables": { "rows": [["mailers", "SendReminder", "available"], ["payments", "ChargeCard", "available"], ["mailers", "SendReceipt", "available"]] }
+    },
+    {
+      "phase": "The fetch",
+      "text": "The producer of mailers fetches the rows of its queue. It does not look at the worker. The row of payments stays for the producer of payments.",
+      "active": ["fetch", "producer"],
+      "messages": { "fetch": "mailers" },
+      "tables": { "rows": [[{ "text": "mailers", "style": "active" }, "SendReminder", { "text": "executing", "style": "active" }], ["payments", "ChargeCard", "available"], [{ "text": "mailers", "style": "active" }, "SendReceipt", { "text": "executing", "style": "active" }]] }
+    },
+    {
+      "phase": "The tasks",
+      "text": "The producer starts one task for each row. Both tasks start with the same code of Oban. The only difference is the row.",
+      "active": ["start-1", "start-2", "t1", "t2"],
+      "hidden": ["call-1", "call-2"],
+      "tables": { "rows": [["mailers", "SendReminder", "executing"], ["payments", "ChargeCard", "available"], ["mailers", "SendReceipt", "executing"]] }
+    },
+    {
+      "phase": "The name in the row",
+      "text": "Task 1 reads the name SendReminder in its row. It finds the module with this name, and calls its perform/1.",
+      "active": ["call-1", "t1", "reminder"],
+      "messages": { "call-1": "perform/1" },
+      "hidden": ["call-2"],
+      "texts": { "t1-sub": "runs SendReminder" },
+      "tables": { "rows": [["mailers", { "text": "SendReminder", "style": "active" }, "executing"], ["payments", "ChargeCard", "available"], ["mailers", "SendReceipt", "executing"]] }
+    },
+    {
+      "phase": "The name in the row",
+      "text": "Task 2 does the same with the name SendReceipt. One queue now runs the code of two workers at the same time.",
+      "active": ["call-2", "t2", "receipt"],
+      "messages": { "call-2": "perform/1" },
+      "hidden": [],
+      "filled": ["t1", "reminder"],
+      "texts": { "t2-sub": "runs SendReceipt" },
+      "tables": { "rows": [["mailers", "SendReminder", "executing"], ["payments", "ChargeCard", "available"], ["mailers", { "text": "SendReceipt", "style": "active" }, "executing"]] }
+    },
+    {
+      "phase": "The end",
+      "text": "Both jobs are completed, and their tasks end. The modules are only code, so no worker process stays behind to wait for the next job.",
+      "filled": [],
+      "stopped": ["t1", "t2"],
+      "texts": { "t1-sub": "ended", "t2-sub": "ended" },
+      "tables": { "rows": [["mailers", "SendReminder", { "text": "completed", "style": "done" }], ["payments", "ChargeCard", "available"], ["mailers", "SendReceipt", { "text": "completed", "style": "done" }]] }
+    }
+  ],
+  "still": 5
+}

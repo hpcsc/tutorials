@@ -114,8 +114,8 @@ defmodule RunsTest do
       assert @tutorial =~
                "#{length(forty["replies"])} callers of 500 got a reply, and the server worked until #{seconds(forty["idle"])}"
 
-      slow = load("slow_start", 500, 40)
-      fast = load("user_process", 500, 40)
+      slow = load("slow_start", 500, 20)
+      fast = load("user_process", 500, 20)
 
       assert @tutorial =~
                "| #{text(List.last(slow["replies"]))} ms | 0 | #{hd(slow["max_queue"])} |"
@@ -124,24 +124,29 @@ defmodule RunsTest do
                "| #{text(List.last(fast["replies"]))} ms | 0 | #{hd(fast["max_queue"])} |"
 
       names = %{
-        "one_server" => "One server for all users (section 4)",
+        "one_server" => "One server for all users (section 2)",
         "slow_start" => "One process for each user, read in `init/1` (section 5)",
-        "user_process" => "One process for each user, read in `handle_continue/2` (section 7)",
-        "partitions" => "Eight partitions (section 8)",
+        "user_process" => "One process for each user, read in `handle_continue/2` (section 5)",
+        "partitions" => "Eight partitions (section 4)",
         "table" => "An ETS table (section 6)"
       }
 
       for {design, name} <- names do
-        run = load(design, 500, 40)
+        run = load(design, 500, 20)
         queue = if run["max_queue"] == [], do: "no queue", else: Enum.max(run["max_queue"])
 
         assert @tutorial =~
                  "| #{name} | #{text(List.last(run["replies"]))} ms | #{length(run["exits"])} | #{queue} | #{text(run["idle"])} ms |"
       end
 
-      parts = load("partitions", 500, 40)
+      parts = load("partitions", 500, 20)
       assert @tutorial =~ "reached #{Enum.max(parts["max_queue"])} messages"
-      assert @tutorial =~ "the last caller: #{text(List.last(parts["replies"]))} ms"
+      assert @tutorial =~ "the last reply came after #{text(List.last(parts["replies"]))} ms"
+
+      assert @tutorial =~
+               "all reads at #{seconds(parts["idle"])}, against #{seconds(one["idle"])} for one server"
+
+      assert @tutorial =~ "That is #{Float.round(one["idle"] / parts["idle"], 1)} times faster"
 
       race = @runs["race"]
 

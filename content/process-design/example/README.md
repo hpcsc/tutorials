@@ -9,9 +9,9 @@ This project holds the code of `../index.md`, so that its tests can check the te
 | `Exchange.Limit` | The rule of the limit, as pure functions |
 | `Exchange.Plans` | The read of the plan of a user. `Process.sleep/1` takes the place of a read from the database |
 | `Exchange.LimitServer` | Design 1: one GenServer for all users |
-| `Exchange.SlowStartUserLimit` | Design 2: one process for each user, which reads the plan in `init/1` |
-| `Exchange.UserLimit` | Design 3: one process for each user, which reads the plan in `handle_continue/2` |
-| `Exchange.LimitPartitions` | Design 4: a `PartitionSupervisor` with eight `LimitServer` processes, in `Exchange.Application` |
+| `Exchange.LimitPartitions` | Design 2: a `PartitionSupervisor` with eight `LimitServer` processes, in `Exchange.Application` |
+| `Exchange.SlowStartUserLimit` | Design 3: one process for each user, which reads the plan in `init/1` |
+| `Exchange.UserLimit` | Design 4: one process for each user, which reads the plan in `handle_continue/2` |
 | `Exchange.LimitTable` | Design 5: an ETS table with `:ets.update_counter/4`, and the process that owns it |
 | `Exchange.RateSource` | The outside service of rates. `Process.sleep/1` takes the place of an HTTP call |
 | `Exchange.RateTable` | The table of rates, and the process that owns it and fetches the rates each minute |

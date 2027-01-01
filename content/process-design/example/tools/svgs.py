@@ -286,16 +286,16 @@ s.write("reply-later.svg")
 s = Svg(
     988, 420,
     "Five designs of the limit of Exchange, with the process that each caller waits for.",
-    "Five panels, one for each design of the limit. One server: all callers send to Exchange.LimitServer, which holds a map of all users and reads each plan itself. Slow start: each caller first calls Exchange.UserSupervisor, which runs init/1 of each new user process and reads the plan there, one after the other. One process for each user: Exchange.UserSupervisor only starts the processes, and each UserLimit process reads its own plan in handle_continue/2, so the reads run at the same time. Eight partitions: a hash of the user selects one of eight LimitServer processes, so each partition holds about one eighth of the users. ETS table: no process in the path; each caller reads the plan and changes its counter in the table of Exchange.LimitTable.",
+    "Five panels, one for each design of the limit. One server: all callers send to Exchange.LimitServer, which holds a map of all users and reads each plan itself. Eight partitions: a hash of the user selects one of eight LimitServer processes, so each partition holds about one eighth of the users. Read in init/1: each caller first calls Exchange.UserSupervisor, which runs init/1 of each new user process and reads the plan there, one after the other. Read in handle_continue/2: Exchange.UserSupervisor only starts the processes, and each UserLimit process reads its own plan, so the reads run at the same time. ETS table: no process in the path; each caller reads the plan and changes its counter in the table of Exchange.LimitTable.",
 )
 s.text(24, 32, "Five designs of the limit, under the same load", "title")
-s.text(24, 52, "500 new users send at the same moment, and the first request of each user reads a plan for 40 ms. The bottom of each panel gives the time of the last work in the run.", "lead")
+s.text(24, 52, "500 new users send at the same moment, and the first request of each user reads a plan for 20 ms. The bottom of each panel gives the time of the last work in the run.", "lead")
 panels = [
-    ("One server", "LimitServer", "20.5 s", "379 callers exited", "bad"),
-    ("Read in init/1", "SlowStartUserLimit", "21.2 s", "no exits, a wait of 21 s", "bad"),
-    ("Read in handle_continue/2", "UserLimit", "45.4 ms", "500 reads at the same time", "ok"),
-    ("Eight partitions", "PartitionSupervisor", "3.1 s", "the busiest partition decides", "m"),
-    ("ETS table", "LimitTable", "41.0 ms", "no process in the path", "ok"),
+    ("One server", "LimitServer", "10.6 s", "265 callers exited", "bad"),
+    ("Eight partitions", "PartitionSupervisor", "1.7 s", "the busiest partition decides", "m"),
+    ("Read in init/1", "SlowStartUserLimit", "10.6 s", "no exits, a wait of 10.6 s", "bad"),
+    ("Read in handle_continue/2", "UserLimit", "24.5 ms", "500 reads at the same time", "ok"),
+    ("ETS table", "LimitTable", "21.2 ms", "no process in the path", "ok"),
 ]
 for i, (title, sub, value, note, tone) in enumerate(panels):
     x0 = 24 + i * 190
@@ -309,20 +309,20 @@ for i, (title, sub, value, note, tone) in enumerate(panels):
         for j in range(3):
             arrow(s, x0 + 45 + j * 45, 150, cx, 198)
         labelled(s, x0 + 16, 202, 148, 64, "badbox", [("LimitServer", "b"), ("reads each plan,", "s"), ("one at a time", "s")])
-    elif i == 1:
+    elif i == 2:
         for j in range(3):
             arrow(s, x0 + 45 + j * 45, 150, cx, 182)
         labelled(s, x0 + 16, 186, 148, 56, "badbox", [("UserSupervisor", "b"), ("init/1 of each child", "s"), ("reads the plan", "s")])
         for j in range(3):
             labelled(s, x0 + 14 + j * 52, 276, 46, 24, "you", [(["ann", "bea", "cy"][j], "s")], 4)
             arrow(s, cx, 242, x0 + 37 + j * 52, 274, "edge-m", "arrow-m")
-    elif i == 2:
+    elif i == 3:
         labelled(s, x0 + 16, 170, 148, 40, "lib", [("UserSupervisor", "b"), ("only starts", "s")])
         for j in range(3):
             arrow(s, x0 + 45 + j * 45, 150, x0 + 45 + j * 45, 166, "edge-m", "arrow-m")
             labelled(s, x0 + 14 + j * 52, 236, 46, 44, "okbox", [(["ann", "bea", "cy"][j], "s"), ("reads", "s m")], 4)
             arrow(s, x0 + 37 + j * 52, 210, x0 + 37 + j * 52, 234, "edge-m", "arrow-m")
-    elif i == 3:
+    elif i == 1:
         for j in range(3):
             arrow(s, x0 + 45 + j * 45, 150, cx, 172)
         s.text(cx, 188, ":erlang.phash2(user, 8)", "label", "middle")

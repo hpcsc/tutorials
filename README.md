@@ -184,6 +184,7 @@ The site reads the Markdown in these ways:
 - The text between `<!--more-->` and the first `##` heading goes into the box above the sections.
 - Each `## N. Title` heading starts a section of the page and an entry in the contents rail. A `##` heading without a number, such as `## Contents`, is for GitHub only. The page does not show its section.
 - The `###` headings in a section are the subsections in the rail.
+- On a screen narrower than 1100 pixels, the rail is a bar that stays at the top and shows the current section. A tap on the bar opens the list.
 - A `###` heading inside `<details class="deep">` is a deep dive. The rail shows it in italics.
 - The text `Section N` or `section N` becomes a link to section N.
 - A link to `../other-tutorial/index.md#heading` becomes a link to that page. If that page does not exist, the build stops with an error.

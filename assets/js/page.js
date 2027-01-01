@@ -27,6 +27,9 @@ const keepInRail = a => {
   const r = a.getBoundingClientRect(), box = rail.getBoundingClientRect();
   if (r.top < box.top || r.bottom > box.bottom) rail.scrollTop += r.top - box.top - box.height / 3;
 };
+const toc = $('.toc');
+const tocButton = $('.toc-button');
+const tocNow = $('.toc-now');
 let shown = '';
 const spy = () => {
   const line = innerHeight * 0.2;
@@ -41,8 +44,23 @@ const spy = () => {
   mark(sectionLinks, section);
   mark(subLinks, sub);
   for (const li of $$('.toc > ol > li')) li.classList.toggle('open', li.firstElementChild === sectionLinks.get(section));
+  tocNow.replaceChildren(...(sectionLinks.get(section)?.cloneNode(true).childNodes || []));
   keepInRail(subLinks.get(sub) || sectionLinks.get(section));
 };
+const setMenu = open => {
+  toc.classList.toggle('open', open);
+  tocButton.setAttribute('aria-expanded', open);
+  if (open) keepInRail($('.sub a[aria-current]', rail) || $('a[aria-current]', rail));
+};
+tocButton.addEventListener('click', () => setMenu(!toc.classList.contains('open')));
+document.addEventListener('click', e => {
+  if (!toc.contains(e.target) || e.target.closest('.toc a')) setMenu(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !toc.classList.contains('open')) return;
+  setMenu(false);
+  tocButton.focus();
+});
 let spyQueued = false;
 addEventListener('scroll', () => {
   if (spyQueued) return;

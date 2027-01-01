@@ -32,18 +32,30 @@ input[type=search]{min-height:44px;padding:8px 10px;border:1px solid var(--rule)
 table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
 th{font-size:14px}
-.layout{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 64px;display:grid;gap:0 48px;grid-template-columns:minmax(0,1fr)}
-.toc{border-bottom:1px solid var(--rule);padding:12px 0}
-.toc ol{list-style:none;margin:0;padding:0;display:flex;gap:6px;overflow-x:auto}
-.toc li{flex:none;max-width:none}
-.toc a{flex:none;display:flex;gap:6px;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;white-space:nowrap}
+.layout{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 64px}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.toc li{max-width:none}
+.toc a{display:flex;gap:6px;text-decoration:none;color:var(--ink);font-size:14px;padding:6px 10px;border-radius:8px}
+.toc a:hover{background:var(--panel)}
 .toc .num{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums;min-width:1.3em}
-.toc a[aria-current]{background:var(--slate-soft);color:var(--slate);border-color:var(--slate-soft);font-weight:600}
+.toc a[aria-current]{background:var(--slate-soft);color:var(--slate);font-weight:600}
 .toc a[aria-current] .num{color:var(--slate)}
-@media(min-width:1100px){.layout{grid-template-columns:250px minmax(0,1fr)}.toc{border:0;padding:24px 0}.toc ol{position:sticky;top:16px;flex-direction:column;overflow:visible;gap:2px}.toc>ol{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:8px}.toc a{white-space:normal;border:0;border-radius:8px;padding:6px 10px}.toc a:hover{background:var(--panel)}.toc a[aria-current]{background:var(--slate-soft);color:var(--slate)}}
-.toc .sub{display:none}
 .toc code{font-size:12px}
-@media(min-width:1100px){.toc>ol{max-height:calc(100vh - 32px);overflow-y:auto}.toc .sub{position:static;margin:2px 0 6px 14px;gap:0}.toc li.open>.sub{display:flex}.toc .sub a{font-size:13px;color:var(--mute);padding:4px 10px}.toc .sub a.deep{font-style:italic;border-left:2px dashed var(--rule);border-radius:0 8px 8px 0}.toc .sub a[aria-current]{background:none;color:var(--slate);font-weight:600}}
+.toc>ol{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:8px;overflow-y:auto}
+.toc .sub{display:none;margin:2px 0 6px 14px;gap:0}
+.toc li.open>.sub{display:flex}
+.toc .sub a{font-size:13px;color:var(--mute);padding:4px 10px}
+.toc .sub a.deep{font-style:italic;border-left:2px dashed var(--rule);border-radius:0 8px 8px 0}
+.toc .sub a[aria-current]{background:none;color:var(--slate);font-weight:600}
+.toc-button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:6px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--card);font-size:15px;text-align:left}
+.toc-button b{flex:none;font-weight:600}
+.toc-now{flex:1;display:flex;gap:6px;color:var(--mute);white-space:nowrap}
+.toc-now span:last-child{overflow:hidden;text-overflow:ellipsis}
+.toc-button::after{content:"";flex:none;width:8px;height:8px;margin-top:-4px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.toc-button[aria-expanded=true]::after{margin-top:4px;transform:rotate(-135deg)}
+@media(min-width:1100px){.layout{display:grid;gap:0 48px;grid-template-columns:250px minmax(0,1fr)}.toc{padding:24px 0}.toc>ol{position:sticky;top:16px;max-height:calc(100vh - 32px)}.toc-button{display:none}}
+@media(max-width:1099.98px){html:has(.toc){scroll-padding-top:76px}.toc{position:sticky;top:0;z-index:4;margin:0 calc(-1*max(5vw,16px));padding:8px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--rule)}.toc>ol{display:none;position:absolute;top:calc(100% - 4px);left:max(5vw,16px);right:max(5vw,16px);max-height:calc(100dvh - 76px);overscroll-behavior:contain;box-shadow:0 12px 32px rgb(0 0 0/.25)}.toc.open>ol{display:flex}.toc a{font-size:15px;padding:10px}.toc .sub a{font-size:14px;padding:8px 10px}}
+@media(max-width:1099.98px) and (scripting:none){.toc{position:static}.toc>ol{display:flex;position:static;max-height:none;box-shadow:none}.toc-button{display:none}}
 main{max-width:900px}
 .about{margin-top:28px;padding:16px 18px;background:var(--card);border:1px solid var(--rule);border-radius:14px}
 .about p{margin-top:0}

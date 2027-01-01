@@ -1,6 +1,6 @@
 # Example for the Tutorial on the Inspection of a Live Elixir Node
 
-This project is the example for `../index.md`. It is an application for a parcel depot, with three problems to find with the tools of the tutorial.
+This project holds the code of `../index.md`, so that its tests can check the text. The tutorial does not refer to the project. It is an application for a parcel depot, with three problems to find with the tools of the tutorial.
 
 | Module | What it holds |
 | --- | --- |
@@ -33,26 +33,28 @@ The tests start other nodes on `127.0.0.1` with Erlang distribution, so they nee
 
 | Test | What it checks |
 | --- | --- |
-| `test/tutorial_test.exs` | Runs each `iex>` block of `../index.md` as a doctest. Checks that each other Elixir block is code from the project, and that each session with the prompt `iex(depot@127.0.0.1)` is in the recorded run in `../app.js`. |
-| `test/widget_data_test.exs` | Runs the node again, and checks that the facts of the new run are the facts of the run in `../app.js` |
+| `test/tutorial_test.exs` | Runs each `iex>` block of `../index.md` as a doctest. Checks that each other Elixir block is code from the project, that each session with the prompt `iex(depot@127.0.0.1)` is in `tools/recorded_run.json`, and that the session of section 1 on `demo@127.0.0.1` gives the output in the text. |
+| `test/recorded_run_test.exs` | Runs the node again, and checks that the facts of the new run are the facts of `tools/recorded_run.json` |
 | `test/remote_test.exs` | Starts other nodes, and checks epmd, the cookie, the end of the input of a remote shell, `--rpc-eval`, `runtime_tools`, `nl/2` and a fix that loads into a live node |
 | `test/inspection_test.exs` | Checks the claims about `Process.info/2`, `:sys`, `:dbg`, two versions of a module, crash reports and crash dumps |
 | `test/depot_test.exs` | Checks the behaviour of the modules |
 
-## Regenerate the Widget Data and the Diagrams
+## Record a New Run, and Write the Diagrams
 
-The scripts in `tools/` make `../app.js` and the SVG files in `../images/`. Run them from this folder:
+`tools/recorded_run.json` holds the outputs of one run of the node. The sessions in `../index.md` and the numbers in two of the diagrams come from it. Run the scripts from this folder:
 
 ```console
-mix run --no-start tools/gen.exs
+mix run --no-start tools/record.exs
 python3 -I tools/svgs.py
 ```
 
 | Script | What it does |
 | --- | --- |
-| `tools/live_node.exs` | Starts the example as a peer node, and runs commands in it as a remote shell does |
-| `tools/widget_data.exs` | Runs the node for 30 seconds, runs the commands of the widgets, and returns the data and the facts of the run |
-| `tools/gen.exs` | Puts the data into `tools/app.template.js`, and writes `../app.js` |
-| `tools/svgs.py` | Reads the data in `../app.js`, and writes the six diagrams into `../images/` |
+| `tools/live_node.exs` | Starts the application as a peer node, and runs commands in it as a remote shell does |
+| `tools/recorded_run.exs` | Runs the node for 30 seconds, runs the commands of the tutorial, and returns the outputs and the facts of the run |
+| `tools/record.exs` | Writes the result into `tools/recorded_run.json` |
+| `tools/svgs.py` | Reads `tools/recorded_run.json`, and writes the five diagrams into `../images/` |
 
-Each run gives new pids, sizes and counts. After a new run, copy the new outputs into the sessions of `../index.md`, then run `mix test`. Change the code of the widgets in `tools/app.template.js`, not in `../app.js`.
+Each run gives new pids, sizes and counts. After a new run, copy the new outputs into the sessions of `../index.md`, then run `mix test`.
+
+The step diagrams are in `../steps/`. `task steps -- inspect-running-system` in the root of the repository builds them from their `.json` files.

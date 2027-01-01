@@ -3,7 +3,7 @@
   From the symptom to the cause in four steps, for each of the three problems.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 470" width="956" height="470" role="img"
-     aria-label="A table with four rows and three columns. The rows are the four steps of an inspection: the whole node, all processes sorted by one key, one process, and one function or one line of code. The columns are the three problems. Emails arrive late: the symptom comes from the customers; :recon.proc_count(:message_queue_len, 3) puts Depot.Mailer first with 1,646 messages; Process.info/2 shows it in Depot.MailServer.send_email/2; :recon_trace.calls/2 shows 20 ms for each email, so 50 emails each second for 100 parcels each second. The memory grows: :erlang.memory/0 shows the memory of the processes; :recon.proc_count(:memory, 3) puts Depot.Quotes first with 1,900 KB; :sys.get_state/1 shows thousands of entries; each key holds :at, the time of the request. The CPU is busy: the operating system shows one busy core; :recon.proc_window(:reductions, 3, 1000) puts Depot.RateTable first with 2,997,162 reductions in one second, and :file_server_2 second with 1,647,353; Process.info/2 shows a call from File.read/1, and :sys.get_state/1 shows millions of failures; the code sends :refresh again at once, with no delay.">
+     aria-label="A table with four rows and three columns. The rows are the four steps of an inspection: the whole node, all processes sorted by one key, one process, and one function or one line of code. The columns are the three problems. Emails arrive late: the symptom comes from the customers; :recon.proc_count(:message_queue_len, 3) puts Depot.Mailer first with 1,647 messages; Process.info/2 shows it in Depot.MailServer.send_email/2; :recon_trace.calls/2 shows 20 ms for each email, so 50 emails each second for 100 parcels each second. The memory grows: :erlang.memory/0 shows the memory of the processes; :recon.proc_count(:memory, 3) puts Depot.Quotes first with 1,900 KB; :sys.get_state/1 shows thousands of entries; each key holds :at, the time of the request. The CPU is busy: the operating system shows one busy core; :recon.proc_window(:reductions, 3, 1000) puts Depot.RateTable first with 3,578,077 reductions in one second, and :file_server_2 second; Process.info/2 shows a call from File.read/1, and :sys.get_state/1 shows about two million failures; the code sends :refresh again at once, with no delay.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -121,13 +121,13 @@
   <text x="36" y="254" class="s m">:recon.proc_window/3</text>
   <rect x="208" y="192" width="236" height="76" rx="8" class="you"/>
   <text x="220" y="222" class="s">Depot.Mailer is first:</text>
-  <text x="220" y="238" class="s">1,646 messages</text>
+  <text x="220" y="238" class="s">1,647 messages</text>
   <rect x="450" y="192" width="236" height="76" rx="8" class="you"/>
   <text x="462" y="222" class="s">Depot.Quotes is first:</text>
   <text x="462" y="238" class="s">1,900 KB</text>
   <rect x="692" y="192" width="236" height="76" rx="8" class="you"/>
   <text x="704" y="222" class="s">Depot.RateTable is first:</text>
-  <text x="704" y="238" class="s">2,997,162 reductions in 1 s</text>
+  <text x="704" y="238" class="s">3,578,077 reductions in 1 s</text>
   <path d="M110,268 L110,280" class="edge" marker-end="url(#arrow)"/>
   <rect x="24" y="280" width="172" height="76" rx="8" class="lib"/>
   <text x="36" y="306" class="b">One process</text>
@@ -141,7 +141,7 @@
   <text x="462" y="326" class="s">of entries.</text>
   <rect x="692" y="280" width="236" height="76" rx="8" class="you"/>
   <text x="704" y="310" class="s">It calls File.read/1.</text>
-  <text x="704" y="326" class="s">It failed millions of times.</text>
+  <text x="704" y="326" class="s">It failed 2 million times.</text>
   <path d="M110,356 L110,368" class="edge" marker-end="url(#arrow)"/>
   <rect x="24" y="368" width="172" height="76" rx="8" class="lib"/>
   <text x="36" y="394" class="b">One function</text>

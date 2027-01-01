@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" width="880" height="330" viewBox="0 0 880 330" role="img" aria-label="A request for the state waits behind the mailbox. Process.info/2 gets the number of messages from the BEAM at once. :sys.get_state/1 puts a message at the end of the mailbox of Depot.Mailer, behind 299 messages of 20 ms each. After 5 seconds the shell stops the wait and exits with time out. The Mailer reaches the request later, and nobody waits for its answer. Step 5 of 6: The time of the call ends. Your shell exits from the call with time out. The request stays in the mailbox, and about 60 messages wait before it.">
+<style><![CDATA[
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap");
+svg.diagram { color: #121212; }
+.diagram text { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #121212; font-size: 12px; }
+.diagram .t-small { fill: #5b646a; font-size: 11px; }
+.diagram .t-muted { fill: #5b646a; }
+.diagram .t-label { font-size: 13px; font-weight: 700; }
+.diagram .t-title { font-size: 15px; font-weight: 700; }
+.diagram .t-mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; }
+.diagram .t-code { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 13px; font-weight: 600; }
+.diagram .t-head { fill: #5b646a; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; }
+.diagram .t-mono-small { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 10.5px; fill: #5b646a; }
+.diagram .t-list { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 10.5px; }
+.diagram .t-accent, .diagram .t-active { fill: #2e6f8e; font-weight: 700; }
+.diagram .t-done { fill: #1c7a4b; font-weight: 700; }
+.diagram .t-failed { fill: #d3140c; font-weight: 700; }
+.diagram text.active { fill: #2e6f8e; font-weight: 700; }
+.diagram text.failed { fill: #d3140c; font-weight: 700; }
+
+.diagram rect.group, .diagram path.group { fill: #f2f5f7; stroke: #5b646a; stroke-width: 1; stroke-dasharray: 5 4; }
+.diagram rect.panel, .diagram path.panel { fill: #ffffff; stroke: #5b646a; stroke-width: 1.25; }
+.diagram rect.logical, .diagram path.logical { fill: none; stroke: #5b646a; stroke-width: 1.25; stroke-dasharray: 5 4; }
+.diagram rect.panel.active, .diagram path.panel.active { stroke: #2e6f8e; stroke-width: 2.4; }
+.diagram rect.solid { fill: #121212; stroke: none; }
+.diagram .rim { fill: none; stroke: #5b646a; stroke-width: 1.25; }
+.diagram .t-ink { fill: #ffffff; }
+.diagram .rule { stroke: #d6dee2; stroke-width: 1; }
+.diagram rect.stopped, .diagram path.stopped { stroke-dasharray: 6 5; }
+.diagram .panel.active + .rim { stroke: #2e6f8e; stroke-width: 2.4; }
+.diagram .stopped + .rim { opacity: 0.4; stroke-dasharray: 6 5; }
+
+.diagram .box .shape { fill: #ffffff; stroke: #5b646a; stroke-width: 1.5; transition: fill 0.3s, stroke 0.3s; }
+.diagram .box .icon { fill: #5b646a; }
+.diagram .box .box-title { font-size: 14px; font-weight: 700; }
+.diagram .box .box-sub { font-size: 12px; fill: #5b646a; }
+.diagram .box.logical .shape { fill: none; stroke: #5b646a; stroke-dasharray: 5 4; }
+.diagram .box.solid .shape { fill: #121212; stroke: #121212; stroke-dasharray: none; }
+.diagram .box.active .shape, .diagram .box.filled .shape { fill: #2e6f8e; stroke: #2e6f8e; stroke-dasharray: none; }
+.diagram .box.failed .shape { fill: #d3140c; stroke: #d3140c; stroke-dasharray: none; }
+.diagram .box.solid text, .diagram .box.filled text, .diagram .box.active text, .diagram .box.failed text { fill: #ffffff; }
+.diagram .box.solid .icon, .diagram .box.filled .icon, .diagram .box.active .icon, .diagram .box.failed .icon { fill: #ffffff; }
+.diagram .box.solid .rim, .diagram .box.filled .rim, .diagram .box.active .rim, .diagram .box.failed .rim { stroke: #ffffff; }
+.diagram .box.stopped .shape { stroke-dasharray: 5 4; }
+.diagram .stopped { opacity: 0.4; transition: opacity 0.4s; }
+
+.diagram .edge { fill: none; stroke: #121212; stroke-width: 2; transition: stroke-width 0.3s, opacity 0.3s; }
+.diagram .arrow.thick .edge { stroke-width: 3; }
+.diagram .edge.dashed { stroke-dasharray: 5 4; }
+.diagram .arrow:not(.active) .edge { opacity: 0.65; }
+.diagram .arrow.active .edge { stroke-width: 2.4; }
+.diagram .arrow.thick.active .edge { stroke-width: 3.8; }
+.diagram .arrow text { fill: #5b646a; font-size: 11px; }
+.diagram .arrow.active text { fill: #121212; font-weight: 600; }
+.diagram .head { fill: #121212; }
+.diagram .dot { fill: #2e6f8e; }
+.diagram .opens { cursor: pointer; }
+.diagram .opens:focus { outline: none; }
+.diagram .box.opens:hover .shape, .diagram .box.opens:focus-visible .shape, .diagram rect.opens:hover, .diagram rect.opens:focus-visible { stroke: #2e6f8e; stroke-width: 2.4; }
+.diagram .open-mark { pointer-events: none; }
+.diagram .open-mark circle { fill: #ffffff; stroke: #2e6f8e; stroke-width: 1.2; }
+.diagram .open-mark path { stroke: #2e6f8e; stroke-width: 1.4; stroke-linecap: round; }
+.diagram .callout rect { fill: #ffffff; stroke: #2e6f8e; stroke-width: 1.5; }
+.diagram .callout text { font-size: 11.5px; }
+.diagram .callout-line { stroke: #2e6f8e; stroke-width: 1.5; }
+.diagram .callout-point { fill: #2e6f8e; }
+.diagram .callout.warning rect, .diagram .callout.warning .callout-line { stroke: #d3140c; }
+.diagram .callout.warning .callout-point { fill: #d3140c; }
+.diagram .badge.crash circle { fill: #d3140c; stroke: #ffffff; stroke-width: 2; }
+.diagram .badge.crash path { fill: #ffffff; }
+.diagram .badge.lost circle { fill: #ffffff; stroke: #d3140c; stroke-width: 1.5; }
+.diagram .badge.lost path { stroke: #d3140c; stroke-width: 2; stroke-linecap: round; }
+.diagram .arrow .message rect { fill: #2e6f8e; }
+.diagram .arrow .message text, .diagram .arrow.active .message text { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 10px; font-weight: 600; fill: #ffffff; }
+.diagram .arrow .number circle { fill: #121212; stroke: #ffffff; stroke-width: 2; }
+.diagram .arrow .number text, .diagram .arrow.active .number text { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+
+.diagram .bracket path { fill: none; stroke: #121212; stroke-width: 1.4; }
+.diagram .bracket .bracket-label { font-size: 12px; font-weight: 700; }
+.diagram .bracket .bracket-sub { font-size: 11px; fill: #5b646a; }
+.diagram .bracket.active path { stroke-width: 2.4; }
+
+.diagram .changed { animation: fade-in 0.7s ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram .moving { display: none; }
+  .diagram .changed { animation: none; }
+  .diagram .box .shape, .diagram .edge, .diagram .stopped { transition: none; }
+}
+
+.diagram .arrow.c-slate .edge { stroke: #2e6f8e; }
+.diagram .m-slate { fill: #2e6f8e; }
+.diagram .arrow.c-slate .dot, .diagram .arrow.c-slate .message rect, .diagram .arrow.c-slate .number circle { fill: #2e6f8e; }
+.diagram .box.tone-slate .shape { fill: #e3ecf0; stroke: #2e6f8e; }
+.diagram .box.tone-slate .icon { fill: #2e6f8e; }
+.diagram .box.tone-slate.active .shape, .diagram .box.tone-slate.filled .shape, .diagram .box.tone-slate.solid .shape { fill: #2e6f8e; stroke: #2e6f8e; }
+.diagram .box.tone-slate.active .icon, .diagram .box.tone-slate.filled .icon, .diagram .box.tone-slate.solid .icon { fill: #ffffff; }
+.diagram .box.tone-slate.failed .shape { fill: #d3140c; stroke: #d3140c; }
+.diagram .bracket.c-slate path { stroke: #2e6f8e; }
+.diagram .bracket.c-slate .bracket-label { fill: #2e6f8e; }
+.diagram .arrow.c-red .edge { stroke: #d3140c; }
+.diagram .m-red { fill: #d3140c; }
+.diagram .arrow.c-red .dot, .diagram .arrow.c-red .message rect, .diagram .arrow.c-red .number circle { fill: #d3140c; }
+.diagram .box.tone-red .shape { fill: #fdeceb; stroke: #d3140c; }
+.diagram .box.tone-red .icon { fill: #d3140c; }
+.diagram .box.tone-red.active .shape, .diagram .box.tone-red.filled .shape, .diagram .box.tone-red.solid .shape { fill: #d3140c; stroke: #d3140c; }
+.diagram .box.tone-red.active .icon, .diagram .box.tone-red.filled .icon, .diagram .box.tone-red.solid .icon { fill: #ffffff; }
+.diagram .box.tone-red.failed .shape { fill: #d3140c; stroke: #d3140c; }
+.diagram .bracket.c-red path { stroke: #d3140c; }
+.diagram .bracket.c-red .bracket-label { fill: #d3140c; }
+.diagram .arrow.c-green .edge { stroke: #1c7a4b; }
+.diagram .m-green { fill: #1c7a4b; }
+.diagram .arrow.c-green .dot, .diagram .arrow.c-green .message rect, .diagram .arrow.c-green .number circle { fill: #1c7a4b; }
+.diagram .box.tone-green .shape { fill: #e2f1e8; stroke: #1c7a4b; }
+.diagram .box.tone-green .icon { fill: #1c7a4b; }
+.diagram .box.tone-green.active .shape, .diagram .box.tone-green.filled .shape, .diagram .box.tone-green.solid .shape { fill: #1c7a4b; stroke: #1c7a4b; }
+.diagram .box.tone-green.active .icon, .diagram .box.tone-green.filled .icon, .diagram .box.tone-green.solid .icon { fill: #ffffff; }
+.diagram .box.tone-green.failed .shape { fill: #d3140c; stroke: #d3140c; }
+.diagram .bracket.c-green path { stroke: #1c7a4b; }
+.diagram .bracket.c-green .bracket-label { fill: #1c7a4b; }
+.diagram .arrow.c-amber .edge { stroke: #a8620a; }
+.diagram .m-amber { fill: #a8620a; }
+.diagram .arrow.c-amber .dot, .diagram .arrow.c-amber .message rect, .diagram .arrow.c-amber .number circle { fill: #a8620a; }
+.diagram .box.tone-amber .shape { fill: #fbefdb; stroke: #a8620a; }
+.diagram .box.tone-amber .icon { fill: #a8620a; }
+.diagram .box.tone-amber.active .shape, .diagram .box.tone-amber.filled .shape, .diagram .box.tone-amber.solid .shape { fill: #a8620a; stroke: #a8620a; }
+.diagram .box.tone-amber.active .icon, .diagram .box.tone-amber.filled .icon, .diagram .box.tone-amber.solid .icon { fill: #ffffff; }
+.diagram .box.tone-amber.failed .shape { fill: #d3140c; stroke: #d3140c; }
+.diagram .bracket.c-amber path { stroke: #a8620a; }
+.diagram .bracket.c-amber .bracket-label { fill: #a8620a; }
+.diagram .arrow.c-violet .edge { stroke: #6a4fb3; }
+.diagram .m-violet { fill: #6a4fb3; }
+.diagram .arrow.c-violet .dot, .diagram .arrow.c-violet .message rect, .diagram .arrow.c-violet .number circle { fill: #6a4fb3; }
+.diagram .box.tone-violet .shape { fill: #eeeaf8; stroke: #6a4fb3; }
+.diagram .box.tone-violet .icon { fill: #6a4fb3; }
+.diagram .box.tone-violet.active .shape, .diagram .box.tone-violet.filled .shape, .diagram .box.tone-violet.solid .shape { fill: #6a4fb3; stroke: #6a4fb3; }
+.diagram .box.tone-violet.active .icon, .diagram .box.tone-violet.filled .icon, .diagram .box.tone-violet.solid .icon { fill: #ffffff; }
+.diagram .box.tone-violet.failed .shape { fill: #d3140c; stroke: #d3140c; }
+.diagram .bracket.c-violet path { stroke: #6a4fb3; }
+.diagram .bracket.c-violet .bracket-label { fill: #6a4fb3; }
+.diagram .arrow.c-grey .edge { stroke: #5b646a; }
+.diagram .m-grey { fill: #5b646a; }
+.diagram .arrow.c-grey .dot, .diagram .arrow.c-grey .message rect, .diagram .arrow.c-grey .number circle { fill: #5b646a; }
+.diagram .box.tone-grey .shape { fill: #eef1f3; stroke: #5b646a; }
+.diagram .box.tone-grey .icon { fill: #5b646a; }
+.diagram .box.tone-grey.active .shape, .diagram .box.tone-grey.filled .shape, .diagram .box.tone-grey.solid .shape { fill: #5b646a; stroke: #5b646a; }
+.diagram .box.tone-grey.active .icon, .diagram .box.tone-grey.filled .icon, .diagram .box.tone-grey.solid .icon { fill: #ffffff; }
+.diagram .box.tone-grey.failed .shape { fill: #d3140c; stroke: #d3140c; }
+.diagram .bracket.c-grey path { stroke: #5b646a; }
+.diagram .bracket.c-grey .bracket-label { fill: #5b646a; }
+.diagram .caption-step { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 13px; fill: #5b646a; }
+.diagram .caption-phase { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; fill: #2e6f8e; }
+.diagram .caption-phase.warning { fill: #d3140c; }
+.diagram .caption-text { font-size: 15px; }
+.diagram .caption-status { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12.5px; fill: #5b646a; }
+
+]]></style>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="d-state-behind-mailbox-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-state-behind-mailbox-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-state-behind-mailbox-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-state-behind-mailbox-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-state-behind-mailbox-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-state-behind-mailbox-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-state-behind-mailbox-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="330" y="96" width="290" height="170" rx="10" class="panel"/>
+      <text x="344" y="116" class="t-label" style="font-size:12px">Mailbox of Depot.Mailer, oldest first</text>
+      <g class="box"><rect x="330" y="16" width="290" height="48" rx="8" class="shape"/><text x="340" y="36" class="box-title">The BEAM</text><text x="340" y="53" class="box-sub">keeps facts about each process</text></g>
+      <g class="box failed"><rect x="16" y="156" width="180" height="48" rx="8" class="shape"/><text x="26" y="176" class="box-title">Your shell</text><text x="26" y="193" class="box-sub">(EXIT) time out</text></g>
+      <g class="box"><rect x="700" y="156" width="164" height="48" rx="8" class="shape"/><text x="710" y="176" class="box-title">Depot.Mailer</text><text x="710" y="193" class="box-sub">20 ms for each email</text></g>
+      <g><text x="346" y="146" class="t-mono">{:notify, &quot;P239&quot;, 1125}</text><text x="346" y="170" class="t-mono">…</text><text x="346" y="194" class="t-mono">{:notify, &quot;P300&quot;, 1125}</text><text x="346" y="218" class="t-mono">{:system, from, :get_state}</text></g>
+      <g class="arrow"><path d="M70 156 L70 38 Q70 30 78 30 L330 30" class="edge" marker-end="url(#d-state-behind-mailbox-head)"/></g>
+      <g class="arrow"><path d="M330 52 L150 52 Q142 52 142 60 L142 156" class="edge" marker-end="url(#d-state-behind-mailbox-head)"/></g>
+      <g class="arrow"><path d="M196 180 H330" class="edge" marker-end="url(#d-state-behind-mailbox-head)"/></g>
+      <g class="arrow"><path d="M620 180 H700" class="edge" marker-end="url(#d-state-behind-mailbox-head)"/></g>
+      <g class="arrow"><path d="M782 204 L782 292 Q782 300 774 300 L114 300 Q106 300 106 292 L106 204" class="edge" marker-end="url(#d-state-behind-mailbox-head)"/></g>
+</svg>

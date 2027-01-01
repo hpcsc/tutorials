@@ -1,0 +1,72 @@
+{
+  "id": "state-behind-mailbox",
+  "title": "A request for the state waits behind the mailbox",
+  "width": 880,
+  "height": 330,
+  "still": 5,
+  "label": "A request for the state waits behind the mailbox. Process.info/2 gets the number of messages from the BEAM at once. :sys.get_state/1 puts a message at the end of the mailbox of Depot.Mailer, behind 299 messages of 20 ms each. After 5 seconds the shell stops the wait and exits with time out. The Mailer reaches the request later, and nobody waits for its answer.",
+  "frames": [
+    { "id": "mailbox", "x": 330, "y": 96, "w": 290, "h": 170, "label": "Mailbox of Depot.Mailer, oldest first" }
+  ],
+  "boxes": [
+    { "id": "beam", "x": 330, "y": 16, "w": 290, "title": "The BEAM", "sub": "keeps facts about each process" },
+    { "id": "shell", "x": 16, "y": 156, "w": 180, "title": "Your shell", "sub": "runs your line", "subId": "shell-sub" },
+    { "id": "mailer", "x": 700, "y": 156, "w": 164, "title": "Depot.Mailer", "sub": "20 ms for each email", "subId": "mailer-sub" }
+  ],
+  "lists": [
+    { "id": "messages", "x": 346, "y": 146, "gap": 24, "style": "mono", "empty": "no messages" }
+  ],
+  "arrows": [
+    { "id": "info", "path": "M70 156 V30 H330" },
+    { "id": "length", "path": "M330 52 H142 V156" },
+    { "id": "ask", "path": "M196 180 H330" },
+    { "id": "take", "path": "M620 180 H700" },
+    { "id": "answer", "path": "M782 204 V300 H106 V204" }
+  ],
+  "steps": [
+    {
+      "phase": "A busy process",
+      "text": "299 messages wait in the mailbox of Depot.Mailer. The Mailer handles one message at a time, and each message takes 20 ms. This is about 6 seconds of work.",
+      "active": ["take", "mailer"],
+      "lists": { "messages": ["{:notify, \"P2\", 1125}", "{:notify, \"P3\", 1125}", "…", "{:notify, \"P300\", 1125}"] }
+    },
+    {
+      "phase": "Process.info/2",
+      "text": "You ask for :message_queue_len. The BEAM reads the number and puts nothing into the mailbox. The answer, 299, comes after 11 µs, also for a busy process.",
+      "active": ["info", "length", "beam"],
+      "messages": { "info": ":message_queue_len", "length": "299" }
+    },
+    {
+      "phase": ":sys.get_state/1",
+      "text": "You ask for the state. Only the process itself knows its state, so this request is a message. It goes to the end of the mailbox.",
+      "active": ["ask", "mailbox"],
+      "messages": { "ask": ":get_state" },
+      "texts": { "shell-sub": "waits for the answer" },
+      "lists": { "messages": ["{:notify, \"P2\", 1125}", "…", "{:notify, \"P300\", 1125}", { "text": "{:system, from, :get_state}", "style": "active" }] }
+    },
+    {
+      "phase": "The wait",
+      "text": "The Mailer continues with the oldest message. It sends about 50 emails each second, and your shell waits.",
+      "active": ["take", "mailer"],
+      "lists": { "messages": ["{:notify, \"P150\", 1125}", "…", "{:notify, \"P300\", 1125}", { "text": "{:system, from, :get_state}", "style": "active" }] }
+    },
+    {
+      "phase": "After 5 seconds",
+      "warning": true,
+      "text": "The time of the call ends. Your shell exits from the call with time out. The request stays in the mailbox, and about 60 messages wait before it.",
+      "failed": ["shell"],
+      "texts": { "shell-sub": "(EXIT) time out" },
+      "lists": { "messages": ["{:notify, \"P239\", 1125}", "…", "{:notify, \"P300\", 1125}", "{:system, from, :get_state}"] }
+    },
+    {
+      "phase": "After 6 seconds",
+      "text": "The Mailer reaches the request and answers with its state. Nobody waits for the answer now, so the BEAM drops it. The Mailer did not stop at any time.",
+      "active": ["answer", "mailer"],
+      "messages": { "answer": "the state" },
+      "badges": { "answer": "lost" },
+      "failed": [],
+      "texts": { "shell-sub": "runs the next line" },
+      "lists": { "messages": [] }
+    }
+  ]
+}

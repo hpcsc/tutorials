@@ -1,0 +1,78 @@
+{
+  "id": "remote-line",
+  "title": "Where a line of a remote shell runs",
+  "width": 880,
+  "height": 290,
+  "label": "A remote shell. You type a line in a terminal of the node ops. The line goes to a shell process on the node demo, and this process runs it. It asks the process :counter for its state, and the result goes back to your terminal. System.halt/0 also runs on demo, so it stops demo and not ops.",
+  "frames": [
+    { "id": "ops", "x": 16, "y": 16, "w": 400, "h": 258, "label": "Node ops@127.0.0.1" },
+    { "id": "demo", "x": 616, "y": 16, "w": 248, "h": 258, "label": "Node demo@127.0.0.1" }
+  ],
+  "boxes": [
+    { "id": "terminal", "x": 32, "y": 56, "w": 368, "title": "Your terminal", "sub": "reads your keys, prints each result" },
+    { "id": "shell", "x": 636, "y": 56, "w": 208, "title": "Shell process", "sub": "runs each line" },
+    { "id": "counter", "x": 636, "y": 206, "w": 208, "title": "Process :counter", "sub": "state: 42" }
+  ],
+  "lists": [
+    { "id": "screen", "x": 36, "y": 136, "gap": 22, "style": "mono", "empty": "" }
+  ],
+  "arrows": [
+    { "id": "line", "path": "M400 68 H636" },
+    { "id": "result", "path": "M636 94 H400" },
+    { "id": "ask", "path": "M686 104 V206" },
+    { "id": "reply", "path": "M794 206 V104" }
+  ],
+  "steps": [
+    {
+      "phase": "Two nodes",
+      "text": "The node demo runs the process :counter. In production, this node is your application. The node ops runs on your computer, and it has only a terminal.",
+      "active": ["counter"],
+      "hidden": ["shell", "line", "result", "ask", "reply"]
+    },
+    {
+      "phase": "Connect",
+      "text": "ops connects to demo. Both nodes check that the cookie of the other node is the same. Then ops starts a shell process on demo, and the prompt shows the name demo.",
+      "active": ["line", "shell"],
+      "messages": { "line": "start a shell" },
+      "hidden": [],
+      "lists": { "screen": ["iex(demo@127.0.0.1)1>"] }
+    },
+    {
+      "phase": "A line that asks for the node",
+      "text": "You type node(). Your terminal only reads the keys. The line goes to the shell process, and this process runs it on demo.",
+      "active": ["line", "shell"],
+      "messages": { "line": "node()" },
+      "lists": { "screen": [{ "text": "iex(demo@127.0.0.1)1> node()", "style": "active" }] }
+    },
+    {
+      "phase": "A line that asks for the node",
+      "text": "The result goes back to your terminal. It is the name demo, because demo ran the line.",
+      "active": ["result", "terminal"],
+      "messages": { "result": ":\"demo@127.0.0.1\"" },
+      "lists": { "screen": ["iex(demo@127.0.0.1)1> node()", { "text": ":\"demo@127.0.0.1\"", "style": "active" }] }
+    },
+    {
+      "phase": "A line that reads a process",
+      "text": "You type the next line. The shell process is on the same node as :counter, so it can send a message to it and ask for its state.",
+      "active": ["line", "ask", "shell"],
+      "messages": { "line": ":sys.get_state(:counter)", "ask": ":get_state" },
+      "lists": { "screen": ["iex(demo@127.0.0.1)1> node()", ":\"demo@127.0.0.1\"", { "text": "iex(demo@127.0.0.1)2> :sys.get_state(:counter)", "style": "active" }] }
+    },
+    {
+      "phase": "A line that reads a process",
+      "text": "The process :counter answers with its state and continues to run. The result goes back to your terminal.",
+      "active": ["reply", "result", "terminal"],
+      "messages": { "reply": "42", "result": "42" },
+      "lists": { "screen": ["iex(demo@127.0.0.1)1> node()", ":\"demo@127.0.0.1\"", "iex(demo@127.0.0.1)2> :sys.get_state(:counter)", { "text": "42", "style": "active" }] }
+    },
+    {
+      "phase": "A line that stops the node",
+      "warning": true,
+      "text": "System.halt() stops the node that runs the line. This node is demo, so demo stops with all its processes. Your own node ops continues to run.",
+      "active": ["line"],
+      "messages": { "line": "System.halt()" },
+      "stopped": ["demo", "shell", "counter"],
+      "lists": { "screen": ["iex(demo@127.0.0.1)2> :sys.get_state(:counter)", "42", "iex(demo@127.0.0.1)3> System.halt()", { "text": "*** ERROR: Shell process terminated! ...", "style": "failed" }] }
+    }
+  ]
+}

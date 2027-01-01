@@ -2,7 +2,7 @@ defmodule TutorialTest do
   use ExUnit.Case
 
   @tutorial Path.expand("../../index.md", __DIR__)
-  @app Path.expand("../../app.js", __DIR__)
+  @recorded Path.expand("../tools/recorded_run.json", __DIR__)
   @external_resource @tutorial
 
   @elixir_only Path.join(System.tmp_dir!(), "inspect-running-system-elixir-blocks.md")
@@ -44,10 +44,7 @@ defmodule TutorialTest do
     |> Enum.map(&String.trim_trailing/1)
   end
 
-  defp data do
-    [_whole, json] = Regex.run(~r/^const DATA = (.*);$/m, File.read!(@app))
-    JSON.decode!(json)
-  end
+  defp recorded, do: @recorded |> File.read!() |> JSON.decode!()
 
   test "each Elixir block that is not an IEx session is code from the example project" do
     sources =
@@ -69,12 +66,7 @@ defmodule TutorialTest do
   end
 
   test "each session on depot@127.0.0.1 in the text is in the recorded run" do
-    data = data()
-
-    steps =
-      for problem <- data["desk"]["problems"], step <- problem["steps"], do: step["transcript"]
-
-    recorded = steps ++ Enum.map(data["extra"], & &1["transcript"])
+    recorded = recorded()["sessions"]
 
     sessions =
       blocks("console")
@@ -89,11 +81,44 @@ defmodule TutorialTest do
   end
 
   test "the remote shell session in the text is the recorded session" do
-    remote = data()["remote"]
+    remote = recorded()["remote"]
     recorded = Enum.map(remote["lines"], &"#{&1["input"]}\n#{&1["output"]}")
 
     [block] = Enum.filter(blocks("console"), &String.starts_with?(&1, "iex(#{remote["target"]})"))
 
     assert entries(block, remote["target"]) == recorded
+  end
+
+  test "the remote shell session of section 1 gives the output in the text" do
+    [first, second | _] = Enum.filter(blocks("console"), &String.starts_with?(&1, "$ iex --name"))
+    [_command, start_counter] = entries(first, "demo@127.0.0.1")
+    [_command | typed] = entries(second, "demo@127.0.0.1")
+
+    LiveNode.start_origin("tools")
+
+    {:ok, _peer, node} =
+      :peer.start(%{name: :demo, host: ~c"127.0.0.1", longnames: true, wait_boot: 30_000})
+
+    :ok = :erpc.call(node, :code, :add_pathsa, [:code.get_path()])
+    {:ok, _apps} = :erpc.call(node, :application, :ensure_all_started, [:elixir])
+    [input | _output] = String.split(start_counter, "\n")
+
+    spawn(fn ->
+      :erpc.call(node, :timer, :apply_after, [
+        0,
+        Code,
+        :eval_string,
+        [input <> "; Process.sleep(:infinity)"]
+      ])
+    end)
+
+    Process.sleep(500)
+    lines = Enum.map_join(typed, "", &(&1 |> String.split("\n") |> hd() |> Kernel.<>("\n")))
+    output = LiveNode.remote_shell(node, lines, :iex, "ops_section1")
+
+    for entry <- typed do
+      [_input | expected] = String.split(entry, "\n")
+      assert output =~ ~r/^iex\(demo@127.0.0.1\)\d+> #{Regex.escape(Enum.join(expected, "\n"))}$/m
+    end
   end
 end

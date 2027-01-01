@@ -151,19 +151,22 @@ def lines(svg, x, y, texts, cls="", step=16, anchor=None):
         svg.text(x, y + i * step, t, cls, anchor)
 
 
-script = (out_dir.parent / "app.js").read_text()
-DATA = json.loads(re.search(r"^const DATA = (.*);$", script, re.M).group(1))
-rows = {row["name"]: row for row in DATA["desk"]["table"]}
-queue = rows["Depot.Mailer"]["queue"]
-quotes_kb = round(rows["Depot.Quotes"]["memory"] / 1024)
-rate_reds = rows["Depot.RateTable"]["reductions"]
-file_reds = rows[":file_server_2"]["reductions"]
-parcels = rows["Depot.Parcel"]["count"]
+DATA = json.loads((Path(__file__).resolve().parent / "recorded_run.json").read_text())
+
+
+def first_value(command):
+    session = next(t for t in DATA["sessions"] if t.startswith(command))
+    return int(re.search(r"#PID<[\d.]+>, (\d+)", session).group(1))
+
+
+queue = first_value(":recon.proc_count(:message_queue_len, 3)")
+quotes_kb = round(first_value(":recon.proc_count(:memory, 3)") / 1024)
+rate_reds = first_value(":recon.proc_window(:reductions, 3, 1000)")
+parcels = DATA["parcels"]
 rates = {r["function"]: r["per_second"] for r in DATA["trace"]["rates"]}
 busy_calls = rates["Depot.RateTable.handle_info/2"]
 dbg_lines = DATA["trace"]["dbg"]["printed"]
 recon_lines = DATA["trace"]["recon"]["printed"]
-big = DATA["mailbox"]["runs"][-1]
 
 
 def n(value):
@@ -299,53 +302,7 @@ s.text(24, 396, "The shell process runs inside depot. System.halt/0 in this shel
 s.write("remote-shell.svg")
 
 
-# 3. :sys.get_state/1 and the mailbox
-s = Svg(
-    956, 340,
-    ":sys.get_state/1 is a message, and it waits behind the mailbox.",
-    f"The process Depot.Mailer handles one message at a time, and each message takes 20 ms in Depot.MailServer.send_email/2. Its mailbox holds {big['queue']} notify messages. :sys.get_state/1 puts the message {{:system, from, :get_state}} at the end of the mailbox. The Mailer reaches it only after all messages before it: {big['queue']} × 20 ms, about {round(big['queue'] * 20 / 1000)} seconds. The caller waits 5 seconds, then exits with time out. The Mailer continues, and it still handles the request later. Process.info(pid, :message_queue_len) does not use the mailbox. In the example, it returned in {big['info_us']} microseconds.",
-)
-s.text(24, 32, ":sys.get_state/1 waits behind the mailbox", "title")
-s.text(24, 52, f"The example sent {big['requested']} messages to Depot.Mailer, then asked for its state.", "lead")
-s.box(24, 84, 170, 70, "badbox", 8)
-s.text(109, 108, "Depot.Mailer", "monob", "middle")
-s.text(109, 126, "handles one message", "s m", "middle")
-s.text(109, 142, "20 ms each", "s m", "middle")
-s.text(214, 78, "the mailbox, oldest message first", "s m")
-cells = ['{:notify, "P1", 1125}', '{:notify, "P2", 1125}', "…"]
-x = 214
-for c in cells:
-    cw = 156 if c != "…" else 50
-    s.box(x, 88, cw, 30, "you", 4)
-    s.text(x + cw / 2, 108, c, "mono", "middle")
-    x += cw + 6
-s.box(x, 88, 196, 30, "hl", 4)
-s.box(x, 88, 196, 30, "off", 4)
-s.text(x + 98, 108, "{:system, from, :get_state}", "mono", "middle")
-s.text(x + 98, 136, f"message {big['queue'] + 1}", "s b", "middle")
-s.path("M214,103 L198,103", "edge", "arrow")
-
-s.text(24, 190, "Time for the caller of :sys.get_state/1", "head")
-x0, x1 = 24, 932
-scale = (x1 - x0) / 6000
-s.path(f"M{x0},230 L{x1},230", "edge-m")
-for t in range(0, 7):
-    x = x0 + t * 1000 * scale
-    s.path(f"M{x},224 L{x},236", "edge-m")
-    s.text(x, 252, f"{t} s", "s m", "middle")
-need = big["queue"] * 20
-s.box(x0, 202, need * scale, 14, "okbox", 3)
-s.text(x0 + 6, 213, f"{big['queue']} messages × 20 ms = {n(need)} ms", "s")
-tx = x0 + 5000 * scale
-s.path(f"M{tx},196 L{tx},244", "edge-bad")
-s.text(tx - 6, 276, "5 s: the call exits with time out", "s bad", "end")
-s.text(tx + 6, 276, "the Mailer continues", "s m")
-s.box(24, 296, 908, 30, "you", 6)
-s.text(36, 316, f"Process.info(pid, :message_queue_len) does not use the mailbox. In the example, it returned in {big['info_us']} µs.", "s")
-s.write("get-state-mailbox.svg")
-
-
-# 4. The path of a trace
+# 3. The path of a trace
 s = Svg(
     956, 370,
     "A trace: the BEAM sends a trace message for each call, and the tracer prints each one.",
@@ -385,11 +342,11 @@ s.text(24, 342, "A trace has no limit until you stop it. Without a limit, each m
 s.write("trace-path.svg")
 
 
-# 5. From the symptom to the cause
+# 4. From the symptom to the cause
 s = Svg(
     956, 470,
     "From the symptom to the cause in four steps, for each of the three problems.",
-    f"A table with four rows and three columns. The rows are the four steps of an inspection: the whole node, all processes sorted by one key, one process, and one function or one line of code. The columns are the three problems. Emails arrive late: the symptom comes from the customers; :recon.proc_count(:message_queue_len, 3) puts Depot.Mailer first with {n(queue)} messages; Process.info/2 shows it in Depot.MailServer.send_email/2; :recon_trace.calls/2 shows 20 ms for each email, so 50 emails each second for 100 parcels each second. The memory grows: :erlang.memory/0 shows the memory of the processes; :recon.proc_count(:memory, 3) puts Depot.Quotes first with {n(quotes_kb)} KB; :sys.get_state/1 shows thousands of entries; each key holds :at, the time of the request. The CPU is busy: the operating system shows one busy core; :recon.proc_window(:reductions, 3, 1000) puts Depot.RateTable first with {n(rate_reds)} reductions in one second, and :file_server_2 second with {n(file_reds)}; Process.info/2 shows a call from File.read/1, and :sys.get_state/1 shows millions of failures; the code sends :refresh again at once, with no delay.",
+    f"A table with four rows and three columns. The rows are the four steps of an inspection: the whole node, all processes sorted by one key, one process, and one function or one line of code. The columns are the three problems. Emails arrive late: the symptom comes from the customers; :recon.proc_count(:message_queue_len, 3) puts Depot.Mailer first with {n(queue)} messages; Process.info/2 shows it in Depot.MailServer.send_email/2; :recon_trace.calls/2 shows 20 ms for each email, so 50 emails each second for 100 parcels each second. The memory grows: :erlang.memory/0 shows the memory of the processes; :recon.proc_count(:memory, 3) puts Depot.Quotes first with {n(quotes_kb)} KB; :sys.get_state/1 shows thousands of entries; each key holds :at, the time of the request. The CPU is busy: the operating system shows one busy core; :recon.proc_window(:reductions, 3, 1000) puts Depot.RateTable first with {n(rate_reds)} reductions in one second, and :file_server_2 second; Process.info/2 shows a call from File.read/1, and :sys.get_state/1 shows about two million failures; the code sends :refresh again at once, with no delay.",
 )
 s.text(24, 32, "From the symptom to the cause", "title")
 s.text(24, 52, "Go from the whole node to one process, then to one function. Each step uses the result of the step before it.", "lead")
@@ -408,7 +365,7 @@ levels = [
 cells = [
     [["The customers see it.", "The node looks normal."], ["The processes use more", "memory each minute."], ["The OS shows one busy", "core of the CPU."]],
     [["Depot.Mailer is first:", f"{n(queue)} messages"], ["Depot.Quotes is first:", f"{n(quotes_kb)} KB"], ["Depot.RateTable is first:", f"{n(rate_reds)} reductions in 1 s"]],
-    [["It waits in", "MailServer.send_email/2."], ["The cache has thousands", "of entries."], ["It calls File.read/1.", "It failed millions of times."]],
+    [["It waits in", "MailServer.send_email/2."], ["The cache has thousands", "of entries."], ["It calls File.read/1.", "It failed 2 million times."]],
     [["20 ms for each email:", "50 emails for 100 parcels."], ["Each key holds :at,", "the time of the request."], ["After a failure, it sends", ":refresh at once."]],
 ]
 for r, (name, tool) in enumerate(levels):
@@ -424,7 +381,7 @@ for r, (name, tool) in enumerate(levels):
 s.write("symptom-to-cause.svg")
 
 
-# 6. Two versions of a module
+# 5. Two versions of a module
 s = Svg(
     956, 360,
     "The BEAM keeps two versions of each module: current and old. A third load kills the processes that still run the oldest version.",

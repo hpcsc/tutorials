@@ -173,6 +173,16 @@ Each job runs in its own process. A crash of one job does not stop the producer 
 
 Oban 2.24 also sets the label of each job process to the name of the worker, with `Process.set_label/1`. Observer and `:recon` show that label. The [part on live inspection](../inspect-running-system/index.md#4-find-a-process) shows how to find a process.
 
+### From the Insert to `perform/1`
+
+The notifier, the producer and the task work together to run one job. The diagram shows a `ChargeCard` job that can run now:
+
+![The way of one job from the insert to perform/1, as messages between five parts. 1: Studio.Bookings.book/1 inserts the job in the table oban_jobs, runs pg_notify and commits, all in one transaction. The row is available. 2: At the commit, PostgreSQL sends the notification to Oban.Notifiers.Postgres. 3: The notifier sends a message to each producer on its node. The message has only the name of the queue, not the job, and only the producer of payments reacts. 4: The producer waits about 5 ms. 5: The producer fetches from the table with FOR UPDATE SKIP LOCKED, up to its number of free places, and sets the row to executing. 6: PostgreSQL returns the rows, with the worker and the args. 7: The producer starts a new task, and the task calls ChargeCard.perform/1. 8: The task writes the next state of the row, here completed. 9: The task ends, so the producer has a free place and fetches again. Each second, the stager on the leader makes scheduled jobs and retries available at their time, and notifies each queue that has available rows, so a lost notification does not lose the job.](images/insert-to-perform.svg)
+
+The notification has only the name of the queue. The producer gets the job from the table, with its own fetch. Section 5 shows the SQL of the fetch, and the other events that start one.
+
+A worker is a module, not a process that waits for jobs. The task is a new process for each job, and it ends at step 9.
+
 ## 3. A Worker and a Job
 
 ### A Worker Is a Module With `perform/1`

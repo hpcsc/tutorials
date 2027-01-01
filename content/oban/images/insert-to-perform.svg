@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The messages between the processes of Oban, from the insert of a job to its end.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 722" width="956" height="722" role="img"
+     aria-label="The way of one job from the insert to perform/1, as messages between five parts. 1: Studio.Bookings.book/1 inserts the job in the table oban_jobs, runs pg_notify and commits, all in one transaction. The row is available. 2: At the commit, PostgreSQL sends the notification to Oban.Notifiers.Postgres. 3: The notifier sends a message to each producer on its node. The message has only the name of the queue, not the job, and only the producer of payments reacts. 4: The producer waits about 5 ms. 5: The producer fetches from the table with FOR UPDATE SKIP LOCKED, up to its number of free places, and sets the row to executing. 6: PostgreSQL returns the rows, with the worker and the args. 7: The producer starts a new task, and the task calls ChargeCard.perform/1. 8: The task writes the next state of the row, here completed. 9: The task ends, so the producer has a free place and fetches again. Each second, the stager on the leader makes scheduled jobs and retries available at their time, and notifies each queue that has available rows, so a lost notification does not lose the job.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label, .halo { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="722" class="bg"/>
+  <text x="24" y="32" class="title">From the insert to perform/1</text>
+  <text x="24" y="52" class="lead">The notification tells the producer to look at the table. The job itself comes from the table.</text>
+  <rect x="388" y="70" width="556" height="584" rx="10" class="frame"/>
+  <text x="402" y="91" class="head">Oban on a node with the queue payments</text>
+  <path d="M102,146 L102,642" class="tree"/>
+  <path d="M288,146 L288,642" class="tree"/>
+  <path d="M478,146 L478,642" class="tree"/>
+  <path d="M668,146 L668,642" class="tree"/>
+  <path d="M858,530 L858,622" class="tree"/>
+  <rect x="24" y="102" width="156" height="44" rx="8" class="you"/>
+  <text x="102" y="121" class="mono" text-anchor="middle">Bookings.book/1</text>
+  <text x="102" y="137" class="s m" text-anchor="middle">your code</text>
+  <rect x="210" y="102" width="156" height="44" rx="8" class="module"/>
+  <text x="288" y="121" class="mono" text-anchor="middle">PostgreSQL</text>
+  <text x="288" y="137" class="s m" text-anchor="middle">table oban_jobs</text>
+  <rect x="400" y="102" width="156" height="44" rx="8" class="lib"/>
+  <text x="478" y="121" class="mono" text-anchor="middle">Notifiers.Postgres</text>
+  <text x="478" y="137" class="s m" text-anchor="middle">one connection, LISTEN</text>
+  <rect x="590" y="102" width="156" height="44" rx="8" class="lib"/>
+  <text x="668" y="121" class="mono" text-anchor="middle">Queues.Producer</text>
+  <text x="668" y="137" class="s m" text-anchor="middle">queue payments, limit 2</text>
+  <path d="M102,184 L286,184" class="edge" marker-end="url(#arrow)"/>
+  <text x="114" y="176" class="label">1 INSERT the job</text>
+  <path d="M102,212 L286,212" class="edge" marker-end="url(#arrow)"/>
+  <text x="114" y="204" class="label">SELECT pg_notify(...)</text>
+  <path d="M102,240 L286,240" class="edge" marker-end="url(#arrow)"/>
+  <text x="114" y="232" class="label">COMMIT</text>
+  <path d="M94,174 L86,174 L86,244 L94,244" class="bracket"/>
+  <text x="82" y="206" class="s m" text-anchor="end">one</text>
+  <text x="82" y="220" class="s m" text-anchor="end">transaction</text>
+  <rect x="242" y="252" width="92" height="22" rx="11" class="event"/>
+  <text x="288" y="267" class="monos" text-anchor="middle">available</text>
+  <path d="M288,306 L476,306" class="edge" marker-end="url(#arrow)"/>
+  <text x="300" y="298" class="label">2 NOTIFY</text>
+  <text x="300" y="322" class="s m halo">only after the commit</text>
+  <path d="M478,334 L666,334" class="edge" marker-end="url(#arrow)"/>
+  <text x="490" y="326" class="label">3 message: payments</text>
+  <text x="490" y="350" class="s m halo">to each producer</text>
+  <rect x="700" y="290" width="232" height="72" rx="8" class="agg"/>
+  <text x="712" y="310" class="b s">Only the name of the queue</text>
+  <text x="712" y="328" class="s">The message does not have the job.</text>
+  <text x="712" y="344" class="s">Only the producer of payments reacts.</text>
+  <path d="M668,380 L694,380 L694,398 L671,398" class="edge" marker-end="url(#arrow)"/>
+  <text x="704" y="393" class="label">4 waits about 5 ms</text>
+  <path d="M668,428 L290,428" class="edge" marker-end="url(#arrow)"/>
+  <text x="300" y="420" class="label">5 SELECT ... FOR UPDATE SKIP LOCKED, UPDATE</text>
+  <text x="346" y="444" class="s m halo">LIMIT: the free places of the producer</text>
+  <rect x="242" y="438" width="92" height="22" rx="11" class="app"/>
+  <text x="288" y="453" class="monos" text-anchor="middle">executing</text>
+  <path d="M288,486 L666,486" class="edge-m" marker-end="url(#arrow-m)"/>
+  <text x="300" y="478" class="label">6 the rows, with worker and args</text>
+  <path d="M668,512 L778,512" class="edge" marker-end="url(#arrow)"/>
+  <text x="680" y="504" class="label">7 starts</text>
+  <text x="680" y="528" class="s m halo">a new task</text>
+  <rect x="780" y="488" width="156" height="44" rx="8" class="you"/>
+  <text x="858" y="507" class="mono" text-anchor="middle">ChargeCard.perform/1</text>
+  <text x="858" y="523" class="s m" text-anchor="middle">in its own process</text>
+  <path d="M858,572 L290,572" class="edge" marker-end="url(#arrow)"/>
+  <text x="300" y="564" class="label">8 UPDATE: the next state of the row</text>
+  <rect x="242" y="582" width="92" height="22" rx="11" class="okbox"/>
+  <text x="288" y="597" class="monos" text-anchor="middle">completed</text>
+  <path d="M858,622 L670,622" class="edge" marker-end="url(#arrow)"/>
+  <text x="680" y="614" class="label">9 ends: a free place</text>
+  <text x="680" y="638" class="s m halo">the producer fetches again</text>
+  <text x="24" y="682" class="s">Each second, the stager on the leader makes scheduled jobs and retries available at their time, and notifies each queue that has available rows.</text>
+  <text x="24" y="700" class="s">Therefore a lost notification does not lose the job: the row stays available, and the next notification starts the fetch.</text>
+</svg>

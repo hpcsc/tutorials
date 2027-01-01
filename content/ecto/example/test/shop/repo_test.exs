@@ -4,9 +4,14 @@ defmodule Shop.RepoTest do
   describe "migrations" do
     test "the migrations table records each migration that ran" do
       assert Ecto.Migrator.migrations(Repo) == [
-               {:up, 20_261_201_090_000, "create_catalog"},
-               {:up, 20_261_201_090_100, "create_orders"},
-               {:up, 20_261_201_090_200, "add_name_index_to_products"}
+               {:up, 20_261_201_090_000, "create_products"},
+               {:up, 20_261_201_090_100, "add_details_to_products"},
+               {:up, 20_261_201_090_200, "add_rules_to_products"},
+               {:up, 20_261_201_090_300, "add_lock_version_to_products"},
+               {:up, 20_261_201_090_400, "create_categories"},
+               {:up, 20_261_201_090_500, "create_tags"},
+               {:up, 20_261_201_090_600, "create_orders"},
+               {:up, 20_261_201_090_700, "add_name_index_to_products"}
              ]
     end
 

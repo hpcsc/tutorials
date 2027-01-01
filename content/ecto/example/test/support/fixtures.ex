@@ -1,6 +1,5 @@
 defmodule Shop.Fixtures do
-  alias Shop.Catalog.{Category, Product}
-  alias Shop.Repo
+  alias Shop.{Category, Product, Repo}
 
   def catalog do
     tools = Repo.insert!(%Category{name: "Tools"})

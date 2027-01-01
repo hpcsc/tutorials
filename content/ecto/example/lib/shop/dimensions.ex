@@ -1,4 +1,4 @@
-defmodule Shop.Catalog.Dimensions do
+defmodule Shop.Dimensions do
   use Ecto.Schema
   import Ecto.Changeset
 

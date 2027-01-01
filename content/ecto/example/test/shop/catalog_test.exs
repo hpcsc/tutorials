@@ -1,8 +1,7 @@
 defmodule Shop.CatalogTest do
   use Shop.DataCase, async: true
 
-  alias Shop.{Catalog, Fixtures, QueryLog}
-  alias Shop.Catalog.{Category, Product, Tag}
+  alias Shop.{Catalog, Category, Fixtures, Product, QueryLog, Tag}
 
   describe "upsert" do
     test "a second call with the same sku updates the row and keeps the id" do
@@ -188,7 +187,7 @@ defmodule Shop.CatalogTest do
         end
 
       assert error.message =~
-               "field `stok` in `where` does not exist in schema Shop.Catalog.Product"
+               "field `stok` in `where` does not exist in schema Shop.Product"
 
       assert error.message =~ "Did you mean `stock`?"
     end

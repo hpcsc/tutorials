@@ -1,8 +1,8 @@
-defmodule Shop.Orders.Order do
+defmodule Shop.Order do
   use Ecto.Schema
   import Ecto.Changeset
 
-  alias Shop.Catalog.Product
+  alias Shop.Product
 
   schema "orders" do
     field :quantity, :integer

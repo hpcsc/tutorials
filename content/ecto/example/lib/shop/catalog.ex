@@ -1,8 +1,7 @@
 defmodule Shop.Catalog do
   import Ecto.Query
 
-  alias Shop.Catalog.Product
-  alias Shop.Repo
+  alias Shop.{Product, Repo}
 
   def create_product(attrs) do
     %Product{}

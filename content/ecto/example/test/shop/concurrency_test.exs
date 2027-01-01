@@ -4,8 +4,7 @@ defmodule Shop.ConcurrencyTest do
   import Ecto.Query
 
   alias Ecto.Adapters.SQL.Sandbox
-  alias Shop.{Catalog, Orders, Repo}
-  alias Shop.Catalog.{Category, Product}
+  alias Shop.{Catalog, Category, Orders, Product, Repo}
 
   setup do
     Sandbox.mode(Repo, :auto)

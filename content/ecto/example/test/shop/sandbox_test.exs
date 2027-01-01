@@ -2,7 +2,7 @@ defmodule Shop.SandboxTest do
   use Shop.DataCase, async: true
 
   alias Ecto.Adapters.SQL.Sandbox
-  alias Shop.Catalog.Category
+  alias Shop.Category
 
   defp count_in(fun) do
     parent = self()

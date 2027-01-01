@@ -2,9 +2,7 @@ defmodule Shop.Orders do
   import Ecto.Query
 
   alias Ecto.Multi
-  alias Shop.Catalog.Product
-  alias Shop.Orders.Order
-  alias Shop.Repo
+  alias Shop.{Order, Product, Repo}
 
   def place_order(product_id, quantity) do
     Repo.transact(fn ->

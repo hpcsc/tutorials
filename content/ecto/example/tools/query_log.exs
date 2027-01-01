@@ -1,6 +1,6 @@
 import Ecto.Query
 
-alias Shop.Catalog.Category
+alias Shop.Category
 alias Shop.Repo
 
 Logger.configure(level: :debug)

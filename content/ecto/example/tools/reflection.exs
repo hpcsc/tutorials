@@ -1,6 +1,6 @@
 Logger.configure(level: :warning)
 
-alias Shop.Catalog.{Category, Product}
+alias Shop.{Category, Product}
 alias Shop.Repo
 
 repo_functions = Repo.__info__(:functions)

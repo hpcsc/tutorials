@@ -1,9 +1,7 @@
 defmodule Shop.OrdersTest do
   use Shop.DataCase, async: true
 
-  alias Shop.{Catalog, Orders}
-  alias Shop.Catalog.{Category, Product}
-  alias Shop.Orders.Order
+  alias Shop.{Catalog, Category, Order, Orders, Product}
 
   defp hammer(stock) do
     {:ok, product} =

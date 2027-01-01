@@ -1,4 +1,4 @@
-defmodule Shop.Catalog.Tag do
+defmodule Shop.Tag do
   use Ecto.Schema
 
   schema "tags" do

@@ -1,4 +1,4 @@
-alias Shop.Catalog.Product
+alias Shop.Product
 
 types = [
   {":integer", :integer},

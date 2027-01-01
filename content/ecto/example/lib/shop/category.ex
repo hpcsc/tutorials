@@ -1,8 +1,8 @@
-defmodule Shop.Catalog.Category do
+defmodule Shop.Category do
   use Ecto.Schema
   import Ecto.Changeset
 
-  alias Shop.Catalog.Product
+  alias Shop.Product
 
   schema "categories" do
     field :name, :string

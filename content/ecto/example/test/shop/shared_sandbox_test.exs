@@ -1,7 +1,7 @@
 defmodule Shop.SharedSandboxTest do
   use Shop.DataCase, async: false
 
-  alias Shop.Catalog.Category
+  alias Shop.Category
 
   describe "shared mode" do
     test "any process uses the connection of the test" do

@@ -10,7 +10,7 @@ weight: 4
 
 Ecto is the database library of Elixir. It checks a change before it goes to the database, turns the rows of a table into Elixir structs, and builds the SQL of your queries. It is not an ORM: it never writes a change and never loads data that you did not ask for.
 
-This tutorial starts with one product that goes into a table and comes out again. Then it shows each part of Ecto, and what the connection pool and PostgreSQL do with your code. Tables compare Ecto with the Django ORM, SQLAlchemy, Entity Framework Core, GORM and sqlc. You do not need to know Ecto or one of these libraries.
+This tutorial first follows one product from a web form into a table, and back out again. Then each section takes one part of this way and goes deeper: the schema, the changeset, the Repo, queries, associations and transactions. After that, it shows what the connection pool does with your calls, and how to test and change a database. You do not need to know Ecto or another database library.
 
 <!--more-->
 
@@ -21,17 +21,17 @@ The code runs with Elixir 1.20.4, Erlang/OTP 29, Ecto 3.15.0, Ecto SQL 3.15.0, P
 ## Contents
 
 1. [What Ecto Is](#1-what-ecto-is)
-2. [Set Up Ecto Without Phoenix](#2-set-up-ecto-without-phoenix)
-3. [How the Repo Runs a Query](#3-how-the-repo-runs-a-query)
-4. [Schemas Map Tables to Structs](#4-schemas-map-tables-to-structs)
-5. [Changesets Check a Change Before the Write](#5-changesets-check-a-change-before-the-write)
-6. [The Repo Does All the I/O](#6-the-repo-does-all-the-io)
-7. [Queries Are Data That Macros Build](#7-queries-are-data-that-macros-build)
-8. [Associations Load Only When You Ask](#8-associations-load-only-when-you-ask)
-9. [Transactions Belong to a Process](#9-transactions-belong-to-a-process)
-10. [Migrations Are Code That You Write](#10-migrations-are-code-that-you-write)
-11. [Tests Run in the SQL Sandbox](#11-tests-run-in-the-sql-sandbox)
-12. [Traps for Each Background](#12-traps-for-each-background)
+2. [One Product In, One Product Out](#2-one-product-in-one-product-out)
+3. [Schemas Map Tables to Structs](#3-schemas-map-tables-to-structs)
+4. [Changesets Check a Change Before the Write](#4-changesets-check-a-change-before-the-write)
+5. [The Repo Does All the I/O](#5-the-repo-does-all-the-io)
+6. [Queries Are Data That Macros Build](#6-queries-are-data-that-macros-build)
+7. [Associations Load Only When You Ask](#7-associations-load-only-when-you-ask)
+8. [Transactions Belong to a Process](#8-transactions-belong-to-a-process)
+9. [How the Repo Runs a Query](#9-how-the-repo-runs-a-query)
+10. [Tests Run in the SQL Sandbox](#10-tests-run-in-the-sql-sandbox)
+11. [Migrations Are Code That You Write](#11-migrations-are-code-that-you-write)
+12. [Ecto Next to Other Libraries](#12-ecto-next-to-other-libraries)
 13. [SQL to Ecto Quick Reference](#13-sql-to-ecto-quick-reference)
 14. [Where to Go Next](#14-where-to-go-next)
 
@@ -48,9 +48,114 @@ Therefore your code must turn one form into the other for each read and each wri
 
 ![A web form sends the data of a product. A changeset converts and checks the data. The Repo sends the changeset to PostgreSQL as an INSERT, and your code gets a struct. Then your code builds a query, which only describes the products to find. The Repo sends the query as a SELECT and returns a list of structs.](steps/one-product.svg)
 
-### The Code: One Product In
+### The Words
 
-The diagram has three parts: a changeset, a query and a Repo. A fourth part, the **schema**, connects them to the table. It is a module that names the table, the columns and their types:
+| Word | Meaning |
+| --- | --- |
+| Schema | A module that connects one table to one struct: the columns and their types |
+| Changeset | A struct that holds a change before the write: the new values and the errors |
+| Query | A struct that describes rows to find. Ecto writes the SQL text from it |
+| Repo | The module that sends SQL to the database. The other three parts never talk to the database |
+| Migration | A file with one change to the tables of the database, such as a new table or a new column |
+
+### Ecto Is Not an ORM
+
+Many database libraries are ORMs, such as the Django ORM. In an ORM, the object of a row knows the database. `product.save()` writes the row, and a read of `product.category` can send a query for the category.
+
+A struct of Ecto knows nothing about the database. Each read and each write is a call to a function of the Repo. Therefore you can see in the code where SQL goes out. `%{product | price: new_price}` makes a new struct and writes nothing.
+
+## 2. One Product In, One Product Out
+
+This section builds the way of the diagram, from an empty project to a product that comes back from the database. It has six steps.
+
+### Step 1: Add Ecto to a Project
+
+Make a project with a supervision tree:
+
+```console
+mix new shop --sup
+```
+
+Ecto needs two packages in `mix.exs`. `ecto_sql` brings in Ecto, and `postgrex` is the driver for PostgreSQL:
+
+```elixir
+defp deps do
+  [
+    {:ecto_sql, "~> 3.15"},
+    {:postgrex, ">= 0.0.0"}
+  ]
+end
+```
+
+The Repo is a module of your application, in `lib/shop/repo.ex`. All its functions come from `use Ecto.Repo`:
+
+```elixir
+defmodule Shop.Repo do
+  use Ecto.Repo,
+    otp_app: :shop,
+    adapter: Ecto.Adapters.Postgres
+end
+```
+
+`config/config.exs` names the Repo and says how to connect. `mix new` does not make this file:
+
+```elixir
+import Config
+
+config :shop, ecto_repos: [Shop.Repo]
+
+config :shop, Shop.Repo,
+  username: "postgres",
+  password: "postgres",
+  hostname: "localhost",
+  database: "shop_dev"
+```
+
+The Repo keeps connections to PostgreSQL open, so it must run while the application runs. Add it to the children in `lib/shop/application.ex`:
+
+```elixir
+children = [
+  Shop.Repo
+]
+```
+
+### Step 2: Make the Table
+
+The first command makes an empty database, and the second one makes a file for a migration:
+
+```console
+mix deps.get
+mix ecto.create
+mix ecto.gen.migration create_products
+```
+
+Write the table into the new file in `priv/repo/migrations/`:
+
+```elixir
+defmodule Shop.Repo.Migrations.CreateProducts do
+  use Ecto.Migration
+
+  def change do
+    create table(:products) do
+      add :name, :string, null: false
+      add :sku, :string, null: false
+      add :price, :decimal, precision: 10, scale: 2, null: false
+
+      timestamps(type: :utc_datetime)
+    end
+  end
+end
+```
+
+The SKU is the code that the shop gives to a product. `timestamps` adds two columns: the time of the insert and the time of the last update. `table` also adds the column `id`. `mix ecto.migrate` runs the migration:
+
+```console
+mix ecto.migrate
+```
+
+### Step 3: Write the Schema
+
+The schema names the table, the fields and their types again, for the Elixir side:
 
 ```elixir
 defmodule Shop.Product do
@@ -74,13 +179,17 @@ defmodule Shop.Product do
 end
 ```
 
-The SKU is the code that the shop gives to a product. Each product has a different one. `timestamps` adds two columns: the time of the insert and the time of the last update.
+The block `schema` makes the struct `%Shop.Product{}`. The function `changeset/2` is the way in for outside data. `cast/3` takes the three fields and converts each string to the type in the schema. The `validate_` functions check the rules.
 
-The function `changeset/2` makes a **changeset** from the data of a form. `cast/3` takes the three fields and converts each string to the type in the schema. The `validate_` functions check the rules:
+### Step 4: Insert a Product
+
+Start the application with `iex -S mix`. A web form sends three strings:
 
 ```elixir
+alias Shop.{Product, Repo}
+
 params = %{"name" => "Pen", "sku" => "PEN-0001", "price" => "1.50"}
-changeset = Shop.Product.changeset(%Shop.Product{}, params)
+changeset = Product.changeset(%Product{}, params)
 
 changeset.valid?
 #=> true
@@ -89,408 +198,104 @@ changeset.changes
 #=> %{name: "Pen", sku: "PEN-0001", price: Decimal.new("1.50")}
 ```
 
-The price is a decimal number now. The database does not know about the product yet. The **Repo** sends it:
+The price is a decimal number now. The database does not know about the product yet. The Repo sends it:
 
 ```elixir
-{:ok, product} = Shop.Repo.insert(changeset)
+{:ok, product} = Repo.insert(changeset)
 
 product.id
 #=> 1
 ```
 
-`Shop.Repo` is a small module of your application, and section 2 shows it. `insert/1` sends one `INSERT`, and PostgreSQL returns the `id` of the new row.
+Ecto writes the SQL of each call to the log:
 
-When a value breaks a rule, the Repo sends no SQL. It returns the changeset with the error:
+```text
+[debug] QUERY OK source="products" db=2.0ms decode=0.2ms queue=6.2ms idle=0.0ms
+INSERT INTO "products" ("name","sku","price","inserted_at","updated_at") VALUES ($1,$2,$3,$4,$5) RETURNING "id" ["Pen", "PEN-0001", Decimal.new("1.50"), ~U[2027-01-01 12:25:32Z], ~U[2027-01-01 12:25:32Z]]
+```
+
+PostgreSQL returned the `id` of the new row, and the Repo put it into the struct. The examples in the next sections use the short names `Product` and `Repo` too.
+
+### Step 5: Try a Wrong Price
+
+Now the form sends a price below zero:
 
 ```elixir
-changeset = Shop.Product.changeset(%Shop.Product{}, %{params | "price" => "-1"})
-{:error, changeset} = Shop.Repo.insert(changeset)
+changeset = Product.changeset(%Product{}, %{params | "price" => "-1"})
+{:error, changeset} = Repo.insert(changeset)
 
 changeset.errors
 #=> [price: {"must be greater than %{number}",
 #=>   [validation: :number, kind: :greater_than, number: Decimal.new("0")]}]
 ```
 
-### The Code: One Product Out
+The log shows no new SQL. The changeset was not valid, so the Repo sent nothing and returned the changeset with its error. A form can show this error beside the field.
 
-A **query** says which rows you want. This one finds each product that costs less than 5, in the order of the names:
+### Step 6: Read the Product Back
+
+A query says which rows you want. This one finds each product that costs less than 5, in the order of the names:
 
 ```elixir
 import Ecto.Query
 
-query = from p in Shop.Product, where: p.price < 5, order_by: p.name
+query = from p in Product, where: p.price < 5, order_by: p.name
 ```
 
-The query is a value in a variable. No SQL went out yet. `Shop.Repo.all/1` runs the query and returns a list of structs:
+The query is a value in a variable. No SQL went out. `Repo.all/1` runs the query and returns a list of structs:
 
 ```elixir
-Shop.Repo.all(query)
+Repo.all(query)
 #=> [%Shop.Product{id: 1, name: "Pen", sku: "PEN-0001", price: Decimal.new("1.50"), ...}]
 ```
 
-These words come back in each section:
-
-| Word | Meaning |
-| --- | --- |
-| Schema | A module that connects one table to one struct: the columns and their types |
-| Changeset | A struct that holds a change before the write: the new values and the errors |
-| Query | A struct that describes rows to find. Ecto writes the SQL text from it |
-| Repo | The module that sends SQL to the database. The other three parts never talk to the database |
-| Connection | An open network connection from your application to PostgreSQL. The **pool** is the set of connections that the Repo keeps open |
-| Constraint | A rule that the database checks itself. For example, a unique index refuses a second product with the same SKU |
-| Association | A link between two tables. For example, a product belongs to a category |
-| Migration | A file with one change to the tables of the database, such as a new column |
-
-### Ecto Is Not an ORM
-
-Many database libraries are ORMs, such as the Django ORM. In an ORM, the object of a row knows the database. `product.save()` writes the row, and a read of `product.category` can send a query for the category.
-
-A struct of Ecto knows nothing about the database. This has three results:
-
-- Each read and each write is a call to a function of the Repo, so you can see in the code where SQL goes out.
-- `%{product | price: new_price}` makes a new struct and writes nothing.
-- The category of a product loads only when you ask for it, with `preload` (section 8).
-
-If you know another library, this table shows the differences:
-
-| Library | Pattern | Tracks changes | Loads associations on access | Identity map |
-| --- | --- | --- | --- | --- |
-| Django ORM | Active Record: `product.save()` | No | Yes | No |
-| SQLAlchemy ORM | Data Mapper with a unit of work (`Session`) | Yes | Yes, by default | Yes |
-| EF Core | Unit of work (`DbContext`) | Yes | With lazy-loading proxies | Yes |
-| GORM | An ORM for plain Go structs: `db.Save(&product)` | No | No: `Preload` | No |
-| sqlc | SQL files that generate Go code | No | No | No |
-| Ecto | Data Mapper with no unit of work | No | No: `preload` | No |
-
-A **unit of work** collects the changes to many objects and writes them together, for example at `SaveChanges()`. Ecto has none: each Repo call writes at once.
-
-An **identity map** gives the same object for the same row in one session. Ecto has none. Two loads of one row give two independent structs, and a change to one struct does not change the other. Ecto is closest to sqlc and GORM in Go: explicit calls, plain structs and no session.
-
-## 2. Set Up Ecto Without Phoenix
-
-### The Application of This Tutorial
-
-The code in this tutorial belongs to one small application, `Shop`, which sells products. It has these modules:
-
-| Module | What it holds |
-| --- | --- |
-| `Shop.Repo` | The Repo of the application |
-| `Shop.Catalog.Product` | The full schema of a product, with its price, its stock and its status (section 4). It uses the same table as the small `Shop.Product` of section 1 |
-| `Shop.Catalog.Category` | The schema of a category. A category has a name and many products |
-| `Shop.Catalog.Tag` | The schema of a tag. A tag has only a name, and a product can have many tags |
-| `Shop.Orders.Order` | The schema of an order: one product and a quantity |
-| `Shop.Catalog` | The functions that save and find products |
-| `Shop.Orders` | The functions that place an order |
-
-The examples use the short names `Repo`, `Product`, `Category`, `Catalog` and `Order` for these modules. An example with `from` or `where` needs the line `import Ecto.Query`.
-
-### Dependencies, the Repo and the Configuration
-
-`mix new` makes a project without Phoenix, and `--sup` adds a supervision tree:
-
-```console
-mix new shop --sup
+```sql
+SELECT p0."id", p0."name", p0."sku", p0."price", p0."inserted_at", p0."updated_at" FROM "products" AS p0 WHERE (p0."price" < 5) ORDER BY p0."name"
 ```
 
-`mix.exs` adds Ecto SQL, which brings in Ecto, and the PostgreSQL driver Postgrex:
+### Where Each Section Goes Deeper
 
-```elixir
-defp deps do
-  [
-    {:ecto_sql, "~> 3.15"},
-    {:postgrex, ">= 0.0.0"}
-  ]
-end
-```
+This was the whole way of a product. Each of the next sections takes one part of it:
 
-The Repo is the module that runs each database operation:
-
-```elixir
-defmodule Shop.Repo do
-  use Ecto.Repo,
-    otp_app: :shop,
-    adapter: Ecto.Adapters.Postgres
-end
-```
-
-The configuration tells Mix which repos the project has, and how to connect:
-
-```elixir
-# config/config.exs
-import Config
-
-config :shop, ecto_repos: [Shop.Repo]
-
-config :postgrex, :json_library, JSON
-
-import_config "#{config_env()}.exs"
-```
-
-```elixir
-# config/dev.exs
-import Config
-
-config :shop, Shop.Repo,
-  username: "postgres",
-  password: "postgres",
-  hostname: "localhost",
-  database: "shop_dev",
-  pool_size: 10
-```
-
-The Repo is a process tree, so the application starts it as a child:
-
-```elixir
-defmodule Shop.Application do
-  @moduledoc false
-
-  use Application
-
-  @impl true
-  def start(_type, _args) do
-    children = [
-      Shop.Repo
-    ]
-
-    Supervisor.start_link(children, strategy: :one_for_one, name: Shop.Supervisor)
-  end
-end
-```
-
-`use Ecto.Repo` is a macro. It writes 91 functions with 49 names into `Shop.Repo`, such as `all/2`, `insert/2` and `transact/2`, and a `start_link/1` that starts a supervisor. The pool process and its connection processes run under that supervisor. Each generated function finds the pool of the Repo and calls the code of Ecto. The [macros tutorial](../elixir-macros/index.md#4-use-inserts-code-at-its-line) shows how `use` puts code into your module.
-
-**Trap:** Postgrex needs a JSON library for `map` fields and embedded schemas. Its default is Jason. A Phoenix project includes Jason, but a project with only Ecto does not. Without the `:json_library` line, the insert of a row with a `map` field fails:
-
-```text
-** (UndefinedFunctionError) function Jason.encode_to_iodata!/1 is undefined (module Jason is not available)
-```
-
-Add Jason, or use the `JSON` module of Elixir with the `:json_library` line above. Postgrex reads this setting when Postgrex compiles, not when your application starts. After you change it, run `mix deps.compile postgrex --force`.
-
-### Mix Commands
-
-| Task | Django | SQLAlchemy and Alembic | EF Core | Go with goose | Ecto |
-| --- | --- | --- | --- | --- | --- |
-| Create the database | None | None | `dotnet ef database update` | None | `mix ecto.create` |
-| Create a migration | `makemigrations` (generated) | `alembic revision --autogenerate` | `dotnet ef migrations add` (generated) | `goose create` | `mix ecto.gen.migration name` (empty) |
-| Run the migrations | `migrate` | `alembic upgrade head` | `dotnet ef database update` | `goose up` | `mix ecto.migrate` |
-| Undo the last migration | `migrate <app> <previous>` | `alembic downgrade -1` | `dotnet ef database update <previous>` | `goose down` | `mix ecto.rollback` |
-| Show the status | `showmigrations` | `alembic current` | `dotnet ef migrations list` | `goose status` | `mix ecto.migrations` |
-| Drop the database | None | None | `dotnet ef database drop` | None | `mix ecto.drop` |
-
-Two aliases in `mix.exs` save time. `mix setup` makes the development database. The `test` alias makes and migrates the test database before each run:
-
-```elixir
-defp aliases do
-  [
-    setup: ["ecto.create", "ecto.migrate"],
-    test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
-  ]
-end
-```
-
-## 3. How the Repo Runs a Query
-
-A call such as `Repo.all(query)` crosses three kinds of processes: your process, the pool process and a connection process. Most of the work happens in your process:
-
-![The path of Repo.all. Your process runs the planner, which checks the fields, casts the parameters and asks the query cache, an ETS table of Shop.Repo, for the SQL text. Your process asks the pool process for a connection, and the pool lends it the connection. Your process sends the query on the socket of that connection to PostgreSQL and receives the rows. Then it decodes the rows into structs and gives the connection back to the pool. Each connection is a process with its own socket, and a caller with no free connection waits in the queue of the pool. The rows never pass through the pool process.](images/repo-call-path.svg)
-
-1. The **planner** checks each field name against the schema, and casts each parameter to the type of its field. A wrong field or a wrong type raises here, and no SQL goes to the database.
-2. The planner looks up the shape of the query in the **query cache**, an ETS table that the Repo makes when it starts. An ETS table is a table in memory that many processes can read. On the first call, the Postgres adapter writes the SQL text and stores it in the cache. Later calls with the same shape reuse the text and only cast the new parameters.
-3. The **pool** keeps `pool_size` connections open. Each connection is a process. Your process asks the pool for a connection. At the checkout, the pool gives the connection state to your process.
-4. Your process sends the query on the socket of that connection. Postgrex prepares each query as a named statement, `ecto_` and a number, and keeps it for each connection. A connection that does not know the statement yet prepares it first.
-5. Your process receives the rows and decodes them. Then it gives the connection back to the pool.
-
-The rows never go through the pool process. The pool process only gives out connections, so a large result does not slow the pool. Go `database/sql` works in a similar way: `db.Query` takes a connection from the pool and uses it in the same goroutine.
-
-Behind PgBouncer in transaction mode, a named statement can arrive on a server connection that does not know it. Set `prepare: :unnamed` in the configuration of the Repo for this case.
-
-### When All Connections Are Busy
-
-A caller that finds no free connection waits in a queue. The caller does not always wait until a connection comes free: the pool drops callers when the queue stays slow. The next diagram shows both cases. Its times come from a run with two connections and the default settings:
-
-![A pool has two connections. Callers A and B take them. Caller C waits in the queue and gets the connection of A when A ends. Caller D also waits, but no connection comes back. The pool checks its queue each two seconds, and drops D after 5.5 seconds with a DBConnection.ConnectionError.](steps/busy-pool.svg)
-
-Four settings control the pool:
-
-| Setting | Default | Meaning |
+| Part of the way | The question | Where |
 | --- | --- | --- |
-| `pool_size` | 10 | The number of connections |
-| `queue_target` | 50 ms | The wait that the pool aims for |
-| `queue_interval` | 2,000 ms | The period over which the pool measures the waits |
-| `timeout` | 15,000 ms | The limit for the wait in the queue and the use of the connection together |
+| The schema | Which fields can a struct have? | Section 3 |
+| The changeset | What does your code check, and what does the database check? | Section 4 |
+| The insert | What else can the Repo do? | Section 5 |
+| The query | How do you build a search with values and filters? | Section 6 |
+| One table | How do two tables work together? | Section 7 |
+| One write | How do two writes happen together? | Section 8 |
 
-The rule has two parts:
+Section 9 follows one Repo call to the database and back. Sections 10 and 11 show tests and migrations. Section 12 compares Ecto with the libraries of Python, Go and C#.
 
-1. The pool records the shortest wait of each `queue_interval`. If even the shortest wait in an interval is longer than `queue_target`, the pool goes into slow mode.
-2. In slow mode, the pool drops each caller that waited longer than two times `queue_target`. The caller gets `DBConnection.ConnectionError` with the reason `:queue_timeout`.
+## 3. Schemas Map Tables to Structs
 
-The pool stops the requests before they reach an overloaded database. But the pool does not drop a caller as soon as it waited 100 ms. The pool checks the waits only when a connection comes back and at the end of each interval. In a run with the default settings, transactions held all 10 connections for 8 seconds. One more query waited almost 6 seconds:
+The schema of step 3 had three fields. A product in a shop has more: a stock, a status and a size. This section first looks at the struct that a schema makes, and then adds these fields.
 
-```text
-** (DBConnection.ConnectionError) [Elixir.Shop.Repo] connection not available and request was dropped from queue after 5936ms. This means requests are coming in and your connection pool cannot serve them fast enough.
-```
+### A Struct Is Only a Value
 
-The `timeout` of 15 seconds starts when your process asks for the connection. It covers the wait in the queue and all the work with the connection. For a transaction, that is the whole transaction. A transaction that runs longer loses its connection: the pool disconnects it, and the next statement raises `DBConnection.ConnectionError` with the message `connection is closed because of an error, disconnect or timeout`. For a long job, give the call a larger `:timeout`.
-
-| | Django | SQLAlchemy | Go `database/sql` | ADO.NET | Ecto |
-| --- | --- | --- | --- | --- | --- |
-| Pool | One connection for each thread. A psycopg pool is optional | `QueuePool` | Built in | Built in, for each connection string | DBConnection |
-| Size setting | `CONN_MAX_AGE` for reuse, or the pool options | `pool_size` and `max_overflow` | `SetMaxOpenConns` | `Max Pool Size` | `pool_size` |
-| A full pool | Depends on the pool | `TimeoutError` after `pool_timeout` | The call waits until the context deadline | An exception after the timeout | `DBConnection.ConnectionError` after the queue rules or `timeout` |
-
-<details class="deep">
-<summary><strong>Deep dive: how the pool decides to drop a caller.</strong> The CoDel rules of <code>DBConnection.ConnectionPool</code>, step by step, with two measured runs.</summary>
-
-### How the Pool Decides to Drop a Caller
-
-`DBConnection.ConnectionPool` uses an algorithm that comes from CoDel, a method that network routers use against long queues. The pool process keeps five values: the target, the interval, the shortest wait of the current interval, the slow mode flag, and the start of the next interval.
-
-![A timeline in intervals of 2,000 ms with queue_target 50 ms. In the first interval the waits are short, and the shortest wait is below the target. In the second interval every caller waits longer than 50 ms, so even the shortest wait is above the target. At the check at 4 seconds the pool goes into slow mode. In slow mode, the pool drops each caller that waited longer than 100 ms, two times the target. The dropped caller gets DBConnection.ConnectionError with the reason queue_timeout. A caller that waited less gets the connection. The pool checks the waits when a connection comes back and at the end of each interval. Slow mode ends when the shortest wait of an interval is below the target again.](images/pool-queue.svg)
-
-The pool runs this code in two places:
-
-- **When a connection comes back.** If a new interval started, the pool compares the shortest wait of the last interval with `queue_target`, and sets slow mode from the result. Then it gives the connection to the caller at the head of the queue. In slow mode, it first drops each caller at the head that waited longer than two times `queue_target`.
-- **At a check after each interval.** If the queue did not move since the last check, the pool runs the same comparison. In slow mode, it drops each caller that waited longer than two times `queue_target`.
-
-When no connection comes back, only the checks can drop a caller. If the pool was fast before, the first check sees the caller, the second check records its wait, and the third check drops it. With the default interval of 2 seconds, this takes 4 to 6 seconds.
-
-One run used a pool of 2 connections, with `queue_target: 50` and `queue_interval: 500`. Sixty callers arrived, one each 25 ms, and each query took 100 ms. The pool can serve 20 queries each second, but 40 callers arrived each second:
-
-| Callers | Result |
-| --- | --- |
-| 1 to 21 | Served. The waits grow, because the queue grows |
-| 22 to 38 | Dropped together, about 1.1 seconds after the start, when slow mode starts. Each of them waited longer than 100 ms |
-| 39 to 60 | About half served and half dropped. In slow mode, a caller that waited less than 100 ms gets the next free connection |
-
-In total, the pool served about 32 callers and dropped about 28. The counts change a little from run to run, because the timers are not exact.
-
-</details>
-
-### Measurements and Logs
-
-Each query sends the telemetry event `[:shop, :repo, :query]`. The Repo makes the prefix from its module name. The measurements are in native time units:
-
-| Measurement | Meaning |
-| --- | --- |
-| `queue_time` | The wait for a connection |
-| `idle_time` | How long the connection was free in the pool before the checkout |
-| `query_time` | The time in the database |
-| `decode_time` | The time to decode the rows in your process |
-| `total_time` | The sum of the queue, query and decode times |
-
-The sandbox pool of the tests (section 11) does not send `idle_time`.
-
-In development, Ecto writes each query and its parameters to the log at the `:debug` level:
-
-```text
-[debug] QUERY OK source="categories" db=0.7ms queue=0.8ms idle=35.8ms
-SELECT c0."id", c0."name", c0."inserted_at", c0."updated_at" FROM "categories" AS c0 WHERE (c0."name" = $1) ["Tools"]
-```
-
-### A Transaction Belongs to One Process
-
-A transaction keeps its connection for your process until the end. Another process, such as a `Task`, gets a different connection. It does not see the rows that the transaction did not commit yet:
+`%Product{}` is a value in memory. It has no link to the database:
 
 ```elixir
-Repo.transact(fn ->
-  Repo.insert!(%Category{name: "Hidden"})
-  inside = Repo.exists?(from c in Category, where: c.name == "Hidden")
+%Product{name: "Pen"}
 
-  in_task =
-    Task.async(fn -> Repo.exists?(from c in Category, where: c.name == "Hidden") end)
-    |> Task.await()
-
-  {:error, {inside, in_task}}
-end)
-
-#=> {:error, {true, false}}
-```
-
-Your process finds the new category, and the task does not. The function returns an error tuple, so the transaction rolls back (section 9).
-
-In C# and Go, the transaction is an object that you give to each call: a `DbTransaction`, or a `*sql.Tx`. In Ecto, the process is the context of the transaction. Each Repo call in that process uses the connection of the transaction, and no call in another process does. Do not start tasks inside a transaction and expect them to be part of it. Section 9 shows more about transactions.
-
-## 4. Schemas Map Tables to Structs
-
-### A Schema
-
-This is the full schema of a product. It adds the stock, the status, the size, the category and the tags to the small schema of section 1:
-
-```elixir
-defmodule Shop.Catalog.Product do
-  use Ecto.Schema
-  import Ecto.Changeset
-
-  alias Shop.Catalog.{Category, Dimensions, Tag}
-
-  schema "products" do
-    field :name, :string
-    field :sku, :string
-    field :price, :decimal
-    field :stock, :integer, default: 0
-    field :status, Ecto.Enum, values: [:draft, :active, :archived], default: :draft
-    field :lock_version, :integer, default: 1
-    embeds_one :dimensions, Dimensions, on_replace: :update
-    belongs_to :category, Category
-    many_to_many :tags, Tag, join_through: "products_tags", on_replace: :delete
-
-    timestamps(type: :utc_datetime)
-  end
-end
-```
-
-- `schema "products"` gives the struct `%Product{}` and an `id` primary key of the Ecto type `:id`. The migration in section 10 makes it a `bigserial` column.
-- `timestamps/1` adds `inserted_at` and `updated_at`. Ecto sets them on insert and on update.
-- `belongs_to :category` adds the field `category_id` and the association `category`.
-- `default:` is the value of the field in a new struct. It is not a default of the database column.
-
-`Category` has the field `name`, the timestamps and `has_many :products, Product`. `Tag` has only the field `name`.
-
-A struct is only a value in memory. It has no link to the database:
-
-```elixir
-%Shop.Catalog.Product{name: "Pen"}
-
-#=> %Shop.Catalog.Product{
+#=> %Shop.Product{
 #=>   __meta__: #Ecto.Schema.Metadata<:built, "products">,
 #=>   id: nil,
 #=>   name: "Pen",
 #=>   sku: nil,
 #=>   price: nil,
-#=>   stock: 0,
-#=>   status: :draft,
-#=>   lock_version: 1,
-#=>   dimensions: nil,
-#=>   category_id: nil,
-#=>   category: #Ecto.Association.NotLoaded<association :category is not loaded>,
-#=>   tags: #Ecto.Association.NotLoaded<association :tags is not loaded>,
 #=>   inserted_at: nil,
 #=>   updated_at: nil
 #=> }
 ```
 
+`schema "products"` added the field `id`, the primary key, and `timestamps` added the last two fields. Ecto sets them on insert and on update.
+
 The field `__meta__` holds the table name and the state of the struct. The state is `:built` for a new struct, `:loaded` for a struct from the database, and `:deleted` after a delete. The Repo reads the state. It is not a connection, and it does not track changes.
 
-### What the schema Macro Writes
-
-`schema` and `field` are macros. They use the pattern of a DSL from the [macros tutorial](../elixir-macros/index.md#6-a-dsl-collects-values-then-writes-functions). Each `field` line adds a value to a module attribute. At the end of the block, the macro writes the struct and the functions:
-
-```elixir
-Product.__info__(:functions)
-#=> [__changeset__: 0, __schema__: 1, __schema__: 2, __struct__: 0, __struct__: 1, changeset: 2]
-
-Product.__schema__(:fields)
-#=> [:id, :name, :sku, :price, :stock, :status, :lock_version, :dimensions,
-#=>  :category_id, :inserted_at, :updated_at]
-
-Product.__schema__(:associations)
-#=> [:category, :tags]
-```
-
-`changeset/2`, which section 5 shows, is the only function that the module defines itself. The planner, the changeset functions and the Repo read `__schema__/1` and `__schema__/2` to learn the table, the fields and their types. This is how Ecto checks a field name without a database.
-
 ### Field Types
+
+Each field has an Ecto type. A migration uses almost the same names, and makes these columns in PostgreSQL:
 
 | Ecto type | PostgreSQL column | Python | Go | C# |
 | --- | --- | --- | --- | --- |
@@ -506,32 +311,51 @@ Product.__schema__(:associations)
 | `{:array, :string}` | `varchar(255)[]` | `list[str]` | `[]string` | `string[]` |
 | `Ecto.Enum` | The type that the migration gives, here `varchar(255)` | `enum.Enum` | Named constants | `enum` |
 
-The PostgreSQL column is the type that a migration makes for the Ecto type.
-
 - Use `:decimal` for money, never `:float`.
 - `:utc_datetime` makes a column **without** a time zone. Ecto writes the UTC time into it, and each other reader of the table must also treat the value as UTC.
 - `:utc_datetime` keeps whole seconds only. Ecto refuses a `DateTime` with microseconds when it writes the value: `:utc_datetime expects microseconds to be empty`. Use `DateTime.utc_now(:second)`, or the type `:utc_datetime_usec`.
 
-### Cast: From Outside Data to a Field Type
+### A New Field Needs a Migration and a Line in the Schema
 
-Each Ecto type has a cast function that turns outside data, such as a string from a form, into the type of the field. The rules are strict. This table shows results of `Ecto.Type.cast/2`:
+The stock, the status and the size need three columns. A new migration adds them to the table:
 
-| Type | Input and result | Input that gives an error |
-| --- | --- | --- |
-| `:integer` | `"5"` gives `5` | `"5.0"`, `" 5"`, `"five"`, `5.5` |
-| `:decimal` | `"5.0"`, `5` and `5.5` give a `Decimal` | `" 5"`, `"five"` |
-| `:boolean` | `"true"` and `"1"` give `true` | `"yes"`, `"5"` |
-| `:utc_datetime` | `"2026-12-05T10:00:00+02:00"` gives `~U[2026-12-05 08:00:00Z]`, the same time in UTC | `"2026-12-05"`, because it has no time |
-| `:date` | `"2026-12-05"` and `"2026-12-05T10:00:00+02:00"` give `~D[2026-12-05]` | `"five"` |
-| `Ecto.Enum` | `"active"` gives `:active` | A string that is not in `values:` |
-| `:string` | Each string, also `" 5"` with its space | `5`, because it is not a string |
+```elixir
+defmodule Shop.Repo.Migrations.AddDetailsToProducts do
+  use Ecto.Migration
+
+  def change do
+    alter table(:products) do
+      add :stock, :integer, null: false, default: 0
+      add :status, :string, null: false, default: "draft"
+      add :dimensions, :map
+    end
+  end
+end
+```
+
+The schema gets three lines, after the price:
+
+```elixir
+field :stock, :integer, default: 0
+field :status, Ecto.Enum, values: [:draft, :active, :archived], default: :draft
+embeds_one :dimensions, Dimensions, on_replace: :update
+```
+
+`default:` in the schema is the value of the field in a new struct. It is not the default of the database column. Ecto does not compare the two, so you write both.
 
 ### Enums and Embedded Schemas
 
-`Ecto.Enum` stores the atom as a string and loads it back as an atom. An embedded schema stores a struct as JSON in one column:
+Two of the new fields have a different form in the database:
+
+| Value in Elixir | Value in PostgreSQL |
+| --- | --- |
+| `status: :active` | `'active'` |
+| `dimensions: %Dimensions{width_cm: 10, height_cm: 20}` | `{"width_cm": 10, "height_cm": 20}` in a `jsonb` column |
+
+`Ecto.Enum` stores the atom as a string and loads it back as an atom. An **embedded schema** stores a struct as JSON in one column. It has no table of its own:
 
 ```elixir
-defmodule Shop.Catalog.Dimensions do
+defmodule Shop.Dimensions do
   use Ecto.Schema
   import Ecto.Changeset
 
@@ -550,49 +374,74 @@ defmodule Shop.Catalog.Dimensions do
 end
 ```
 
-| Value in Elixir | Value in PostgreSQL |
-| --- | --- |
-| `status: :active` | `'active'` |
-| `dimensions: %Dimensions{width_cm: 10, height_cm: 20}` | `{"width_cm": 10, "height_cm": 20}` in a `jsonb` column |
+`on_replace: :update` in the schema of the product says that new dimensions change the old ones.
 
-Two other field options are useful:
+**Trap:** Postgrex needs a JSON library for a `jsonb` column. Its default is Jason. A Phoenix project includes Jason, but this project does not. An insert with dimensions therefore fails:
+
+```text
+** (UndefinedFunctionError) function Jason.encode_to_iodata!/1 is undefined (module Jason is not available)
+```
+
+Elixir has a `JSON` module of its own. This line in `config/config.exs` selects it:
+
+```elixir
+config :postgrex, :json_library, JSON
+```
+
+Postgrex reads this setting when Postgrex compiles, not when your application starts. After you change it, run `mix deps.compile postgrex --force`.
+
+### Two More Field Options
 
 - `virtual: true` makes a field with no column, such as a password before the hash.
 - `redact: true` shows `**redacted**` in place of the value when you inspect a changeset. Ecto also leaves the field out when you inspect the struct: when the schema compiles, it derives the `Inspect` protocol without the redacted fields.
 
-## 5. Changesets Check a Change Before the Write
+### What the schema Macro Writes
 
-A changeset is a struct that holds the data before the change, the changes, and the errors. Your code builds it with plain functions. Only a Repo call sends it to the database:
+You wrote a few lines, and got a struct. `schema` and `field` are macros. They use the pattern of a DSL from the [macros tutorial](../elixir-macros/index.md#6-a-dsl-collects-values-then-writes-functions). Each `field` line adds a value to a module attribute. At the end of the block, the macro writes the struct and some functions:
 
-![The path of a changeset. The params from outside go to cast/3, which keeps the allowed keys and converts the types. The validate functions add an error for each broken rule. If the changeset is not valid, Repo.insert returns the error tuple with action insert, and no SQL goes out. If it is valid, Repo.insert sends the INSERT to PostgreSQL. Without a violation, the result is the ok tuple with the struct. If PostgreSQL reports a violation and a constraint function matches the name of the constraint, the result is the error tuple with the changeset. If no function matches, Ecto raises Ecto.ConstraintError. PostgreSQL reports one violation at a time.](images/changeset-pipeline.svg)
+```elixir
+Product.__info__(:functions)
+#=> [__changeset__: 0, __schema__: 1, __schema__: 2, __struct__: 0, __struct__: 1, changeset: 2]
+
+Product.__schema__(:fields)
+#=> [:id, :name, :sku, :price, :stock, :status, :dimensions, :inserted_at, :updated_at]
+
+Product.__schema__(:type, :price)
+#=> :decimal
+```
+
+`changeset/2` is the only function that the module defines itself. Ecto reads `__schema__/1` and `__schema__/2` to learn the table, the fields and their types. This is how it converts a string to the correct type, and how it finds a wrong field name without a database.
+
+## 4. Changesets Check a Change Before the Write
+
+`Product.changeset/2` of step 3 converted three strings and checked two rules. This section looks at each part of a changeset. Then it adds the rules that only the database can check.
 
 ### Cast and Validate
 
-This is the changeset function of the full `Product` schema:
+The changeset function grows with the schema. It now takes the stock, the status and the dimensions, and it checks the name and the SKU:
 
 ```elixir
 def changeset(product, attrs) do
   product
-  |> cast(attrs, [:name, :sku, :price, :stock, :status, :category_id])
+  |> cast(attrs, [:name, :sku, :price, :stock, :status])
   |> cast_embed(:dimensions)
   |> validate_required([:name, :sku, :price])
   |> validate_length(:name, min: 2, max: 100)
   |> validate_format(:sku, ~r/^[A-Z]{3}-\d{4}$/)
   |> validate_number(:price, greater_than: 0)
-  |> unique_constraint(:sku)
-  |> check_constraint(:stock, name: :stock_must_not_be_negative)
-  |> foreign_key_constraint(:category_id)
 end
 ```
 
-`cast/3` takes only the keys in its list and converts each value to the type of its field. Other keys have no effect, so a client cannot set `lock_version` through a form. This blocks mass assignment:
+`cast_embed/2` calls the changeset function of `Dimensions`.
+
+`cast/3` takes only the keys in its list and converts each value to the type of its field. Other keys have no effect, so a client cannot set the `id` through a form. This blocks mass assignment:
 
 ```elixir
 Product.changeset(%Product{}, %{
   "name" => "Pen",
   "sku" => "PEN-0001",
   "price" => "1.50",
-  "lock_version" => 99
+  "id" => 99
 }).changes
 
 #=> %{name: "Pen", sku: "PEN-0001", price: Decimal.new("1.50")}
@@ -604,7 +453,23 @@ Product.changeset(%Product{}, %{
 - **A value that does not cast is an error, not a change.** `"price" => "abc"` gives `price: {"is invalid", [type: :decimal, validation: :cast]}`, and `price` is not in the changes.
 - **Only the changes are in `changes`.** A value that is equal to the current value of the field is not a change.
 
+### Which Strings a Type Accepts
+
+Each Ecto type has its own cast function for outside data. The rules are strict. This table shows results of `Ecto.Type.cast/2`:
+
+| Type | Input and result | Input that gives an error |
+| --- | --- | --- |
+| `:integer` | `"5"` gives `5` | `"5.0"`, `" 5"`, `"five"`, `5.5` |
+| `:decimal` | `"5.0"`, `5` and `5.5` give a `Decimal` | `" 5"`, `"five"` |
+| `:boolean` | `"true"` and `"1"` give `true` | `"yes"`, `"5"` |
+| `:utc_datetime` | `"2026-12-05T10:00:00+02:00"` gives `~U[2026-12-05 08:00:00Z]`, the same time in UTC | `"2026-12-05"`, because it has no time |
+| `:date` | `"2026-12-05"` and `"2026-12-05T10:00:00+02:00"` give `~D[2026-12-05]` | `"five"` |
+| `Ecto.Enum` | `"active"` gives `:active` | A string that is not in `values:` |
+| `:string` | Each string, also `" 5"` with its space | `5`, because it is not a string |
+
 ### What a Changeset Holds
+
+A bad product shows the other parts of a changeset:
 
 ```elixir
 Product.changeset(%Product{}, %{name: "P", sku: "bad", price: "-1"})
@@ -619,7 +484,7 @@ Product.changeset(%Product{}, %{name: "P", sku: "bad", price: "-1"})
 #=>     name: {"should be at least %{count} character(s)",
 #=>      [count: 2, validation: :length, kind: :min, type: :string]}
 #=>   ],
-#=>   data: #Shop.Catalog.Product<>,
+#=>   data: #Shop.Product<>,
 #=>   valid?: false,
 #=>   ...
 #=> >
@@ -661,19 +526,38 @@ errors_on(changeset)
 
 ### Database Constraints Become Errors
 
-The database is the final check for uniqueness, foreign keys and check constraints. A `*_constraint` function tells Ecto how to turn the database error into a changeset error:
+A changeset sees only its own data. It cannot know if another product has the same SKU. Two requests can also insert the same SKU at the same time. Only the database sees all rows, so the database must check this rule. A rule in the database is a **constraint**. This migration adds two of them:
+
+```elixir
+defmodule Shop.Repo.Migrations.AddRulesToProducts do
+  use Ecto.Migration
+
+  def change do
+    create unique_index(:products, [:sku])
+    create constraint(:products, :stock_must_not_be_negative, check: "stock >= 0")
+  end
+end
+```
+
+Two more lines at the end of `Product.changeset/2` tell Ecto how to turn an error of the database into an error of the changeset:
+
+```elixir
+|> unique_constraint(:sku)
+|> check_constraint(:stock, name: :stock_must_not_be_negative)
+```
 
 | Changeset function | Database rule | Error |
 | --- | --- | --- |
 | `unique_constraint(:sku)` | A unique index on `sku`, named `products_sku_index` | `sku: ["has already been taken"]` |
 | `check_constraint(:stock, name: ...)` | `CHECK (stock >= 0)` | `stock: ["is invalid"]` |
-| `foreign_key_constraint(:category_id)` | A foreign key to `categories` | `category_id: ["does not exist"]` |
 
-The Repo call returns `{:error, changeset}` with the error. Ecto matches the error by the name of the constraint, so the name in the changeset and the name in the migration must agree. The next diagram shows the way of the error:
+Ecto matches the error by the name of the constraint, so the name in the changeset and the name in the migration must agree. This diagram shows two requests with the same SKU:
 
 ![Two requests insert a product with the same SKU at the same time. Both changesets are valid. PostgreSQL saves the row of request A and refuses the row of request B, because the unique index already has the SKU. The Repo of request B finds the name of the index in the changeset, adds an error to the field sku, and returns the error tuple with the changeset.](steps/same-sku.svg)
 
-A Django `ModelForm` checks `unique=True` with a query before the insert. Two requests at the same time can both pass that check, and the second insert then raises `IntegrityError`. Ecto lets the database decide, and the second request gets a changeset error. The order of the checks has two results that surprise a new reader:
+Some libraries send a query before the insert, to see if the value exists. Two requests at the same time can both pass that check. Ecto lets the database decide.
+
+The order of the checks has two results that surprise a new reader:
 
 - **An invalid changeset sends no SQL.** `Repo.insert/2` returns `{:error, changeset}` at once. Therefore the constraint errors appear only after the validations pass. A user fixes the format of the SKU and sends the form again. Only then does the user see `has already been taken`.
 - **PostgreSQL reports one violation at a time.** A row with a duplicate SKU and a negative stock gives only the error of the check constraint. PostgreSQL checks the check constraints before it writes to the unique index.
@@ -691,7 +575,13 @@ call `unique_constraint/3` on your changeset with the constraint
 `:name` as an option.
 ```
 
-### cast/3, change/2 and put_change/3
+This diagram shows the whole path of a changeset, with each result that is possible:
+
+![The path of a changeset. The params from outside go to cast/3, which keeps the allowed keys and converts the types. The validate functions add an error for each broken rule. If the changeset is not valid, Repo.insert returns the error tuple with action insert, and no SQL goes out. If it is valid, Repo.insert sends the INSERT to PostgreSQL. Without a violation, the result is the ok tuple with the struct. If PostgreSQL reports a violation and a constraint function matches the name of the constraint, the result is the error tuple with the changeset. If no function matches, Ecto raises Ecto.ConstraintError. PostgreSQL reports one violation at a time.](images/changeset-pipeline.svg)
+
+### A Value That Your Code Made Needs No Cast
+
+`cast/3` is for data from outside. For values that your own code made, Ecto has two other functions:
 
 | | `cast/3` | `change/2` | `put_change/3` |
 | --- | --- | --- | --- |
@@ -699,19 +589,7 @@ call `unique_constraint/3` on your changeset with the constraint
 | Allowed keys | Only the keys in the list | All keys | The one key |
 | Type conversion | Yes: `"5"` becomes `5` | No | No |
 
-The schema `Order` uses both kinds in one changeset. The client gives the quantity, but the code gives the product, so a client cannot order for another product:
-
-```elixir
-def changeset(order, %Product{} = product, attrs) do
-  order
-  |> cast(attrs, [:quantity])
-  |> validate_required([:quantity])
-  |> validate_number(:quantity, greater_than: 0)
-  |> put_change(:product_id, product.id)
-end
-```
-
-`change/2` and `put_change/3` trust their input. `change(product, stock: "five")` makes a changeset, and `Repo.update/2` then raises `Ecto.ChangeError`: ``value `"five"` for `Shop.Catalog.Product.stock` in `update` does not match type :integer``.
+`change/2` and `put_change/3` trust their input. `change(product, stock: "five")` makes a changeset, and `Repo.update/2` then raises `Ecto.ChangeError`: ``value `"five"` for `Shop.Product.stock` in `update` does not match type :integer``.
 
 A schema can have more than one changeset function, one for each use: for example `registration_changeset/2` and `email_changeset/2` in a user schema. Each function allows and checks different fields.
 
@@ -740,19 +618,13 @@ Catalog.validate_search(%{"max_price" => "five"})
 
 `apply_action/2` applies the changes when the changeset is valid. It sends nothing to a database.
 
-| | Django | FastAPI | ASP.NET Core | Go | Ecto |
-| --- | --- | --- | --- | --- | --- |
-| Allowed fields | `ModelForm.Meta.fields` | The Pydantic model | A DTO, `[Bind]` | The struct that you decode into | The list in `cast/3` |
-| Type conversion | Form fields | Pydantic | Model binding | `json.Unmarshal` | `cast/3` |
-| Validation | `clean()`, validators | Pydantic validators | DataAnnotations, FluentValidation | A validator library | `validate_*` |
-| Errors for the form | `form.errors` | A 422 response | `ModelState` | Your own type | `changeset.errors` |
-| Errors from the database | An `IntegrityError` exception | An `IntegrityError` exception | A `DbUpdateException` | An error from the driver | An error in the changeset |
+## 5. The Repo Does All the I/O
 
-## 6. The Repo Does All the I/O
+A changeset and a query only describe work. The Repo does it. Steps 4 and 6 used two of its functions, `insert/1` and `all/1`. This section shows the others, and three kinds of write that need more care.
 
-### Functions and Their Results
+### Create, Change and Delete a Product
 
-`Shop.Catalog.create_product/1` joins the changeset and the Repo call. The next sections use it:
+The functions of the shop that save and find products live in the module `Shop.Catalog`. The first one joins a changeset and a Repo call:
 
 ```elixir
 def create_product(attrs) do
@@ -762,7 +634,20 @@ def create_product(attrs) do
 end
 ```
 
-It returns `{:ok, product}` or `{:error, changeset}`. These are the functions of the Repo:
+It returns `{:ok, product}` or `{:error, changeset}`. An update starts from a product that exists:
+
+```elixir
+pen = Repo.get_by!(Product, sku: "PEN-0001")
+{:ok, pen} = pen |> Product.changeset(%{stock: 40}) |> Repo.update()
+```
+
+```sql
+UPDATE "products" SET "stock" = $1, "updated_at" = $2 WHERE "id" = $3
+```
+
+The `UPDATE` has only the fields that changed. A changeset with no changes sends no query at all, and it does not change `updated_at`. `Repo.delete(pen)` deletes the row.
+
+These are the functions that you use most:
 
 | Function | Result |
 | --- | --- |
@@ -779,23 +664,45 @@ It returns `{:ok, product}` or `{:error, changeset}`. These are the functions of
 | `Repo.insert_all(Product, rows)` | `{count, nil}` |
 | `Repo.update_all(query, set: [...])` | `{count, nil}` |
 | `Repo.delete_all(query)` | `{count, nil}` |
-| `Repo.preload(structs, :assoc)` | The structs with the association loaded |
-| `Repo.stream(query)` | A lazy stream of rows. It works only inside a transaction |
 
-The functions with `!` raise an exception where the others return an error tuple. This table maps the common operations:
+The functions with `!` raise an exception where the others return an error tuple. `Repo.stream/1` returns a lazy stream of rows for a large result. It works only inside a transaction (section 8).
 
-| Operation | Django ORM | EF Core | Ecto |
-| --- | --- | --- | --- |
-| Load by ID | `Product.objects.get(pk=1)` | `db.Products.Find(1)` | `Repo.get!(Product, 1)` |
-| Insert | `Product(...).save()` | `db.Add(p)`, `db.SaveChanges()` | `Repo.insert(changeset)` |
-| Update | `p.stock = 3`, `p.save()` | `p.Stock = 3`, `db.SaveChanges()` | `Repo.update(Product.changeset(p, %{stock: 3}))` |
-| Delete | `p.delete()` | `db.Remove(p)`, `db.SaveChanges()` | `Repo.delete(p)` |
-| Load an association | On access, or `select_related` | On access with proxies, or `Include` | Only with `preload` |
-| Transaction | `transaction.atomic()` | `BeginTransaction()` | `Repo.transact/2` |
+### Two People Change One Product
 
-`%{product | stock: 3}` makes a new struct and writes nothing. Without a changeset and a Repo call, no change reaches the database. `Repo.update/2` with a changeset that has no changes sends no query at all, and it does not change `updated_at`.
+Two people open the page of the same product. Both change the name, and both save. The second save overwrites the first, and nobody sees an error. This is a **lost update**. An **optimistic lock** prevents it with a version number in the row. The table and the schema get one more field:
 
-### Upsert
+```elixir
+alter table(:products) do
+  add :lock_version, :integer, null: false, default: 1
+end
+```
+
+```elixir
+field :lock_version, :integer, default: 1
+```
+
+`rename_product/2` uses the field:
+
+```elixir
+def rename_product(%Product{} = product, name) do
+  product
+  |> Product.changeset(%{name: name})
+  |> Ecto.Changeset.optimistic_lock(:lock_version)
+  |> Repo.update(stale_error_field: :lock_version)
+end
+```
+
+```sql
+begin
+UPDATE "products" SET "name" = $1, "lock_version" = $2, "updated_at" = $3 WHERE "id" = $4 AND "lock_version" = $5
+commit
+```
+
+`optimistic_lock/2` adds `lock_version = <old value>` to the `WHERE` clause and adds 1 to the value. If another process updated the row first, the `UPDATE` changes no row. With `stale_error_field`, the result is `{:error, changeset}` with `lock_version: ["is stale"]`. Without the option, `Repo.update/2` raises `Ecto.StaleEntryError`. `optimistic_lock/2` sets the new value in a `prepare_changes/2` callback, and the Repo runs a changeset with such a callback in a transaction. Therefore the log shows `begin` and `commit`. Compare `[ConcurrencyCheck]` and row versions in EF Core, which raise `DbUpdateConcurrencyException`.
+
+### Insert a Row, or Update It If It Exists
+
+A file from a supplier has new prices. Some of its products exist already, and some are new. One statement can do both. This is an **upsert**:
 
 ```elixir
 def upsert_product(attrs) do
@@ -814,7 +721,7 @@ INSERT INTO "products" ("name","status","sku","price","stock","lock_version","in
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
 ON CONFLICT ("sku") DO UPDATE SET
   "price" = EXCLUDED."price","stock" = EXCLUDED."stock","updated_at" = EXCLUDED."updated_at"
-RETURNING "id","updated_at","inserted_at","category_id","dimensions","lock_version","status","stock","price","sku","name"
+RETURNING "id", "name", ...
 ```
 
 A second call with the same `sku` updates the price and the stock of the row that exists, and returns the same `id`. `returning: true` makes the struct show the values in the database after the update. The `INSERT` lists the fields that are not `nil`, so the defaults of the struct, `status`, `stock` and `lock_version`, go into the SQL. The order of the columns can change from one run to the next.
@@ -846,30 +753,11 @@ VALUES ($1,$2,$3,DEFAULT,$4,$5),($6,$7,$8,$9,$10,$11)
 
 `DateTime.utc_now(:second)` is necessary here. With `DateTime.utc_now()`, Ecto raises `:utc_datetime expects microseconds to be empty`.
 
-### Optimistic Locks
+## 6. Queries Are Data That Macros Build
 
-Two people open the page of the same product. Both change the name, and both save. The second save overwrites the first, and nobody sees an error. This is a **lost update**. An optimistic lock prevents it with a version number in the row:
+The query of step 6 had a fixed price in the code. A real search gets its values from a user, and its filters come and go. This section builds such a search. After that, it shows how the query macros work.
 
-```elixir
-def rename_product(%Product{} = product, name) do
-  product
-  |> Product.changeset(%{name: name})
-  |> Ecto.Changeset.optimistic_lock(:lock_version)
-  |> Repo.update(stale_error_field: :lock_version)
-end
-```
-
-```sql
-begin
-UPDATE "products" SET "name" = $1, "lock_version" = $2, "updated_at" = $3 WHERE "id" = $4 AND "lock_version" = $5
-commit
-```
-
-`optimistic_lock/2` adds `lock_version = <old value>` to the `WHERE` clause and adds 1 to the value. If another process updated the row first, the `UPDATE` changes no row. With `stale_error_field`, the result is `{:error, changeset}` with `lock_version: ["is stale"]`. Without the option, `Repo.update/2` raises `Ecto.StaleEntryError`. `optimistic_lock/2` sets the new value in a `prepare_changes/2` callback, and the Repo runs a changeset with such a callback in a transaction. Therefore the log shows `begin` and `commit`. Compare `[ConcurrencyCheck]` and row versions in EF Core, which raise `DbUpdateConcurrencyException`.
-
-## 7. Queries Are Data That Macros Build
-
-### Keyword Syntax
+### A Value From Outside Needs ^
 
 ```elixir
 def list_low_stock(limit) do
@@ -887,6 +775,92 @@ SELECT p0."name", p0."stock" FROM "products" AS p0 WHERE (p0."stock" < $1) ORDER
 ```
 
 `p` is a **binding**: a name for the table in this query, as in `FROM products AS p`. It is not an Elixir variable. `p.stock` is not a field access on a struct, and `p` has no value when the code runs.
+
+The `^` puts the value of an Elixir variable into the query. Without it, `limit` is only a name that Ecto does not know, and the code does not compile.
+
+### See the SQL Before It Runs
+
+`Repo.to_sql/2` returns the SQL and the parameters without a call to the database. Ecto SQL 3.15 adds the task `mix ecto.query`, which does the same from the command line:
+
+```console
+mix ecto.query --to-sql "from p in Shop.Product, where: p.stock < 5, select: p.name"
+```
+
+```text
+SQL:
+SELECT p0."name" FROM "products" AS p0 WHERE (p0."stock" < 5)
+
+Params:
+[]
+```
+
+Without `--to-sql`, the task runs the query in a read-only transaction and prints the rows. `--explain` prints the query plan of PostgreSQL.
+
+### Build a Query in Steps
+
+Each function in `Ecto.Query` takes a query and returns a new query. Therefore a search can add one clause for each filter that the user gave:
+
+```elixir
+def search_query(filters) do
+  filters
+  |> Enum.reduce(Product, fn
+    {:name, name}, query -> where(query, [p], ilike(p.name, ^"%#{name}%"))
+    {:max_price, price}, query -> where(query, [p], p.price <= ^price)
+    {:status, status}, query -> where(query, [p], p.status == ^status)
+  end)
+  |> order_by(:name)
+end
+```
+
+`search_query(name: "pe", max_price: Decimal.new("10"))` gives this SQL:
+
+```sql
+SELECT p0."id", p0."name", ... FROM "products" AS p0 WHERE (p0."name" ILIKE $1) AND (p0."price" <= $2) ORDER BY p0."name"
+-- params: ["%pe%", Decimal.new("10")]
+```
+
+- `Product` is a valid start, because a schema module is also a query.
+- `[p]` in `where/3` names the first binding again. In each call you give the bindings that the expression uses.
+- Each `where/3` joins its condition to the others with `AND`. For conditions with `or`, use `or_where/3`, or build the condition with `dynamic/2` in another function.
+- `^"%#{name}%"` builds the pattern in Elixir and sends it as one parameter. The `%` signs of the pattern are in the value, not in the SQL text.
+
+### Pinned Values and Literals
+
+`^limit` is a pinned value. A number that you write into the query is a literal. They take different ways into the SQL:
+
+| In the query | In the SQL |
+| --- | --- |
+| `p.stock < ^limit` | `p0."stock" < $1`, with `limit` as a parameter |
+| `p.stock < 5` | `p0."stock" < 5`, inside the SQL text |
+| `p.status == :active` | `p0."status" = 'active'`, inside the SQL text |
+| `p.status == ^status` | `p0."status" = $1`, with the parameter `"active"` |
+| `p.id in ^ids` | `p0."id" = ANY($1)`, with the list as one parameter |
+| `p.id in [1, 2, 3]` | `p0."id" IN (1,2,3)`, inside the SQL text |
+| `fragment("lower(?)", p.name) == ^"pen"` | `lower(p0."name") = $1`, with the parameter `"pen"` |
+
+- `^` makes a parameter. Ecto never puts a pinned value into the SQL text, so a pinned value cannot cause SQL injection.
+- A literal value in the query is part of the code, so Ecto writes it into the SQL text.
+- `in ^ids` sends one array parameter. The SQL text is the same for 3 or 3,000 IDs.
+- Ecto casts each pinned value to the type of its field. `p.stock < ^"five"` raises `Ecto.Query.CastError`: ``value `"five"` in `where` cannot be cast to type :integer``. No SQL goes to the database.
+- Ecto checks each field name when the query runs. `p.stok` raises `Ecto.QueryError` with ``field `stok` in `where` does not exist in schema Shop.Product`` and ``Did you mean `stock`?``. No SQL goes to the database.
+
+### A Query Inside a Query
+
+A query is a value, so it can also be a part of another query:
+
+```elixir
+def above_average_price do
+  average = from(p in Product, select: avg(p.price))
+
+  from(p in Product, where: p.price > subquery(average), order_by: p.name, select: p.name)
+  |> Repo.all()
+end
+```
+
+```sql
+SELECT p0."name" FROM "products" AS p0
+WHERE (p0."price" > (SELECT avg(sp0."price") FROM "products" AS sp0)) ORDER BY p0."name"
+```
 
 ### How the Query Macros Work
 
@@ -927,167 +901,80 @@ where.params
 
 - `{:&, [], [0]}` is the binding at position 0, the `p` of the query. `{{:., [], [binding, :stock]}, [], []}` is the field `stock` of that binding.
 - `{:^, [], [0]}` is a placeholder for parameter 0. The value is not in the expression.
-- `params` holds the value `5` and the field it compares with, `{0, :stock}`. The planner casts the value to the type of that field when the query runs.
+- `params` holds the value `5` and the field it compares with, `{0, :stock}`. Ecto casts the value to the type of that field when the query runs.
 
-The expression has the same shape for each value of `limit`. Therefore the planner finds the same entry in the query cache, and PostgreSQL reuses the same prepared statement. A value in the SQL text makes a new statement for each value. This is the second reason for `^`, after the protection against SQL injection.
+The expression has the same shape for each value of `limit`. Therefore Ecto writes the SQL text one time and uses it again for each value (section 9). A value in the SQL text makes a new text for each value. This is the second reason for `^`, after the protection against SQL injection.
 
 </details>
 
-### Pipe Syntax and Composition
+## 7. Associations Load Only When You Ask
 
-Each function in `Ecto.Query` takes a query and returns a new query. A function can add clauses one at a time:
+All queries until now read one table. This section gives each product a category and some tags. A link between two tables is an **association**, and Ecto never follows one without a clear call.
+
+### Declare the Link on Both Sides
+
+A new migration makes the table `categories`, and a column in `products` that points to it:
 
 ```elixir
-def search_query(filters) do
-  filters
-  |> Enum.reduce(Product, fn
-    {:name, name}, query -> where(query, [p], ilike(p.name, ^"%#{name}%"))
-    {:max_price, price}, query -> where(query, [p], p.price <= ^price)
-    {:status, status}, query -> where(query, [p], p.status == ^status)
-  end)
-  |> order_by(:name)
+defmodule Shop.Repo.Migrations.CreateCategories do
+  use Ecto.Migration
+
+  def change do
+    create table(:categories) do
+      add :name, :string, null: false
+
+      timestamps(type: :utc_datetime)
+    end
+
+    create unique_index(:categories, [:name])
+
+    alter table(:products) do
+      add :category_id, references(:categories, on_delete: :restrict)
+    end
+
+    create index(:products, [:category_id])
+  end
 end
 ```
 
-`search_query(name: "pe", max_price: Decimal.new("10"))` gives this SQL:
-
-```sql
-SELECT p0."id", p0."name", p0."sku", p0."price", p0."stock", p0."status", p0."lock_version", p0."dimensions", p0."category_id", p0."inserted_at", p0."updated_at" FROM "products" AS p0 WHERE (p0."name" ILIKE $1) AND (p0."price" <= $2) ORDER BY p0."name"
--- params: ["%pe%", Decimal.new("10")]
-```
-
-- `Product` is a valid start, because a schema module is also a query.
-- `[p]` in `where/3` names the first binding again. In each call you give the bindings that the expression uses.
-- Each `where/3` joins its condition to the others with `AND`. For conditions with `or`, use `or_where/3`, or build the condition with `dynamic/2` in another function.
-- `^"%#{name}%"` builds the pattern in Elixir and sends it as one parameter. The `%` signs of the pattern are in the value, not in the SQL text.
-
-### Pinned Values and Literals
-
-| In the query | In the SQL |
-| --- | --- |
-| `p.stock < ^limit` | `p0."stock" < $1`, with `limit` as a parameter |
-| `p.stock < 5` | `p0."stock" < 5`, inside the SQL text |
-| `p.status == :active` | `p0."status" = 'active'`, inside the SQL text |
-| `p.status == ^status` | `p0."status" = $1`, with the parameter `"active"` |
-| `p.id in ^ids` | `p0."id" = ANY($1)`, with the list as one parameter |
-| `p.id in [1, 2, 3]` | `p0."id" IN (1,2,3)`, inside the SQL text |
-| `fragment("lower(?)", p.name) == ^"pen"` | `lower(p0."name") = $1`, with the parameter `"pen"` |
-
-- `^` makes a parameter. Ecto never puts a pinned value into the SQL text, so a pinned value cannot cause SQL injection.
-- A literal value in the query is part of the code, so Ecto writes it into the SQL text.
-- `in ^ids` sends one array parameter. The SQL text is the same for 3 or 3,000 IDs, so the prepared statement stays the same.
-- The planner casts each pinned value to the type of its field. `p.stock < ^"five"` raises `Ecto.Query.CastError`: ``value `"five"` in `where` cannot be cast to type :integer``. No SQL goes to the database.
-- The planner checks field names. `p.stok` raises `Ecto.QueryError` with ``field `stok` in `where` does not exist in schema Shop.Catalog.Product`` and ``Did you mean `stock`?``. No SQL goes to the database.
-
-### Joins, Groups and Subqueries
+`references` makes a foreign key. `on_delete: :restrict` stops the delete of a category that still has products. The category is a new schema:
 
 ```elixir
-def count_by_category do
-  from(p in Product,
-    join: c in assoc(p, :category),
-    group_by: c.name,
-    order_by: c.name,
-    select: {c.name, count(p.id)}
-  )
-  |> Repo.all()
+defmodule Shop.Category do
+  use Ecto.Schema
+  import Ecto.Changeset
+
+  alias Shop.Product
+
+  schema "categories" do
+    field :name, :string
+    has_many :products, Product
+
+    timestamps(type: :utc_datetime)
+  end
+
+  def changeset(category, attrs) do
+    category
+    |> cast(attrs, [:name])
+    |> validate_required([:name])
+    |> unique_constraint(:name)
+  end
 end
 ```
 
-```sql
-SELECT c1."name", count(p0."id") FROM "products" AS p0
-INNER JOIN "categories" AS c1 ON c1."id" = p0."category_id"
-GROUP BY c1."name" ORDER BY c1."name"
-```
-
-`assoc(p, :category)` reads the join condition from the schema.
+The schema of the product gets the other side of the link. This line adds the field `category_id` and the association `category`:
 
 ```elixir
-def above_average_price do
-  average = from(p in Product, select: avg(p.price))
-
-  from(p in Product, where: p.price > subquery(average), order_by: p.name, select: p.name)
-  |> Repo.all()
-end
+belongs_to :category, Category
 ```
 
-```sql
-SELECT p0."name" FROM "products" AS p0
-WHERE (p0."price" > (SELECT avg(sp0."price") FROM "products" AS sp0)) ORDER BY p0."name"
-```
-
-### Named Bindings
-
-A positional binding such as `[p]` depends on the order of the joins. A named binding works in each function that composes the query:
+`Product.changeset/2` gets `:category_id` in the list of `cast/3`, and one more constraint. An unknown category then gives the error `category_id: ["does not exist"]`:
 
 ```elixir
-def products, do: from(p in Product, as: :product)
-
-def with_category(query) do
-  join(query, :inner, [product: p], c in assoc(p, :category), as: :category)
-end
-
-def in_category(query, name) do
-  where(query, [category: c], c.name == ^name)
-end
+|> foreign_key_constraint(:category_id)
 ```
 
-```elixir
-Catalog.products()
-|> Catalog.with_category()
-|> Catalog.in_category("Tools")
-|> select([product: p], p.name)
-|> Repo.all()
-
-#=> ["Hammer", "Saw"]
-```
-
-### Row Locks
-
-```elixir
-from(p in Product, where: p.id == ^product_id, lock: "FOR UPDATE")
-```
-
-```sql
-SELECT p0."id", ... FROM "products" AS p0 WHERE (p0."id" = $1) FOR UPDATE
-```
-
-Section 9 uses this lock in a transaction.
-
-### See the SQL Before It Runs
-
-`Repo.to_sql/2` returns the SQL and the parameters without a call to the database. Ecto SQL 3.15 adds the task `mix ecto.query`, which does the same from the command line:
-
-```console
-mix ecto.query --to-sql "from p in Shop.Catalog.Product, where: p.stock < 5, select: p.name"
-```
-
-```text
-SQL:
-SELECT p0."name" FROM "products" AS p0 WHERE (p0."stock" < 5)
-
-Params:
-[]
-```
-
-Without `--to-sql`, the task runs the query in a read-only transaction and prints the rows. `--explain` prints the query plan of PostgreSQL.
-
-### Compared With Other Query Builders
-
-| | Django | SQLAlchemy | EF Core with LINQ | GORM | Ecto |
-| --- | --- | --- | --- | --- | --- |
-| Filter | `.filter(stock__lt=10)` | `.where(Product.stock < 10)` | `.Where(p => p.Stock < 10)` | `.Where("stock < ?", 10)` | `where: p.stock < 10` |
-| Columns | `.values_list("name")` | `select(Product.name)` | `.Select(p => p.Name)` | `.Select("name")` | `select: p.name` |
-| Join | `select_related` | `.join(Category)` | `.Include`, `join` | `.Joins("Category")` | `join: c in assoc(p, :category)` |
-| Raw SQL | `.raw()`, `RawSQL` | `text()` | `FromSql` | `.Raw()` | `fragment/1`, `Repo.query/2` |
-| When it runs | When the code reads the QuerySet | `session.execute` | When the code enumerates | At the finisher, such as `.Find` | Only at a Repo call |
-| Field check | When it runs | When it runs | When it compiles | In the database | When the planner runs, before the SQL goes out |
-| See the SQL | `str(qs.query)` | `str(stmt)` | `ToQueryString()` | `.ToSQL()` | `Repo.to_sql(:all, query)` |
-
-Django QuerySets and LINQ queries are lazy too, but they run when the code reads them. An Ecto query is only a struct: a loop over it or a print of it sends no SQL.
-
-## 8. Associations Load Only When You Ask
-
-### Declare Them in the Schema
+Ecto has four macros for associations:
 
 | Macro | Meaning | Foreign key |
 | --- | --- | --- |
@@ -1096,7 +983,9 @@ Django QuerySets and LINQ queries are lazy too, but they run when the code reads
 | `has_one :profile, Profile` | Each user has one profile | `user_id` in `profiles` |
 | `many_to_many :tags, Tag, join_through: "products_tags"` | Products and tags, both ways | A join table |
 
-The shop has the first two and the last one. It has no users, so the `has_one` row is only an example.
+The shop has no users, so the `has_one` row is only an example.
+
+In the examples of this section, the shop has five products: Pen, Pencil and Stapler in the category Office, and Hammer and Saw in the category Tools.
 
 ### Nothing Loads by Itself
 
@@ -1149,18 +1038,86 @@ WHERE (p0."status" = 'active') ORDER BY c1."name", p0."name"
 
 For five products, a preload inside a loop sends six queries, a preload of the list sends two, and the join sends one.
 
-| | Django | EF Core | Ecto |
-| --- | --- | --- | --- |
-| A join | `select_related` | `Include` (one query) | `join` with `preload: [category: c]` |
-| A separate query | `prefetch_related` | `Include` with `AsSplitQuery()` | `preload: :category` or `Repo.preload/2` |
-
 Use a join preload for `belongs_to` and when you filter on the association. Use a separate preload for `has_many`, because a join repeats the parent row for each child.
 
-A preload of two or more associations at the same level, for example `Repo.preload(products, [:category, :tags])`, runs in parallel tasks on a machine with more than one core. Each task takes its own connection from the pool. Inside a transaction, the queries run one after the other on the connection of the transaction.
+### Join and Group
+
+```elixir
+def count_by_category do
+  from(p in Product,
+    join: c in assoc(p, :category),
+    group_by: c.name,
+    order_by: c.name,
+    select: {c.name, count(p.id)}
+  )
+  |> Repo.all()
+end
+```
+
+```sql
+SELECT c1."name", count(p0."id") FROM "products" AS p0
+INNER JOIN "categories" AS c1 ON c1."id" = p0."category_id"
+GROUP BY c1."name" ORDER BY c1."name"
+```
+
+`assoc(p, :category)` reads the join condition from the schema.
+
+### Name a Binding
+
+A positional binding such as `[p]` depends on the order of the joins. A named binding works in each function that composes the query:
+
+```elixir
+def products, do: from(p in Product, as: :product)
+
+def with_category(query) do
+  join(query, :inner, [product: p], c in assoc(p, :category), as: :category)
+end
+
+def in_category(query, name) do
+  where(query, [category: c], c.name == ^name)
+end
+```
+
+```elixir
+Catalog.products()
+|> Catalog.with_category()
+|> Catalog.in_category("Tools")
+|> select([product: p], p.name)
+|> Repo.all()
+
+#=> ["Hammer", "Saw"]
+```
 
 ### Change an Association
 
-`put_assoc/3` replaces an association with structs that you have. The association must be loaded:
+A product can have many tags, and a tag can have many products. This needs a third table with one row for each pair:
+
+```elixir
+defmodule Shop.Repo.Migrations.CreateTags do
+  use Ecto.Migration
+
+  def change do
+    create table(:tags) do
+      add :name, :string, null: false
+    end
+
+    create table(:products_tags, primary_key: false) do
+      add :product_id, references(:products, on_delete: :delete_all), null: false
+      add :tag_id, references(:tags, on_delete: :delete_all), null: false
+    end
+
+    create unique_index(:products_tags, [:product_id, :tag_id])
+  end
+end
+```
+
+The schema `Tag` has one field, `name`. The product gets the association. Ecto reads and writes the rows of `products_tags` itself:
+
+```elixir
+many_to_many :tags, Tag, join_through: "products_tags", on_replace: :delete
+```
+
+`put_assoc/3` replaces an association with structs that you have. The association must be loaded. Here, `pen` is a product, and `red` and `blue` are two tags:
 
 ```elixir
 pen
@@ -1170,13 +1127,110 @@ pen
 |> Repo.update!()
 ```
 
-`on_replace: :delete` in the schema tells Ecto to delete the rows of the join table for tags that are no longer in the list. A second `put_assoc/3` with `[red]` sends `DELETE FROM "products_tags" ...` for `blue`. Without the preload, `put_assoc/3` raises: ``attempting to cast or change association `tags` from `Shop.Catalog.Product` that was not loaded``. For nested forms with data from outside, use `cast_assoc/3`, which calls the changeset of each child.
+`on_replace: :delete` in the schema tells Ecto to delete the rows of the join table for tags that are no longer in the list. A second `put_assoc/3` with `[red]` sends `DELETE FROM "products_tags" ...` for `blue`. Without the preload, `put_assoc/3` raises: ``attempting to cast or change association `tags` from `Shop.Product` that was not loaded``. For nested forms with data from outside, use `cast_assoc/3`, which calls the changeset of each child.
 
-## 9. Transactions Belong to a Process
+### The Whole Product Module
 
-### Repo.transact/2
+The schema of a product grew in five steps. This is the whole module:
 
-`Repo.transact/2` runs a function in a transaction. The result of the function decides the end:
+```elixir
+defmodule Shop.Product do
+  use Ecto.Schema
+  import Ecto.Changeset
+
+  alias Shop.{Category, Dimensions, Tag}
+
+  schema "products" do
+    field :name, :string
+    field :sku, :string
+    field :price, :decimal
+    field :stock, :integer, default: 0
+    field :status, Ecto.Enum, values: [:draft, :active, :archived], default: :draft
+    field :lock_version, :integer, default: 1
+    embeds_one :dimensions, Dimensions, on_replace: :update
+    belongs_to :category, Category
+    many_to_many :tags, Tag, join_through: "products_tags", on_replace: :delete
+
+    timestamps(type: :utc_datetime)
+  end
+
+  def changeset(product, attrs) do
+    product
+    |> cast(attrs, [:name, :sku, :price, :stock, :status, :category_id])
+    |> cast_embed(:dimensions)
+    |> validate_required([:name, :sku, :price])
+    |> validate_length(:name, min: 2, max: 100)
+    |> validate_format(:sku, ~r/^[A-Z]{3}-\d{4}$/)
+    |> validate_number(:price, greater_than: 0)
+    |> unique_constraint(:sku)
+    |> check_constraint(:stock, name: :stock_must_not_be_negative)
+    |> foreign_key_constraint(:category_id)
+  end
+end
+```
+
+## 8. Transactions Belong to a Process
+
+Each write until now was one statement. An order needs two: it inserts a row in `orders`, and it takes the quantity from the stock of the product. Both must happen, or none of them. A transaction does this.
+
+### Place an Order
+
+The order has a quantity and a product:
+
+```elixir
+defmodule Shop.Repo.Migrations.CreateOrders do
+  use Ecto.Migration
+
+  def change do
+    create table(:orders) do
+      add :product_id, references(:products, on_delete: :restrict), null: false
+      add :quantity, :integer, null: false
+
+      timestamps(type: :utc_datetime)
+    end
+
+    create index(:orders, [:product_id])
+  end
+end
+```
+
+The schema `Order` has `field :quantity, :integer` and `belongs_to :product, Product`. Its changeset uses both kinds of value from section 4. The client gives the quantity, but the code gives the product, so a client cannot order for another product:
+
+```elixir
+def changeset(order, %Product{} = product, attrs) do
+  order
+  |> cast(attrs, [:quantity])
+  |> validate_required([:quantity])
+  |> validate_number(:quantity, greater_than: 0)
+  |> put_change(:product_id, product.id)
+end
+```
+
+`Shop.Orders.place_order/2` does the whole work inside `Repo.transact/2`:
+
+```elixir
+def place_order(product_id, quantity) do
+  Repo.transact(fn ->
+    product = Repo.get!(Product, product_id)
+
+    with :ok <- check_stock(product, quantity),
+         {:ok, order} <- insert_order(product, quantity),
+         {:ok, _product} <- take_stock(product, quantity) do
+      {:ok, order}
+    end
+  end)
+end
+```
+
+It uses three small functions of the same module:
+
+- `check_stock/2` returns `:ok`, or `{:error, :insufficient_stock}` when the stock is smaller than the quantity.
+- `insert_order/2` inserts an `Order` with the changeset above.
+- `take_stock/2` updates the stock of the product.
+
+### The Result of the Function Decides the End
+
+When `check_stock/2` returns `{:error, :insufficient_stock}`, the `with` returns that tuple, and the transaction rolls back. These are all the ways to end a transaction:
 
 | The function | Ecto does |
 | --- | --- |
@@ -1188,57 +1242,46 @@ pen
 
 The documentation of Ecto 3.15 marks the older `Repo.transaction/2` as deprecated. It wraps the result of the function in `{:ok, result}`, so a plain `:ok` from the function commits.
 
-```elixir
-def place_order(product_id, quantity) do
-  Repo.transact(fn ->
-    product = Repo.one!(from p in Product, where: p.id == ^product_id, lock: "FOR UPDATE")
+### Two Orders for the Last Item
 
-    with :ok <- check_stock(product, quantity),
-         {:ok, order} <- insert_order(product, quantity),
-         {:ok, _product} <- take_stock(product, quantity) do
-      {:ok, order}
-    end
-  end)
-end
-```
+`place_order/2` still has a problem. Two orders can read the stock at the same time. Both see 1, both pass the check, and both take the last item. In a run with a pool of 10 connections, 20 tasks ordered the last item at the same time, and 10 orders succeeded.
 
-`place_order/2` uses three small functions of the same module:
-
-- `check_stock/2` returns `:ok`, or `{:error, :insufficient_stock}` when the stock is smaller than the quantity.
-- `insert_order/2` inserts an `Order` with the changeset of section 5.
-- `take_stock/2` updates the stock of the product.
-
-`FOR UPDATE` locks the product row until the end of the transaction. Two orders for the same product then run one after the other, and the stock check cannot pass for both. If `check_stock/2` returns `{:error, :insufficient_stock}`, the `with` returns that tuple, and the transaction rolls back.
-
-In a run, 20 tasks ordered the last item at the same time. One order succeeded. The other 19 got `{:error, :insufficient_stock}`, and the stock stayed at 0.
-
-### Ecto.Multi
-
-`Ecto.Multi` describes the steps of a transaction as data, with a name for each step. Each step can read the results of the steps before it:
+The read must lock the row, so that the second order waits for the first one:
 
 ```elixir
-def place_order_multi(product_id, quantity) do
-  Multi.new()
-  |> Multi.one(:product, from(p in Product, where: p.id == ^product_id, lock: "FOR UPDATE"))
-  |> Multi.run(:stock_check, fn _repo, %{product: product} ->
-    with :ok <- check_stock(product, quantity), do: {:ok, product.stock}
-  end)
-  |> Multi.insert(:order, fn %{product: product} ->
-    Order.changeset(%Order{}, product, %{quantity: quantity})
-  end)
-  |> Multi.update(:product_stock, fn %{product: product} ->
-    Ecto.Changeset.change(product, stock: product.stock - quantity)
-  end)
-  |> Repo.transact()
-end
+product = Repo.one!(from p in Product, where: p.id == ^product_id, lock: "FOR UPDATE")
 ```
 
-| Result | Shape |
-| --- | --- |
-| Success | `{:ok, %{product: %Product{}, stock_check: 5, order: %Order{}, product_stock: %Product{}}}` |
-| Failure | `{:error, :stock_check, :insufficient_stock, %{product: %Product{}}}` |
+```sql
+SELECT p0."id", ... FROM "products" AS p0 WHERE (p0."id" = $1) FOR UPDATE
+```
 
-The failure names the step that failed, its error, and the results of the steps that ran before it. Use `Repo.transact/2` with a function for a few steps. Use `Ecto.Multi` when you build the steps in different functions, test them as data, or need to know which step failed.
+`FOR UPDATE` locks the product row until the end of the transaction. Two orders for the same product then run one after the other, and the stock check cannot pass for both. In a run with the lock, one order succeeded. The other 19 got `{:error, :insufficient_stock}`, and the stock stayed at 0.
+
+### A Transaction Belongs to One Process
+
+No function in `place_order/2` got a transaction as an argument. How does `insert_order/2` know that it is inside one? The answer is the process. A transaction keeps one database connection for your process until the end. Each Repo call in that process uses this connection, and no call in another process does.
+
+Another process, such as a `Task`, gets a different connection. It does not see the rows that the transaction did not commit yet:
+
+```elixir
+Repo.transact(fn ->
+  Repo.insert!(%Category{name: "Hidden"})
+  inside = Repo.exists?(from c in Category, where: c.name == "Hidden")
+
+  in_task =
+    Task.async(fn -> Repo.exists?(from c in Category, where: c.name == "Hidden") end)
+    |> Task.await()
+
+  {:error, {inside, in_task}}
+end)
+
+#=> {:error, {true, false}}
+```
+
+Your process finds the new category, and the task does not. The function returns an error tuple, so the transaction rolls back.
+
+In C# and Go, the transaction is an object that you give to each call: a `DbTransaction`, or a `*sql.Tx`. In Ecto, the process is the context of the transaction. Do not start tasks inside a transaction and expect them to be part of it.
 
 ### Nested Transactions
 
@@ -1283,144 +1326,156 @@ Postgrex sends the savepoint statements together with the `INSERT`, so the log d
 
 The other way is to handle the error after the transaction ends. A validation error does not abort the transaction, because an invalid changeset sends no SQL.
 
-| | Django | SQLAlchemy | EF Core | Go | Ecto |
-| --- | --- | --- | --- | --- | --- |
-| Start | `with transaction.atomic():` | `with session.begin():` | `BeginTransaction()` | `db.BeginTx(ctx, nil)` | `Repo.transact(fn -> ... end)` |
-| Commit | At the end of the block | At the end of the block | `Commit()` | `tx.Commit()` | The function returns `{:ok, _}` |
-| Roll back | An exception | An exception | `Rollback()` | `tx.Rollback()` | The function returns `{:error, _}` |
-| Where the transaction lives | The thread | The session | The `DbContext` | The `*sql.Tx` value | The process |
-| Nested | Savepoints | `begin_nested()` | Savepoints | None | One transaction |
+### Ecto.Multi
 
-## 10. Migrations Are Code That You Write
-
-### A Migration
+`Ecto.Multi` describes the steps of a transaction as data, with a name for each step. Each step can read the results of the steps before it:
 
 ```elixir
-defmodule Shop.Repo.Migrations.CreateCatalog do
-  use Ecto.Migration
-
-  def change do
-    create table(:categories) do
-      add :name, :string, null: false
-
-      timestamps(type: :utc_datetime)
-    end
-
-    create unique_index(:categories, [:name])
-
-    create table(:products) do
-      add :name, :string, null: false
-      add :sku, :string, null: false
-      add :price, :decimal, precision: 10, scale: 2, null: false
-      add :stock, :integer, null: false, default: 0
-      add :status, :string, null: false, default: "draft"
-      add :dimensions, :map
-      add :lock_version, :integer, null: false, default: 1
-      add :category_id, references(:categories, on_delete: :restrict)
-
-      timestamps(type: :utc_datetime)
-    end
-
-    create unique_index(:products, [:sku])
-    create index(:products, [:category_id])
-    create constraint(:products, :stock_must_not_be_negative, check: "stock >= 0")
-
-    create table(:tags) do
-      add :name, :string, null: false
-    end
-
-    create table(:products_tags, primary_key: false) do
-      add :product_id, references(:products, on_delete: :delete_all), null: false
-      add :tag_id, references(:tags, on_delete: :delete_all), null: false
-    end
-
-    create unique_index(:products_tags, [:product_id, :tag_id])
-  end
+def place_order_multi(product_id, quantity) do
+  Multi.new()
+  |> Multi.one(:product, from(p in Product, where: p.id == ^product_id, lock: "FOR UPDATE"))
+  |> Multi.run(:stock_check, fn _repo, %{product: product} ->
+    with :ok <- check_stock(product, quantity), do: {:ok, product.stock}
+  end)
+  |> Multi.insert(:order, fn %{product: product} ->
+    Order.changeset(%Order{}, product, %{quantity: quantity})
+  end)
+  |> Multi.update(:product_stock, fn %{product: product} ->
+    Ecto.Changeset.change(product, stock: product.stock - quantity)
+  end)
+  |> Repo.transact()
 end
 ```
 
-- `table/1` adds an `id` column of the type `bigserial` as the primary key.
-- `unique_index(:products, [:sku])` gets the name `products_sku_index`, the name that `unique_constraint(:sku)` expects.
-- `change/0` describes the migration in one direction. Ecto knows how to reverse most commands, so `mix ecto.rollback` works with no more code.
-- `mix ecto.gen.migration add_barcode_to_products` makes an empty file with a timestamp in its name. The timestamp is the version.
-- Ecto stores the version of each migration that ran in the table `schema_migrations`.
-
-```text
-$ mix ecto.migrations
-
-  Status    Migration ID    Migration Name
---------------------------------------------------
-  up        20261201090000  create_catalog
-  up        20261201090100  create_orders
-  up        20261201090200  add_name_index_to_products
-```
-
-### What a Rollback Can Reverse
-
-`mix ecto.rollback` runs `change/0` backward: the last command first. Ecto reverses each command with a fixed rule, and raises `Ecto.MigrationError` for a command that has no rule. A migration with a table, an index and a check constraint therefore drops the constraint, then the index, then the table. For such a command, write `up/0` and `down/0`, or use `execute/2` with the SQL for both directions.
-
-| Command in `change/0` | What the rollback does |
+| Result | Shape |
 | --- | --- |
-| `create table(...)`, `create index(...)` or `create constraint(...)` | Drops the table, the index or the constraint |
-| `add :color, :string` | Removes the column |
-| `remove :name, :string` | Adds the column again, but empty. The rollback cannot bring back the data |
-| `remove :color` | Raises. Without the type, Ecto does not know how to add the column again |
-| `modify :name, :text, from: :string` | Sets the old type again |
-| `modify :name, :text` | Raises. Without `from:`, Ecto does not know the old type |
-| `rename table(:labels), to: table(:stickers)` | Renames the table back |
-| `execute("CREATE EXTENSION ...", "DROP EXTENSION ...")` | Runs the second SQL text |
-| `execute("UPDATE ...")` | Raises. Ecto cannot know the reverse of your SQL |
-| `drop table(:tags_old)` | Raises. A drop does not record the columns |
+| Success | `{:ok, %{product: %Product{}, stock_check: 5, order: %Order{}, product_stock: %Product{}}}` |
+| Failure | `{:error, :stock_check, :insufficient_stock, %{product: %Product{}}}` |
 
-The commands `add`, `remove` and `modify` are lines inside `alter table(...) do ... end`. The error names the command:
+The failure names the step that failed, its error, and the results of the steps that ran before it. Use `Repo.transact/2` with a function for a few steps. Use `Ecto.Multi` when you build the steps in different functions, test them as data, or need to know which step failed.
+
+## 9. How the Repo Runs a Query
+
+Until now, a Repo call was one line, and section 8 said that it uses a connection. This section follows one call to the database and back. It shows where the connection comes from, and what happens when too many processes want one.
+
+### The Processes of the Repo
+
+The Repo is one child in the supervision tree of step 1, but it is not one process. `use Ecto.Repo` writes a `start_link/1` into `Shop.Repo`, and this function starts a supervisor. Under the supervisor run a pool process and its connection processes. The **pool** is the set of connections that the Repo keeps open.
+
+`use Ecto.Repo` also writes the functions that you call, such as `all/2`, `insert/2` and `transact/2`: 91 functions with 49 names. Each one finds the pool of the Repo and calls the code of Ecto. The [macros tutorial](../elixir-macros/index.md#4-use-inserts-code-at-its-line) shows how `use` puts code into your module.
+
+### The Path of One Call
+
+A call such as `Repo.all(query)` crosses three kinds of processes: your process, the pool process and a connection process. Most of the work happens in your process:
+
+![The path of Repo.all. Your process runs the planner, which checks the fields, casts the parameters and asks the query cache, an ETS table of Shop.Repo, for the SQL text. Your process asks the pool process for a connection, and the pool lends it the connection. Your process sends the query on the socket of that connection to PostgreSQL and receives the rows. Then it decodes the rows into structs and gives the connection back to the pool. Each connection is a process with its own socket, and a caller with no free connection waits in the queue of the pool. The rows never pass through the pool process.](images/repo-call-path.svg)
+
+1. The **planner** checks each field name against the schema, and casts each parameter to the type of its field. A wrong field or a wrong type raises here, and no SQL goes to the database.
+2. The planner looks up the shape of the query in the **query cache**, an ETS table that the Repo makes when it starts. An ETS table is a table in memory that many processes can read. On the first call, the Postgres adapter writes the SQL text and stores it in the cache. Later calls with the same shape reuse the text and only cast the new parameters.
+3. The **pool** keeps `pool_size` connections open. Each connection is a process. Your process asks the pool for a connection. At the checkout, the pool gives the connection state to your process.
+4. Your process sends the query on the socket of that connection. Postgrex prepares each query as a named statement, `ecto_` and a number, and keeps it for each connection. A connection that does not know the statement yet prepares it first.
+5. Your process receives the rows and decodes them. Then it gives the connection back to the pool.
+
+The rows never go through the pool process. The pool process only gives out connections, so a large result does not slow the pool. Go `database/sql` works in a similar way: `db.Query` takes a connection from the pool and uses it in the same goroutine.
+
+Behind PgBouncer in transaction mode, a named statement can arrive on a server connection that does not know it. Set `prepare: :unnamed` in the configuration of the Repo for this case.
+
+### When All Connections Are Busy
+
+In a quiet application, the pool always has a free connection. In a busy one, all connections can be in use. A caller that finds no free connection waits in a queue. The caller does not always wait until a connection comes free: the pool drops callers when the queue stays slow. The next diagram shows both cases. Its times come from a run with two connections and the default settings:
+
+![A pool has two connections. Callers A and B take them. Caller C waits in the queue and gets the connection of A when A ends. Caller D also waits, but no connection comes back. The pool checks its queue each two seconds, and drops D after 5.5 seconds with a DBConnection.ConnectionError.](steps/busy-pool.svg)
+
+Four settings control the pool:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `pool_size` | 10 | The number of connections |
+| `queue_target` | 50 ms | The wait that the pool aims for |
+| `queue_interval` | 2,000 ms | The period over which the pool measures the waits |
+| `timeout` | 15,000 ms | The limit for the wait in the queue and the use of the connection together |
+
+The rule has two parts:
+
+1. The pool records the shortest wait of each `queue_interval`. If even the shortest wait in an interval is longer than `queue_target`, the pool goes into slow mode.
+2. In slow mode, the pool drops each caller that waited longer than two times `queue_target`. The caller gets `DBConnection.ConnectionError` with the reason `:queue_timeout`.
+
+The pool stops the requests before they reach an overloaded database. But the pool does not drop a caller as soon as it waited 100 ms. The pool checks the waits only when a connection comes back and at the end of each interval. In a run with the default settings, transactions held all 10 connections for 8 seconds. One more query waited almost 6 seconds:
 
 ```text
-** (Ecto.MigrationError) cannot reverse migration command: alter table labels. You will need to explicitly define up/0 and down/0 in your migration
+** (DBConnection.ConnectionError) [Elixir.Shop.Repo] connection not available and request was dropped from queue after 5936ms. This means requests are coming in and your connection pool cannot serve them fast enough.
 ```
 
-### The Schema and the Migration Are Separate
+The `timeout` of 15 seconds starts when your process asks for the connection. It covers the wait in the queue and all the work with the connection. For a transaction, that is the whole transaction. A transaction that runs longer loses its connection: the pool disconnects it, and the next statement raises `DBConnection.ConnectionError` with the message `connection is closed because of an error, disconnect or timeout`. For a long job, give the call a larger `:timeout`.
 
-Ecto never compares the schemas with the database. You write each migration, and you change the schema to match. Django `makemigrations`, Alembic `--autogenerate` and EF Core `migrations add` generate a migration from the model. Ecto is like goose and golang-migrate in Go: each migration is code that you write. The generators of [Phoenix](../phoenix/index.md) write the first migration and schema for a new resource, but after that you write each change.
+<details class="deep">
+<summary><strong>Deep dive: how the pool decides to drop a caller.</strong> The CoDel rules of <code>DBConnection.ConnectionPool</code>, step by step, with two measured runs.</summary>
 
-### An Index Without a Table Lock
+### How the Pool Decides to Drop a Caller
 
-By default, Ecto runs each migration in a transaction, and it locks the table `schema_migrations` so that two nodes cannot run the same migration. `CREATE INDEX CONCURRENTLY` cannot run in a transaction, so turn both off for that migration:
+`DBConnection.ConnectionPool` uses an algorithm that comes from CoDel, a method that network routers use against long queues. The pool process keeps five values: the target, the interval, the shortest wait of the current interval, the slow mode flag, and the start of the next interval.
+
+![A timeline in intervals of 2,000 ms with queue_target 50 ms. In the first interval the waits are short, and the shortest wait is below the target. In the second interval every caller waits longer than 50 ms, so even the shortest wait is above the target. At the check at 4 seconds the pool goes into slow mode. In slow mode, the pool drops each caller that waited longer than 100 ms, two times the target. The dropped caller gets DBConnection.ConnectionError with the reason queue_timeout. A caller that waited less gets the connection. The pool checks the waits when a connection comes back and at the end of each interval. Slow mode ends when the shortest wait of an interval is below the target again.](images/pool-queue.svg)
+
+The pool runs this code in two places:
+
+- **When a connection comes back.** If a new interval started, the pool compares the shortest wait of the last interval with `queue_target`, and sets slow mode from the result. Then it gives the connection to the caller at the head of the queue. In slow mode, it first drops each caller at the head that waited longer than two times `queue_target`.
+- **At a check after each interval.** If the queue did not move since the last check, the pool runs the same comparison. In slow mode, it drops each caller that waited longer than two times `queue_target`.
+
+When no connection comes back, only the checks can drop a caller. If the pool was fast before, the first check sees the caller, the second check records its wait, and the third check drops it. With the default interval of 2 seconds, this takes 4 to 6 seconds.
+
+One run used a pool of 2 connections, with `queue_target: 50` and `queue_interval: 500`. Sixty callers arrived, one each 25 ms, and each query took 100 ms. The pool can serve 20 queries each second, but 40 callers arrived each second:
+
+| Callers | Result |
+| --- | --- |
+| 1 to 21 | Served. The waits grow, because the queue grows |
+| 22 to 38 | Dropped together, about 1.1 seconds after the start, when slow mode starts. Each of them waited longer than 100 ms |
+| 39 to 60 | About half served and half dropped. In slow mode, a caller that waited less than 100 ms gets the next free connection |
+
+In total, the pool served about 32 callers and dropped about 28. The counts change a little from run to run, because the timers are not exact.
+
+</details>
+
+### One Call Can Take More Than One Connection
+
+A preload of two or more associations at the same level, for example `Repo.preload(products, [:category, :tags])`, runs in parallel tasks on a machine with more than one core. Each task takes its own connection from the pool. Inside a transaction, the queries run one after the other on the connection of the transaction.
+
+### Measurements and Logs
+
+Each query sends the telemetry event `[:shop, :repo, :query]`. The Repo makes the prefix from its module name. The measurements are in native time units:
+
+| Measurement | Meaning |
+| --- | --- |
+| `queue_time` | The wait for a connection |
+| `idle_time` | How long the connection was free in the pool before the checkout |
+| `query_time` | The time in the database |
+| `decode_time` | The time to decode the rows in your process |
+| `total_time` | The sum of the queue, query and decode times |
+
+The pool of the tests (section 10) does not send `idle_time`.
+
+The log line of step 4 comes from the same numbers. Ecto writes it at the `:debug` level:
+
+```text
+[debug] QUERY OK source="categories" db=0.7ms queue=0.8ms idle=35.8ms
+SELECT c0."id", c0."name", c0."inserted_at", c0."updated_at" FROM "categories" AS c0 WHERE (c0."name" = $1) ["Tools"]
+```
+
+`db` is the time in the database, `queue` is the wait for a connection, and `idle` is the time that the connection was free before.
+
+## 10. Tests Run in the SQL Sandbox
+
+A test that inserts a product must not change the result of the next test. The **SQL sandbox** of Ecto solves this with two things that you know now: a transaction that rolls back, and a connection that belongs to one process.
+
+### One Transaction for Each Test
+
+The tests use a database of their own, so the connection settings are no longer the same for each environment. `config/config.exs` keeps the shared lines and reads one more file at its end:
 
 ```elixir
-defmodule Shop.Repo.Migrations.AddNameIndexToProducts do
-  use Ecto.Migration
-
-  @disable_ddl_transaction true
-  @disable_migration_lock true
-
-  def change do
-    create index(:products, [:name], concurrently: true)
-  end
-end
+import_config "#{config_env()}.exs"
 ```
 
-## 11. Tests Run in the SQL Sandbox
-
-### The Sandbox
-
-The SQL sandbox gives each test its own connection, inside a transaction that rolls back at the end of the test. Tests with `async: true` run in parallel, each in its own transaction. The documentation of the sandbox supports this for PostgreSQL only.
-
-```elixir
-# test/test_helper.exs
-ExUnit.start()
-Ecto.Adapters.SQL.Sandbox.mode(Shop.Repo, :manual)
-```
-
-The setup of each test checks out the connection. Put it into a case template, such as `Shop.DataCase` in `test/support/data_case.ex`, and use the template in each test module that needs the database. Phoenix makes this template for you. Without Phoenix, `mix.exs` must also compile the folder in the test environment, with `elixirc_paths: ["lib", "test/support"]`:
-
-```elixir
-# test/support/data_case.ex, in the setup
-setup tags do
-  pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Shop.Repo, shared: not tags[:async])
-  on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
-  :ok
-end
-```
+The settings of step 1 move to `config/dev.exs`. `config/test.exs` has the settings for the tests, and it selects the sandbox as the pool:
 
 ```elixir
 # config/test.exs
@@ -1433,7 +1488,41 @@ config :shop, Shop.Repo,
   pool_size: System.schedulers_online() * 2
 ```
 
-`start_owner!/2` starts an owner process, an `Agent` that checks out the connection and allows the test process to use it. The connection then stays checked out until `on_exit/1`, also when the test process ends first.
+Two aliases in `mix.exs` make the databases. `mix setup` makes the development database. The alias `test` makes and migrates the test database before each run of `mix test`:
+
+```elixir
+defp aliases do
+  [
+    setup: ["ecto.create", "ecto.migrate"],
+    test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
+  ]
+end
+```
+
+The function `project/0` in the same file needs the line `aliases: aliases()`.
+
+The line in `test/test_helper.exs` says that a process must ask for a connection before it can use the database:
+
+```elixir
+# test/test_helper.exs
+ExUnit.start()
+Ecto.Adapters.SQL.Sandbox.mode(Shop.Repo, :manual)
+```
+
+The setup of each test asks for it. Put the setup into a case template, such as `Shop.DataCase` in `test/support/data_case.ex`, and use the template in each test module that needs the database. Phoenix makes this template for you. Without Phoenix, `mix.exs` must also compile the folder in the test environment, with `elixirc_paths: ["lib", "test/support"]`:
+
+```elixir
+# test/support/data_case.ex, in the setup
+setup tags do
+  pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Shop.Repo, shared: not tags[:async])
+  on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+  :ok
+end
+```
+
+`start_owner!/2` starts an owner process, an `Agent` that checks out one connection and starts a transaction on it. It allows the test process to use this connection. `on_exit/1` stops the owner, and the transaction rolls back. The connection stays checked out until then, also when the test process ends first.
+
+Tests with `async: true` run in parallel, each in its own transaction. The documentation of the sandbox supports this for PostgreSQL only.
 
 ![The sandbox in a test. The owner process that start_owner!/2 starts holds one connection inside a transaction: BEGIN when the test starts, ROLLBACK in on_exit. Each async test has its own connection and transaction in PostgreSQL, so the tests run in parallel. The owner allows the test process to use the connection. A Task that the test starts uses the connection too, because the task finds the test through $callers. A process from spawn has no connection and raises DBConnection.OwnershipError. A process after Sandbox.allow uses the connection. In shared mode, any process uses the connection, but only with async: false. A GenServer that the application started is like the spawned process.](images/sandbox-ownership.svg)
 
@@ -1467,12 +1556,188 @@ end
 
 Give the module `async: false`. ExUnit runs the async modules first and the other modules after them, so no sandboxed test runs at the same time.
 
+## 11. Migrations Are Code That You Write
+
+Sections 2 to 8 added seven migrations, one for each new table or group of columns. This section shows the commands for them, how to undo one, and how to change a large table in production.
+
+### The Commands
+
+| Task | Command |
+| --- | --- |
+| Create the database | `mix ecto.create` |
+| Create an empty migration | `mix ecto.gen.migration name` |
+| Run the new migrations | `mix ecto.migrate` |
+| Undo the last migration | `mix ecto.rollback` |
+| Show the status | `mix ecto.migrations` |
+| Drop the database | `mix ecto.drop` |
+
+The alias `mix setup` of section 10 runs the first and the third command.
+
+### How Ecto Knows What to Run
+
+The file name of a migration starts with a timestamp. The timestamp is the version. Ecto stores the version of each migration that ran in the table `schema_migrations`, and `mix ecto.migrate` runs only the others:
+
+```text
+$ mix ecto.migrations
+
+  Status    Migration ID    Migration Name
+--------------------------------------------------
+  up        20261201090000  create_products
+  up        20261201090100  add_details_to_products
+  up        20261201090200  add_rules_to_products
+  up        20261201090300  add_lock_version_to_products
+  up        20261201090400  create_categories
+  up        20261201090500  create_tags
+  up        20261201090600  create_orders
+```
+
+Some names come from rules of Ecto:
+
+- `table/1` adds an `id` column of the type `bigserial` as the primary key.
+- `unique_index(:products, [:sku])` gets the name `products_sku_index`, the name that `unique_constraint(:sku)` expects.
+
+### What a Rollback Can Reverse
+
+`change/0` describes a migration in one direction. Ecto knows how to reverse most commands, so you write no more code for the way back.
+
+`mix ecto.rollback` runs `change/0` backward: the last command first. Ecto reverses each command with a fixed rule, and raises `Ecto.MigrationError` for a command that has no rule. A migration with a table, an index and a check constraint therefore drops the constraint, then the index, then the table. For a command with no rule, write `up/0` and `down/0`, or use `execute/2` with the SQL for both directions.
+
+| Command in `change/0` | What the rollback does |
+| --- | --- |
+| `create table(...)`, `create index(...)` or `create constraint(...)` | Drops the table, the index or the constraint |
+| `add :color, :string` | Removes the column |
+| `remove :name, :string` | Adds the column again, but empty. The rollback cannot bring back the data |
+| `remove :color` | Raises. Without the type, Ecto does not know how to add the column again |
+| `modify :name, :text, from: :string` | Sets the old type again |
+| `modify :name, :text` | Raises. Without `from:`, Ecto does not know the old type |
+| `rename table(:labels), to: table(:stickers)` | Renames the table back |
+| `execute("CREATE EXTENSION ...", "DROP EXTENSION ...")` | Runs the second SQL text |
+| `execute("UPDATE ...")` | Raises. Ecto cannot know the reverse of your SQL |
+| `drop table(:tags_old)` | Raises. A drop does not record the columns |
+
+The commands `add`, `remove` and `modify` are lines inside `alter table(...) do ... end`. The error names the command:
+
+```text
+** (Ecto.MigrationError) cannot reverse migration command: alter table labels. You will need to explicitly define up/0 and down/0 in your migration
+```
+
+### The Schema and the Migration Are Separate
+
+Ecto never compares the schemas with the database. You write each migration, and you change the schema to match. Django `makemigrations`, Alembic `--autogenerate` and EF Core `migrations add` generate a migration from the model. Ecto is like goose and golang-migrate in Go: each migration is code that you write. The generators of [Phoenix](../phoenix/index.md) write the first migration and schema for a new resource, but after that you write each change.
+
+### An Index Without a Table Lock
+
+A search by name needs an index on `name`. In a small table, one more migration with `create index(:products, [:name])` is enough. In a large table, PostgreSQL blocks each write to the table until the index is complete. `CREATE INDEX CONCURRENTLY` does not block them, but it cannot run in a transaction.
+
+By default, Ecto runs each migration in a transaction, and it locks the table `schema_migrations` so that two nodes cannot run the same migration. Turn both off for this migration:
+
+```elixir
+defmodule Shop.Repo.Migrations.AddNameIndexToProducts do
+  use Ecto.Migration
+
+  @disable_ddl_transaction true
+  @disable_migration_lock true
+
+  def change do
+    create index(:products, [:name], concurrently: true)
+  end
+end
+```
+
+## 12. Ecto Next to Other Libraries
+
+If you know another database library, these tables give the name of each part in Ecto. The lists after them show where a habit from that library goes wrong.
+
+### The Pattern of Each Library
+
+In section 1, a struct of Ecto had no link to the database. This table shows the same point for other libraries:
+
+| Library | Pattern | Tracks changes | Loads associations on access | Identity map |
+| --- | --- | --- | --- | --- |
+| Django ORM | Active Record: `product.save()` | No | Yes | No |
+| SQLAlchemy ORM | Data Mapper with a unit of work (`Session`) | Yes | Yes, by default | Yes |
+| EF Core | Unit of work (`DbContext`) | Yes | With lazy-loading proxies | Yes |
+| GORM | An ORM for plain Go structs: `db.Save(&product)` | No | No: `Preload` | No |
+| sqlc | SQL files that generate Go code | No | No | No |
+| Ecto | Data Mapper with no unit of work | No | No: `preload` | No |
+
+A **unit of work** collects the changes to many objects and writes them together, for example at `SaveChanges()`. Ecto has none: each Repo call writes at once.
+
+An **identity map** gives the same object for the same row in one session. Ecto has none. Two loads of one row give two independent structs, and a change to one struct does not change the other. Ecto is closest to sqlc and GORM in Go: explicit calls, plain structs and no session.
+
+### Reads and Writes
+
+| Operation | Django ORM | EF Core | Ecto |
+| --- | --- | --- | --- |
+| Load by ID | `Product.objects.get(pk=1)` | `db.Products.Find(1)` | `Repo.get!(Product, 1)` |
+| Insert | `Product(...).save()` | `db.Add(p)`, `db.SaveChanges()` | `Repo.insert(changeset)` |
+| Update | `p.stock = 3`, `p.save()` | `p.Stock = 3`, `db.SaveChanges()` | `Repo.update(Product.changeset(p, %{stock: 3}))` |
+| Delete | `p.delete()` | `db.Remove(p)`, `db.SaveChanges()` | `Repo.delete(p)` |
+| Load an association | On access, or `select_related` | On access with proxies, or `Include` | Only with `preload` |
+| Transaction | `transaction.atomic()` | `BeginTransaction()` | `Repo.transact/2` |
+
+### Checks and Errors
+
+| | Django | FastAPI | ASP.NET Core | Go | Ecto |
+| --- | --- | --- | --- | --- | --- |
+| Allowed fields | `ModelForm.Meta.fields` | The Pydantic model | A DTO, `[Bind]` | The struct that you decode into | The list in `cast/3` |
+| Type conversion | Form fields | Pydantic | Model binding | `json.Unmarshal` | `cast/3` |
+| Validation | `clean()`, validators | Pydantic validators | DataAnnotations, FluentValidation | A validator library | `validate_*` |
+| Errors for the form | `form.errors` | A 422 response | `ModelState` | Your own type | `changeset.errors` |
+| Errors from the database | An `IntegrityError` exception | An `IntegrityError` exception | A `DbUpdateException` | An error from the driver | An error in the changeset |
+
+### Queries
+
+| | Django | SQLAlchemy | EF Core with LINQ | GORM | Ecto |
+| --- | --- | --- | --- | --- | --- |
+| Filter | `.filter(stock__lt=10)` | `.where(Product.stock < 10)` | `.Where(p => p.Stock < 10)` | `.Where("stock < ?", 10)` | `where: p.stock < 10` |
+| Columns | `.values_list("name")` | `select(Product.name)` | `.Select(p => p.Name)` | `.Select("name")` | `select: p.name` |
+| Join | `select_related` | `.join(Category)` | `.Include`, `join` | `.Joins("Category")` | `join: c in assoc(p, :category)` |
+| Raw SQL | `.raw()`, `RawSQL` | `text()` | `FromSql` | `.Raw()` | `fragment/1`, `Repo.query/2` |
+| When it runs | When the code reads the QuerySet | `session.execute` | When the code enumerates | At the finisher, such as `.Find` | Only at a Repo call |
+| Field check | When it runs | When it runs | When it compiles | In the database | When the planner runs, before the SQL goes out |
+| See the SQL | `str(qs.query)` | `str(stmt)` | `ToQueryString()` | `.ToSQL()` | `Repo.to_sql(:all, query)` |
+
+Django QuerySets and LINQ queries are lazy too, but they run when the code reads them. An Ecto query is only a struct: a loop over it or a print of it sends no SQL.
+
+Two of the three ways to load an association also exist in Django and EF Core:
+
+| | Django | EF Core | Ecto |
+| --- | --- | --- | --- |
+| A join | `select_related` | `Include` (one query) | `join` with `preload: [category: c]` |
+| A separate query | `prefetch_related` | `Include` with `AsSplitQuery()` | `preload: :category` or `Repo.preload/2` |
+
+### Transactions and Connections
+
+| | Django | SQLAlchemy | EF Core | Go | Ecto |
+| --- | --- | --- | --- | --- | --- |
+| Start | `with transaction.atomic():` | `with session.begin():` | `BeginTransaction()` | `db.BeginTx(ctx, nil)` | `Repo.transact(fn -> ... end)` |
+| Commit | At the end of the block | At the end of the block | `Commit()` | `tx.Commit()` | The function returns `{:ok, _}` |
+| Roll back | An exception | An exception | `Rollback()` | `tx.Rollback()` | The function returns `{:error, _}` |
+| Where the transaction lives | The thread | The session | The `DbContext` | The `*sql.Tx` value | The process |
+| Nested | Savepoints | `begin_nested()` | Savepoints | None | One transaction |
+
+| | Django | SQLAlchemy | Go `database/sql` | ADO.NET | Ecto |
+| --- | --- | --- | --- | --- | --- |
+| Pool | One connection for each thread. A psycopg pool is optional | `QueuePool` | Built in | Built in, for each connection string | DBConnection |
+| Size setting | `CONN_MAX_AGE` for reuse, or the pool options | `pool_size` and `max_overflow` | `SetMaxOpenConns` | `Max Pool Size` | `pool_size` |
+| A full pool | Depends on the pool | `TimeoutError` after `pool_timeout` | The call waits until the context deadline | An exception after the timeout | `DBConnection.ConnectionError` after the queue rules or `timeout` |
+
+### Migrations and Tests
+
+| Task | Django | SQLAlchemy and Alembic | EF Core | Go with goose | Ecto |
+| --- | --- | --- | --- | --- | --- |
+| Create the database | None | None | `dotnet ef database update` | None | `mix ecto.create` |
+| Create a migration | `makemigrations` (generated) | `alembic revision --autogenerate` | `dotnet ef migrations add` (generated) | `goose create` | `mix ecto.gen.migration name` (empty) |
+| Run the migrations | `migrate` | `alembic upgrade head` | `dotnet ef database update` | `goose up` | `mix ecto.migrate` |
+| Undo the last migration | `migrate <app> <previous>` | `alembic downgrade -1` | `dotnet ef database update <previous>` | `goose down` | `mix ecto.rollback` |
+| Show the status | `showmigrations` | `alembic current` | `dotnet ef migrations list` | `goose status` | `mix ecto.migrations` |
+| Drop the database | None | None | `dotnet ef database drop` | None | `mix ecto.drop` |
+
 | | Django | Go | EF Core | Ecto |
 | --- | --- | --- | --- | --- |
 | Isolation | `TestCase` puts each test in a transaction | `txdb`, or your own transaction | The in-memory provider, which is not a real database | The sandbox, on the real database |
 | Parallel tests | `--parallel`, with a copy of the database for each worker | `t.Parallel()` with your own isolation | Depends on the provider | `async: true` |
-
-## 12. Traps for Each Background
 
 ### From Django
 
@@ -1480,7 +1745,7 @@ Give the module `async: false`. ExUnit runs the async modules first and the othe
 - `product.category` does not load. It is `%Ecto.Association.NotLoaded{}` until you preload it.
 - Migrations do not generate. Write each one, and change the schema to match.
 - Nested `Repo.transact/2` calls make no savepoints. An inner rollback rolls back everything.
-- A unique check is not a query before the insert. The database decides, and `unique_constraint/2` turns its error into a changeset error.
+- A `ModelForm` checks `unique=True` with a query before the insert, and a second request at the same time raises `IntegrityError`. Ecto sends no such query. The database decides, and `unique_constraint/2` turns its error into a changeset error.
 
 ### From SQLAlchemy
 
@@ -1501,13 +1766,13 @@ Give the module `async: false`. ExUnit runs the async modules first and the othe
 - No `context.Context` carries the transaction. The process does.
 - No context deadline stops a query. The `:timeout` option does, and its default is 15 seconds.
 - `insert_all/3` skips timestamps and the defaults of the struct, as a raw `INSERT` does.
-- A `map` field or an embedded schema needs a JSON library for Postgrex (section 2).
+- A `map` field or an embedded schema needs a JSON library for Postgrex (section 3).
 
 ### For Everyone
 
 - `cast/3` turns an empty string into the default of the field. A form that sends `""` for a field sends no value.
 - A `:utc_datetime` field refuses microseconds. Use `DateTime.utc_now(:second)`.
-- A full pool drops a caller after a few seconds, not at once. Section 3 shows the rules.
+- A full pool drops a caller after a few seconds, not at once. Section 9 shows the rules.
 
 ## 13. SQL to Ecto Quick Reference
 

@@ -3,7 +3,7 @@ Logger.configure(level: :warning)
 import Ecto.Query
 
 alias Shop.{Catalog, Repo}
-alias Shop.Catalog.{Category, Product}
+alias Shop.{Category, Product}
 
 defmodule TransactionEndings do
   def capture(fun) do

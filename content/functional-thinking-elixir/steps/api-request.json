@@ -1,0 +1,85 @@
+{
+  "id": "api-request",
+  "title": "Two requests through the same plugs",
+  "width": 880,
+  "height": 250,
+  "label": "Two API requests go through the same plugs. The first request has the correct key, so the conn goes through accepts and RequireApiKey to the controller, which sets the status 200. The second request has no key. RequireApiKey sets the status 401 and marks the conn as halted, so the controller does not run.",
+  "frames": [
+    { "x": 180, "y": 20, "w": 686, "h": 120, "label": "Functions: each one gets a conn and returns a conn", "style": "group" },
+    { "x": 180, "y": 160, "w": 686, "h": 80, "label": "The conn" }
+  ],
+  "boxes": [
+    { "id": "client", "x": 16, "y": 56, "w": 110, "h": 56, "title": "Client", "sub": "key: secret", "subId": "client-sub" },
+    { "id": "accepts", "x": 200, "y": 60, "w": 150, "title": "accepts", "sub": "a format it knows?" },
+    { "id": "key", "x": 420, "y": 60, "w": 170, "title": "RequireApiKey", "sub": "the correct key?" },
+    { "id": "controller", "x": 680, "y": 60, "w": 170, "title": "Controller", "sub": "builds the answer" }
+  ],
+  "tables": [
+    {
+      "id": "conn", "x": 196, "y": 200, "empty": "no request",
+      "columns": [
+        { "title": "request_path", "width": 160 },
+        { "title": "format", "width": 110 },
+        { "title": "api_client", "width": 130 },
+        { "title": "status", "width": 110 },
+        { "title": "halted", "width": 100 }
+      ]
+    }
+  ],
+  "arrows": [
+    { "id": "in", "path": "M126 84 H200" },
+    { "id": "next", "path": "M350 84 H420" },
+    { "id": "last", "path": "M590 84 H680" }
+  ],
+  "steps": [
+    {
+      "phase": "With a key",
+      "text": "A client asks for the products as JSON, and sends its key. Phoenix puts the data of the request into one struct, the conn.",
+      "active": ["client", "in"],
+      "messages": { "in": "conn" },
+      "tables": { "conn": [["/api/products", "-", "-", "nil", "false"]] }
+    },
+    {
+      "phase": "With a key",
+      "text": "accepts checks the format that the client asks for. It returns a new conn that holds the format.",
+      "active": ["accepts"],
+      "tables": { "conn": [["/api/products", { "text": "json", "style": "active" }, "-", "nil", "false"]] }
+    },
+    {
+      "phase": "With a key",
+      "text": "RequireApiKey finds the correct key. It returns a conn that names the client.",
+      "active": ["next", "key"],
+      "messages": { "next": "conn" },
+      "tables": { "conn": [["/api/products", "json", { "text": ":partner", "style": "active" }, "nil", "false"]] }
+    },
+    {
+      "phase": "With a key",
+      "text": "The controller gets the conn, and answers with the products and the status 200.",
+      "active": ["last", "controller"],
+      "messages": { "last": "conn" },
+      "tables": { "conn": [["/api/products", "json", ":partner", { "text": "200", "style": "done" }, "false"]] }
+    },
+    {
+      "phase": "Without a key",
+      "text": "A second client sends no key. Its request has its own conn, and goes through the same functions.",
+      "active": ["client", "in", "accepts"],
+      "messages": { "in": "conn" },
+      "texts": { "client-sub": "no key" },
+      "tables": { "conn": [["/api/products", { "text": "json", "style": "active" }, "-", "nil", "false"]] }
+    },
+    {
+      "phase": "Without a key",
+      "warning": true,
+      "text": "RequireApiKey finds no key. It answers with the status 401, and returns a conn with halted set to true.",
+      "active": ["next"],
+      "messages": { "next": "conn" },
+      "failed": ["key"],
+      "tables": { "conn": [["/api/products", "json", "-", { "text": "401", "style": "failed" }, { "text": "true", "style": "failed" }]] }
+    },
+    {
+      "phase": "Without a key",
+      "text": "Phoenix looks at halted after each plug. It is true, so the pipeline ends here, and the controller does not run.",
+      "stopped": ["controller", "last"]
+    }
+  ]
+}

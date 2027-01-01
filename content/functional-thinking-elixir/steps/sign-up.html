@@ -1,0 +1,45 @@
+<div class="diagram-player" id="d-sign-up" data-diagram data-title="One sign-up, in two kinds of steps">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-sign-up-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-sign-up-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-sign-up-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-sign-up-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 310" role="img" aria-label="A sign-up form sends an email address. The pure functions clean/1 and check/1 return new data and change nothing else. Then the function save/1 writes a row, and send_welcome/1 sends an email. In a second sign-up, check/1 returns an error, so no side effect happens.">
+      <defs><marker id="d-sign-up-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-sign-up-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-sign-up-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-sign-up-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-sign-up-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-sign-up-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-sign-up-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="184" y="20" width="320" height="120" rx="10" class="group" data-id="pure"/>
+      <text x="198" y="40" class="t-label" style="font-size:12px" data-id="pure">Pure functions: they return data</text>
+      <rect x="550" y="20" width="316" height="120" rx="10" class="group" data-id="effects"/>
+      <text x="564" y="40" class="t-label" style="font-size:12px" data-id="effects">Side effects: they change the outside</text>
+      <rect x="16" y="190" width="488" height="106" rx="10" class="panel"/>
+      <text x="30" y="210" class="t-label" style="font-size:12px">The data</text>
+      <path d="M562 200 A72 10 0 0 1 706 200 V286 A72 10 0 0 1 562 286 Z" class="panel" data-id="db"/><path d="M562 200 A72 10 0 0 0 706 200" class="rim" data-id="db"/>
+      <text x="576" y="230" class="t-label" style="font-size:12px" data-id="db">Database</text>
+      <g class="box" data-id="form"><rect x="16" y="64" width="122" height="48" rx="8" class="shape"/><text x="26" y="84" class="box-title">Form</text><text x="26" y="101" class="box-sub">an email address</text></g>
+      <g class="box" data-id="clean"><rect x="198" y="64" width="126" height="48" rx="8" class="shape"/><text x="208" y="84" class="box-title">clean/1</text><text x="208" y="101" class="box-sub">spaces, capitals</text></g>
+      <g class="box" data-id="check"><rect x="366" y="64" width="126" height="48" rx="8" class="shape"/><text x="376" y="84" class="box-title">check/1</text><text x="376" y="101" class="box-sub">needs an @</text></g>
+      <g class="box" data-id="save"><rect x="564" y="64" width="126" height="48" rx="8" class="shape"/><text x="574" y="84" class="box-title">save/1</text><text x="574" y="101" class="box-sub">writes a row</text></g>
+      <g class="box" data-id="send"><rect x="726" y="64" width="128" height="48" rx="8" class="shape"/><text x="736" y="84" class="box-title">send_welcome/1</text><text x="736" y="101" class="box-sub">sends an email</text></g>
+      <g class="box" data-id="mail"><rect x="726" y="216" width="128" height="48" rx="8" class="shape"/><text x="736" y="236" class="box-title">Mail server</text><text x="736" y="253" class="box-sub" data-id="mail-sub" data-text="mail-sub" data-value="no email">no email</text></g>
+      <g data-id="data" data-list="data" data-x="32" data-y="232" data-gap="18" data-style="list" data-empty="nothing yet"></g>
+      <g data-id="rows" data-list="rows" data-x="578" data-y="254" data-gap="18" data-style="list" data-empty="no rows"></g>
+      <g class="arrow" data-id="to-clean" data-arrow data-middle="168 88"><path d="M138 88 H198" class="edge" marker-end="url(#d-sign-up-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="to-check" data-arrow data-middle="345 88"><path d="M324 88 H366" class="edge" marker-end="url(#d-sign-up-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="to-save" data-arrow data-middle="528 88"><path d="M492 88 H564" class="edge" marker-end="url(#d-sign-up-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="to-send" data-arrow data-middle="708 88"><path d="M690 88 H726" class="edge" marker-end="url(#d-sign-up-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="write" data-arrow data-middle="627 151"><path d="M627 112 V190" class="edge" marker-end="url(#d-sign-up-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="post" data-arrow data-middle="790 164"><path d="M790 112 V216" class="edge" marker-end="url(#d-sign-up-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Only data","text":"A visitor sends the form. The address has a space at each end, and a capital letter.","active":["form","to-clean"],"lists":{"data":[{"text":"params         \" Ann@Example.com \"","style":"active"}]}},{"phase":"Only data","text":"clean/1 returns a new value with the clean address. The first value does not change.","active":["clean"],"lists":{"data":["params         \" Ann@Example.com \"",{"text":"after clean/1  \"ann@example.com\"","style":"active"}]}},{"phase":"Only data","text":"check/1 looks for the @ and returns {:ok, user}. Until now, nothing outside these functions changed.","active":["to-check","check"],"lists":{"data":["params         \" Ann@Example.com \"","after clean/1  \"ann@example.com\"",{"text":"after check/1  {:ok, user}","style":"done"}]}},{"phase":"Side effects","text":"The data is correct, so the program starts the side effects. save/1 writes a row into the database.","active":["to-save","save","write"],"messages":{"write":"INSERT"},"lists":{"rows":[{"text":"ann@example.com","style":"active"}]}},{"phase":"Side effects","text":"send_welcome/1 sends an email. Each side effect is a call that you can see in the code.","active":["to-send","send","post"],"messages":{"post":"email"},"texts":{"mail-sub":"1 email"},"lists":{"rows":["ann@example.com"]}},{"phase":"Another sign-up","text":"Another visitor sends \"ann\", with no @. clean/1 has nothing to change.","active":["form","to-clean","clean"],"lists":{"data":["params         \"ann\"",{"text":"after clean/1  \"ann\"","style":"active"}]}},{"phase":"Another sign-up","warning":true,"text":"check/1 returns an error, and the program stops here. No side effect ran, so there is nothing to undo.","active":["to-check"],"failed":["check"],"stopped":["save","send"],"lists":{"data":["params         \"ann\"","after clean/1  \"ann\"",{"text":"after check/1  {:error, \"the email needs an @\"}","style":"failed"}]}}]</script>
+</div>

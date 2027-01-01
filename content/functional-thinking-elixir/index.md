@@ -2,316 +2,506 @@
 title: "Functional Thinking in Elixir and Phoenix"
 linkTitle: Functional Thinking
 deck: "How the functional core reshapes web application design, compared to Ruby on Rails"
-topics: [Elixir, Phoenix, Ruby, Rails, Functional Programming]
+topics: [Elixir, Phoenix, Ruby, Rails, Functional programming]
 accent: purple
 series: [Elixir from another language]
 weight: 6
 ---
-# Functional Thinking in Elixir and Phoenix: How It Reshapes Web Application Design
+# Functional Thinking in Elixir and Phoenix: How the Functional Core Reshapes Web Application Design, Compared to Ruby on Rails
 
-Phoenix deliberately borrows the best of Rails: the "batteries included" philosophy, MVC conventions, generators, and migrations. But the functional foundation of Elixir produces fundamentally different answers to the same problems. Where Rails treats your application as a web-shaped **object graph** where things happen by sending messages to mutable objects, Phoenix treats it as a **data transformation pipeline** where requests flow through pure functions, with side effects explicit and isolated at the boundaries.
+A web application takes data in, changes it and sends data out. In functional programming, you write this work as functions that take data and return new data. Only a few functions write to the database or send an email, and you can see each of these calls in the code. The language Elixir and its web framework Phoenix are made for this way of thinking.
 
-This post maps the differences across eight dimensions, and then shows how they reshape the way you structure an application.
+This tutorial starts with one sign-up form and two small functions. Then it shows what the same idea does to the other parts of a web application: changes to data, validation, requests, errors, and the folders of a project. It compares each part with Ruby on Rails, which solves the same problems with objects. You do not need to know functional programming, Ruby or Rails.
 
 <!--more-->
 
+To follow the text, you must be able to read simple Elixir code: functions, maps, and tuples such as `{:ok, value}`. The [Elixir tutorial](../elixir/index.md) explains them. The Ruby blocks are comparisons, and the text says what each one does. The links to other tutorials give more detail, but you can skip them.
+
+The code runs with Elixir 1.20.4, Erlang/OTP 29, Phoenix 1.8.17 and Ecto 3.15.0. The Ruby code runs with Ruby 3.4 and Rails 8.1.
+
 ## Contents
 
-1. [Data Is Data — There Are No "Models" with Hidden State](#1-data-is-data--there-are-no-models-with-hidden-state)
-2. [The Pipeline as First-Class Composition](#2-the-pipeline-as-first-class-composition)
-3. [Pattern Matching Replaces Conditionals and Type Checking](#3-pattern-matching-replaces-conditionals-and-type-checking)
-4. [Immutability Changes How You Think About "Change"](#4-immutability-changes-how-you-think-about-change)
-5. [Processes Replace Objects as the Unit of Concurrency](#5-processes-replace-objects-as-the-unit-of-concurrency)
-6. [Ecto Changesets: Validation as Data Transformation, Not Callbacks](#6-ecto-changesets-validation-as-data-transformation-not-callbacks)
-7. [Plugs: The Request Pipeline as Function Composition](#7-plugs-the-request-pipeline-as-function-composition)
-8. [Error Handling: "Let It Crash" vs. Rescue Everything](#8-error-handling-let-it-crash-vs-rescue-everything)
-9. [How This Reshapes Application Structure](#9-how-this-reshapes-application-structure)
-10. [Summary: A Table of the Mindset Shift](#10-summary-a-table-of-the-mindset-shift)
+1. [What Functional Thinking Is](#1-what-functional-thinking-is)
+2. [Data Does Not Change](#2-data-does-not-change)
+3. [Data and Functions Are Separate](#3-data-and-functions-are-separate)
+4. [A Pipeline Shows the Steps](#4-a-pipeline-shows-the-steps)
+5. [Patterns Select the Code](#5-patterns-select-the-code)
+6. [Validation Returns Data](#6-validation-returns-data)
+7. [A Web Request Is Data](#7-a-web-request-is-data)
+8. [Expected Errors Are Values, and Other Errors Stop a Process](#8-expected-errors-are-values-and-other-errors-stop-a-process)
+9. [The Folders Keep Side Effects in One Layer](#9-the-folders-keep-side-effects-in-one-layer)
+10. [Rails and Phoenix in One Table](#10-rails-and-phoenix-in-one-table)
 
-## 1. Data Is Data — There Are No "Models" with Hidden State
+## 1. What Functional Thinking Is
 
-**Rails:** An `ActiveRecord` instance is a mutable bag of attributes, dirty tracking, validations, callbacks, and database coupling all rolled into one object. You call `user.save` and it may fire 15 callbacks, touch timestamps, enqueue jobs, and send emails — none of which you asked for explicitly.
+### Two Kinds of Steps
 
-**Phoenix/Ecto:** A `User` is a plain struct — a named map. It has no behavior, no callbacks, no connection to the database. Operations are explicit, pure functions:
+A visitor signs up with an email address. The application does four things:
 
-```elixir
-# The changeset is a pure data transformation
-changeset = User.changeset(%User{}, attrs)
-# Repo.insert does the I/O — you asked for it, you see it
-case Repo.insert(changeset) do
-  {:ok, user} -> redirect(conn, to: ~p"/users/#{user}")
-  {:error, changeset} -> render(conn, :new, changeset: changeset)
-end
-```
+1. It cleans the address: no spaces at the ends, and no capital letters.
+2. It checks the address.
+3. It saves the user in the database.
+4. It sends a welcome email.
 
-![Left: Rails — a User model object bundles state, validations, callbacks, queries, and persistence into one class. Right: Phoenix/Ecto — a User struct is data only, changesets are pure data transformations, Repo.insert explicitly does I/O, and each part is independently testable.](images/data-vs-object.svg)
+These steps are of two kinds. Steps 1 and 2 only calculate: data goes in, and new data comes out. Steps 3 and 4 change something outside the program. The database has a new row, and a person has a new email. Such a change is a **side effect**.
 
-`User.changeset/2` is a pure function: same inputs → same output. `Repo.insert` explicitly does I/O. Nothing happens implicitly. You can test the validation logic without a database and reason about side effects by following the function calls.
+A function is **pure** when it has no side effect, and when its result depends only on its arguments. Functional thinking keeps the two kinds of steps apart. Most of the program is pure functions, and the side effects stay in a few places:
 
-Compare this to `before_save :normalize_email`, which runs every time anything saves the record anywhere — including in tests, data migrations, or a `save(validate: false)` that you thought skipped them.
+![A sign-up form sends an email address. The pure functions clean/1 and check/1 return new data and change nothing else. Then the function save/1 writes a row, and send_welcome/1 sends an email. In a second sign-up, check/1 returns an error, so no side effect happens.](steps/sign-up.svg)
 
-## 2. The Pipeline as First-Class Composition
+### The Code
 
-**Ruby** chains methods on mutable objects:
-
-```ruby
-users.select { |u| u.active? }
-     .map(&:email)
-     .uniq
-```
-
-But the moment logic gets complex, you introduce intermediate variables, early returns, and `if` branches scattered through blocks. The flow becomes hard to follow because you are mutating state step by step. Worse, each method belongs to a different class (`Array`, `ActiveRecord::Relation`, `Enumerator`), each with its own conventions and hidden behavior.
-
-**Elixir** composes with the pipe operator (`|>`) and pattern matching at every step:
+The two pure steps are two small functions:
 
 ```elixir
-users
-|> Enum.filter(& &1.active)
-|> Enum.map(& &1.email)
-|> Enum.uniq()
-|> Enum.map_join(", ", & &1)
-```
+defmodule SignUp do
+  def clean(params) do
+    Map.update!(params, "email", fn email -> email |> String.trim() |> String.downcase() end)
+  end
 
-The pipe is not just syntax sugar — it is a macro that rewrites to nested calls at compile time, so it has zero runtime cost. More importantly, it composes across **any** function that takes the data as its first argument. The "way of thinking" shifts from "what steps do I tell this object to do?" to "what transformations does this data go through?"
-
-![Top: Ruby method chaining on objects — user.save triggers implicit callbacks, then orders.where builds a query, then map transforms each result. Each step is a method on a different class with hidden state. Bottom: Elixir pipeline — data flows through pure functions. Side effects (Repo.insert) stand out. Each function is independently testable.](images/pipeline-vs-method-chain.svg)
-
-Each function in the pipeline is independently testable. `Repo.insert` is where the side effect lives, and it stands out because it's explicit. In the Ruby version, the callbacks inside `user.save` are invisible from the call site.
-
-## 3. Pattern Matching Replaces Conditionals and Type Checking
-
-**Ruby** leans on `if/else`, `case/when`, `respond_to?`, `is_a?`, and nil-checks:
-
-```ruby
-def handle(result)
-  if result.success?
-    result.data
-  elsif result.error_type == :not_found
-    nil
-  else
-    raise "unexpected"
+  def check(params) do
+    if String.contains?(params["email"], "@") do
+      {:ok, params}
+    else
+      {:error, "the email needs an @"}
+    end
   end
 end
 ```
 
-**Elixir** pattern-matches on the **shape** of data:
+`clean/1` returns a new map. The map that you gave to it stays the same:
 
 ```elixir
-def handle({:ok, data}), do: data
-def handle({:error, :not_found}), do: nil
-def handle({:error, reason}), do: {:error, reason}
+iex> params = %{"email" => " Ann@Example.com "}
+iex> SignUp.clean(params)
+%{"email" => "ann@example.com"}
+iex> params
+%{"email" => " Ann@Example.com "}
 ```
 
-This is a different way of modeling control flow. You declare the possible shapes your data can take and handle each explicitly. The compiler warns you if you miss a case. Combined with structs, you never do `is_a?` checks or nil-punning; you match on `%User{}`, `%Admin{}`, and so on.
-
-Pattern matching is the same mechanism everywhere — in `=`, `case`, function heads, `receive`, `with`, and `for`. When you learn patterns, you know how all these constructs select a branch. There is no separate `switch` syntax, no `is_a?`, no `respond_to?` — just one uniform idea.
-
-## 4. Immutability Changes How You Think About "Change"
-
-**Ruby:** You create an object, you mutate it, you pass it around. Any method anywhere can modify it. You rely on discipline, conventions (bang methods), and `freeze` to stay safe. A library deep in a gem can reach into your object and change it.
-
-**Elixir:** Everything is immutable. If you want to "change" a struct, you create a new one:
+A third function of the module joins the pure steps with the side effects:
 
 ```elixir
-updated = %{user | name: "new name"}
-# Nested updates share structure:
-updated = put_in(user.address.city, "Paris")
-```
-
-New values share memory with old values. `Map.put(map, key, value)` on a map with more than 32 keys copies only the path to the changed key — the rest is shared. So immutability is not expensive; it is the foundation that makes concurrency safe and reasoning simple.
-
-This forces a shift in thinking: instead of "what state is this object in right now?", you think "given this input, what output do I produce?" Functions become pure data-in/data-out. Concurrency becomes dramatically simpler because there is no shared mutable state to protect with locks.
-
-## 5. Processes Replace Objects as the Unit of Concurrency
-
-**Ruby** uses threads (with a GIL) or forking. Shared state requires mutexes, and concurrency bugs are hard to reproduce. Sidekiq gives you background jobs, but they are still Ruby objects passed through Redis.
-
-**Elixir** runs on the BEAM (Erlang VM). The unit of concurrency is the **process** — a lightweight, isolated actor with its own heap and garbage collector. Processes communicate via message passing, not shared memory:
-
-```elixir
-send(pid, {:update_user, user_id, attrs})
-
-receive do
-  {:update_user, id, attrs} -> handle_update(id, attrs)
+def register(params) do
+  with {:ok, user} <- params |> clean() |> check() do
+    Accounts.save(user)
+    Mailer.send_welcome(user)
+    {:ok, user}
+  end
 end
 ```
 
-A process uses about 2.6 KB of memory. A Phoenix request, each LiveView, and each channel runs in its own process. When a process crashes, it does not corrupt its neighbors. A **supervisor** restarts it in a known good state.
+`Accounts.save/1` writes the row, and `Mailer.send_welcome/1` sends the email. `with` runs these two lines only when `check/1` returns `{:ok, user}`. Else, `register/1` returns the error, and nothing outside the program changed.
 
-This reshapes how you structure applications. Instead of threads and mutexes, you model with independent actors and supervisors. Error recovery moves from defensive `rescue` blocks inside business logic to centralized supervision trees outside it.
+This gives you three things:
 
-## 6. Ecto Changesets: Validation as Data Transformation, Not Callbacks
+- **Short tests.** A test of `clean/1` or `check/1` is one call and one comparison. It needs no database and no mail server.
+- **No hidden work.** You read `register/1` from top to bottom, and you see each side effect.
+- **Parts that you can use again.** An import of old users can call `clean/1`, `check/1` and `Accounts.save/1`, and send no email.
 
-**Rails** validations are mixed into the model class and run implicitly on `save`. Callbacks (`before_save`, `after_create`) create invisible chains of side effects.
+### The Same Sign-Up as an Object
 
-**Ecto** uses **changesets** — explicit, composable data structures that carry the original data, the changes, validation errors, and constraints:
+In Rails, the web framework of Ruby, a user is an object. Its class holds the data, the rules and the side effects:
+
+```ruby
+class User < ApplicationRecord
+  before_validation { self.email = email.to_s.strip.downcase }
+  validates :email, format: { with: /@/ }
+  after_create_commit { WelcomeMailer.with(user: self).welcome.deliver_later }
+end
+
+User.new(email: " Ann@Example.com ").save
+```
+
+The last line has one call, `save`. This call cleans the address, checks it, writes the row and puts the email into a job queue. Rails runs the blocks after `before_validation` and `after_create_commit` by itself, each at a fixed moment. Such a block is a **callback**.
+
+The class is short, and no caller can forget a step. The cost is that the line with `save` does not show the email. An import of old users also sends a welcome email to each of them, unless the author of the import knows about the callback.
+
+Rails puts the work of a user into one place and runs it for you. In Elixir, you write each step as a call. The other sections show what this difference does to each part of an application.
+
+### The Words That Come Back
+
+| Word | Meaning |
+| --- | --- |
+| Pure function | A function that only returns a value. The same arguments always give the same result |
+| Side effect | A change outside the function, such as a row in the database or an email |
+| Functional core | The part of an application that is made of pure functions. The side effects are around it |
+| Immutable | Immutable data cannot change. A change makes a new value |
+| Struct | A map with a name and a fixed set of fields, such as `%User{}`. It holds data, and no functions |
+| Callback | In Rails, code that the framework runs by itself at a fixed moment, for example after an insert |
+
+## 2. Data Does Not Change
+
+### A Change Makes a New Value
+
+No Elixir code can change a value that exists. This code "changes" the city of a user:
+
+```elixir
+iex> user = %{name: "Ann", city: "Perth"}
+iex> moved = %{user | city: "Oslo"}
+iex> moved.city
+"Oslo"
+iex> user.city
+"Perth"
+```
+
+`moved` is a new map, and `user` is the same as before. In Ruby, two names can refer to one object, and a change through one name shows through the other:
+
+```ruby
+user = { name: "Ann", city: "Perth" }
+admin = user
+admin[:city] = "Oslo"
+user[:city]
+# => "Oslo"
+```
+
+Ruby can protect one object with `freeze`. In Elixir, all data is protected, and you do nothing for it.
+
+### What This Gives You
+
+When you call a function with a map, you know that your map is the same after the call. To know the value of `user` on line 20, you read only the lines that give a value to the name `user`. You do not read each function that got the map.
+
+It also makes work at the same time safe. Two parts of a program can read the same data without a lock, because nobody can change it.
+
+### The Cost Is Small
+
+A new value does not copy everything. It shares the parts that are the same with the old value. For example, a map with 100,000 numbers uses about 377,000 words of memory. A second map with one changed entry needs only about 75 more.
+
+## 3. Data and Functions Are Separate
+
+### A Struct Has No Methods
+
+A struct holds data. The functions for it are in a module, and they get the struct as an argument:
+
+```elixir
+defmodule User do
+  defstruct [:name, :email, role: "member"]
+
+  def admin?(%User{role: role}), do: role == "admin"
+end
+```
+
+```elixir
+iex> ann = %User{name: "Ann", email: "ann@example.com"}
+iex> User.admin?(ann)
+false
+```
+
+There is no `ann.save`. A struct does not know the database, and it cannot start any work. This diagram shows the same user in both designs:
+
+![The same user in two designs. Left: in Rails, the class User holds the data, the rules, the queries and the work that runs by itself after an insert, and user.save checks the rules, writes the row and starts that work. Right: in Elixir, the struct %User{} holds only the data. User.changeset/2 holds the rules, and a query is data too. These parts are pure. Repo.insert/1, Repo.all/1 and Mailer.send_welcome/1 are side effects, and you write each call.](images/data-vs-object.svg)
+
+### What Moves Where
+
+| Part | Rails | Phoenix with Ecto |
+| --- | --- | --- |
+| The data of a user | the object | the struct `%User{}` |
+| The rules | `validates` in the class | `User.changeset/2`, which returns data (section 6) |
+| A query | `User.where(...)` | a query, as data, and `Repo.all/1` to run it |
+| The write | `user.save` | `Repo.insert/1` |
+| The email after a sign-up | `after_create_commit` in the class | a call in the function that registers a user |
+
+[Ecto](../ecto/index.md) is the database library of most Phoenix applications. `Repo` is the module that talks to the database. When you look for the place where an application writes data, you look for calls of `Repo`.
+
+The separation also changes the tests. A Rails model reads the names of its fields from the table, so `User.new` needs a database. An Ecto schema lists the fields in the code, so a test of the rules needs no database.
+
+## 4. A Pipeline Shows the Steps
+
+### The Pipe Operator
+
+The operator `|>` gives the value on its left to the function on its right, as the first argument:
+
+```elixir
+users
+|> Enum.filter(fn user -> user.active end)
+|> Enum.map(fn user -> user.email end)
+|> Enum.uniq()
+```
+
+You read the steps in the order in which they run: take the active users, take their emails, remove the duplicates. The compiler turns the pipeline into calls inside calls, `Enum.uniq(Enum.map(Enum.filter(users, ...), ...))`. The pipe therefore costs nothing at run time.
+
+### Methods in a Chain
+
+Ruby has a form that looks almost the same:
+
+```ruby
+users.select(&:active?).map(&:email).uniq
+```
+
+This Ruby code is functional too: no step changes `users`. The difference is which steps you can use. In a chain, each step must be a method of the object before it. To add a step of your own, you must add a method to a class that is not yours, or leave the chain. In a pipeline, each function with the data as its first argument is a step. The functions of section 1 therefore fit without a change:
+
+```elixir
+params
+|> SignUp.clean()
+|> SignUp.check()
+```
+
+### The Side Effect Comes Last
+
+A typical pipeline in Phoenix has pure steps first, and one side effect at the end:
 
 ```elixir
 %User{}
-|> cast(attrs, [:name, :email])
-|> validate_required([:name, :email])
-|> unique_constraint(:email)
+|> User.changeset(attrs)
 |> Repo.insert()
 ```
 
-A changeset is just data. You can inspect it, compose it with other changesets, or pass it between functions. The decision to persist is always explicit. This makes it trivial to have different validation rules for different contexts — admin vs. user signup, import vs. form — without the conditional callback spaghetti that Rails often produces:
+The first two lines make data. Only the last line talks to the database.
+
+## 5. Patterns Select the Code
+
+### One Clause for Each Shape
+
+A function in Elixir can have many clauses. Each clause has a pattern, and Elixir runs the first clause whose pattern matches the argument:
 
 ```elixir
-# Admin can set a role; a user cannot
-def admin_changeset(product, attrs) do
-  product |> cast(attrs, [:name, :price, :stock, :role])
-end
+def message({:ok, user}), do: "Welcome, #{user.name}"
+def message({:error, :not_found}), do: "No such user"
+def message({:error, _reason}), do: "Try again later"
+```
 
-def user_changeset(product, attrs) do
-  product |> cast(attrs, [:name, :price, :stock])
+Each line shows one shape of the data and the answer for it. In Ruby, the same function often asks an object about itself, one question after the other:
+
+```ruby
+def message(result)
+  if result.success?
+    "Welcome, #{result.user.name}"
+  elsif result.error == :not_found
+    "No such user"
+  else
+    "Try again later"
+  end
 end
 ```
 
-## 7. Plugs: The Request Pipeline as Function Composition
+Ruby also has patterns, with `case ... in`. In Elixir, patterns are the usual way to make a decision. They work the same in function clauses, `case`, `with`, `receive` and `=`.
 
-**Rails** uses Rack middleware plus controller filters (`before_action`, `around_action`), which are callback methods on the controller class.
+### When No Pattern Matches
 
-**Phoenix** models the entire request lifecycle as a pipeline of **Plugs** — plain functions that take a `%Plug.Conn{}` and return a (possibly modified) `%Plug.Conn{}`:
+`message(:error)` matches none of the three clauses. Elixir then raises a `FunctionClauseError` and does not continue with wrong data. In most cases, the compiler does not warn you about a missing clause. Write a last clause for all other values only when you know a good answer for them.
+
+## 6. Validation Returns Data
+
+### The Changeset
+
+Real forms have more fields and more rules than the sign-up of section 1. Ecto has a struct for this work, the **changeset**. It holds the old data, the changes and the errors:
 
 ```elixir
-pipeline :browser do
-  plug :accepts, ["html"]
-  plug :fetch_session
-  plug :protect_from_forgery
-  plug :put_secure_browser_headers
-  plug :fetch_current_scope_for_user
-end
+defmodule Shop.Accounts.User do
+  use Ecto.Schema
+  import Ecto.Changeset
 
+  schema "users" do
+    field :name, :string
+    field :email, :string
+    field :role, :string, default: "member"
+  end
+
+  def changeset(user, attrs) do
+    user
+    |> cast(attrs, [:name, :email])
+    |> validate_required([:name, :email])
+    |> validate_format(:email, ~r/@/)
+  end
+end
+```
+
+`schema` connects the struct `%User{}` to the table `users`. `cast/3` takes only the fields in its list from the form. Each function gets a changeset and returns a new one.
+
+`changeset/2` is pure, so you can call it with bad data and look at the result:
+
+```elixir
+iex> alias Shop.Accounts.User
+iex> changeset = User.changeset(%User{}, %{"name" => "Ann", "email" => "ann", "role" => "admin"})
+iex> changeset.valid?
+false
+iex> changeset.errors
+[email: {"has invalid format", [validation: :format]}]
+iex> changeset.changes
+%{name: "Ann", email: "ann"}
+```
+
+The form also sent a `role`, but `cast/3` did not take it. A visitor can therefore not become an admin with a changed form.
+
+### Another Use Gets Another Function
+
+An admin page can change the role. It gets a function of its own, which starts with the first one:
+
+```elixir
+def admin_changeset(user, attrs) do
+  user
+  |> changeset(attrs)
+  |> cast(attrs, [:role])
+  |> validate_inclusion(:role, ["member", "admin"])
+end
+```
+
+The caller selects the rules with the name of the function. In Rails, the rules are in the class and run at each `save`, so a rule for one page needs a condition such as `if:` or `on:`. `save(validate: false)` skips the rules, but it still runs the other callbacks, such as `before_save`.
+
+### What a Pure Function Cannot Know
+
+Some rules need the database. Only the database knows if another user already has the same email. For this rule, Ecto uses a unique index. `Repo.insert/1` gets the error of the index and puts it into the changeset, next to the other errors. The [Ecto tutorial](../ecto/index.md#5-changesets-check-a-change-before-the-write) shows how.
+
+## 7. A Web Request Is Data
+
+### A Chain of Functions From Conn to Conn
+
+Phoenix puts a request into one struct, `%Plug.Conn{}`, which most code names `conn`. It holds the path, the headers and the parameters. It also holds the response: the status and the body.
+
+A **plug** is a function that gets a conn and returns a conn. The router puts plugs into a pipeline. This one is for an API:
+
+```elixir
 pipeline :api do
   plug :accepts, ["json"]
   plug ShopWeb.Plugs.RequireApiKey
 end
 ```
 
-Since a Plug is just `(conn, opts) -> conn`, you can test any piece of the pipeline in isolation by passing a conn through it. There is no controller instance state, no `params` method that mutates — everything is explicit in the conn struct.
-
-`Plug.Builder` compiles a list of plugs into nested `case` expressions at compile time. No list of middleware exists when the program runs, so a pipeline costs no more than the function calls themselves. A plug that halts (`halt/1`) sets a flag on the conn, and the compiled `case` chain stops; there is no `next` to call or not call.
-
-## 8. Error Handling: "Let It Crash" vs. Rescue Everything
-
-**Rails:** You wrap risky code in `begin/rescue`, catch specific exceptions, and try to recover inline. Error handling and business logic tangle together.
-
-**Elixir:** The philosophy is "let it crash." If a process encounters an unexpected state, do not try to fix it there — let it crash, and let its **supervisor** decide what to do:
+`accepts` is a function of Phoenix. `RequireApiKey` is a module of the application, with this function:
 
 ```elixir
-# Happy path — no error handling
-def handle_cast({:process_order, order}, state) do
-  validated = validate(order)
-  charged = charge(validated)
-  shipped = ship(charged, order.address)
-  {:noreply, [shipped | state]}
+def call(conn, _opts) do
+  expected = Application.fetch_env!(:shop, :partner_api_key)
+
+  with ["Bearer " <> given] <- get_req_header(conn, "authorization"),
+       true <- Plug.Crypto.secure_compare(given, expected) do
+    assign(conn, :api_client, :partner)
+  else
+    _ ->
+      conn
+      |> put_status(:unauthorized)
+      |> Phoenix.Controller.json(%{error: "unauthorized"})
+      |> halt()
+  end
 end
 ```
 
-The supervisor restarts this process if it crashes. In production, Phoenix catches the exception, renders an error page, logs it, and closes the connection. The process ends, its memory is freed, and the next request gets a fresh process.
+With the correct key, the function adds the name of the client to the conn. Without it, the function answers with the status 401, and `halt/1` marks the conn. This diagram shows both cases:
 
-This produces simpler, more reliable systems because error recovery is centralized and the happy-path code is not tangled with defensive `rescue` blocks. For expected errors (validation failures, not-found), Elixir uses tagged tuples — `{:ok, value}` and `{:error, reason}` — and pattern matching handles them explicitly at the call site.
+![Two API requests go through the same plugs. The first request has the correct key, so the conn goes through accepts and RequireApiKey to the controller, which sets the status 200. The second request has no key. RequireApiKey sets the status 401 and marks the conn as halted, so the controller does not run.](steps/api-request.svg)
 
-## 9. How This Reshapes Application Structure
+### A Test Without a Server
 
-The functional ideas do not just change individual patterns — they change where you put your code.
-
-### Rails: Organized by Technical Role
-
-A Rails application organizes code by what it **is** in the MVC taxonomy:
-
-```text
-app/
-├── models/       # data, validations, callbacks, queries
-├── controllers/  # request handling
-├── views/        # templates
-├── helpers/      # view logic
-├── jobs/         # background work
-└── services/     # by convention only — no standard directory
-```
-
-Business logic drifts between models (callbacks, scopes), controllers (fat controllers), and service objects (whose directory and interface are conventions you invent per project). A model `before_save` can fire a job. A controller can query directly. The boundaries are conventions, not enforced by the framework.
-
-### Phoenix: Organized by Domain Layer
-
-A Phoenix application separates into two top-level directories:
-
-```text
-lib/
-├── shop/          # business layer — zero web dependencies
-│   ├── catalog.ex        # context (business rules)
-│   ├── catalog/product.ex # schema (data shape)
-│   ├── accounts.ex
-│   └── inventory.ex
-└── shop_web/      # web adapter — thin, handles HTTP only
-    ├── controllers/      # calls contexts, never the database
-    ├── components/       # reusable UI
-    ├── plugs/            # request pipeline pieces
-    ├── router.ex
-    └── endpoint.ex
-```
-
-![Top: Rails app/ — organized by technical role (models, controllers, views). Business logic scatters. Bottom: Phoenix lib/ — organized by domain layer (shop/ vs. shop_web/). Controllers call contexts, never the database.](images/app-structure.svg)
-
-**Contexts** are modules in `lib/shop/` that hold the business logic. A controller calls a context function. It never touches `Repo` directly:
+All that the plugs know about a request is in the conn. To test a plug, make a conn and call the function. No server runs:
 
 ```elixir
-# Controller — thin, handles HTTP
-def create(conn, %{"product" => product_params}) do
-  case Catalog.create_product(product_params, current_scope(conn)) do
-    {:ok, product} -> redirect(conn, to: ~p"/products/#{product}")
+conn = Plug.Test.conn(:get, "/api/products")
+conn = ShopWeb.Plugs.RequireApiKey.call(conn, [])
+
+{conn.status, conn.halted}
+#=> {401, true}
+```
+
+Rails does the same work with Rack middleware and with `before_action`, a callback of the controller. A `before_action` keeps its results in the variables of the controller object, and it stops the request when it sends a response. The [Phoenix tutorial](../phoenix/index.md) follows a request through all its plugs.
+
+Not every plug is pure. `json/2` in the function above sends the response, and that is a side effect.
+
+## 8. Expected Errors Are Values, and Other Errors Stop a Process
+
+### An Error That You Expect
+
+A wrong email address is not a surprise. A function returns it as a value, `{:error, reason}`, and the caller must decide what to do:
+
+```elixir
+def create(conn, %{"user" => params}) do
+  case Accounts.register(params) do
+    {:ok, user} -> redirect(conn, to: ~p"/users/#{user}")
     {:error, changeset} -> render(conn, :new, changeset: changeset)
   end
 end
 ```
 
+This function is an action of a controller, the module that answers a request. With an error, it shows the form again. The changeset holds the errors for the page.
+
+### An Error That You Do Not Expect
+
+Some errors have no good answer in the code. This function needs a label from the service of a carrier:
+
 ```elixir
-# Context — business logic, no web dependency
-defmodule Shop.Catalog do
-  def create_product(attrs, scope) do
-    %Product{}
-    |> Product.changeset(attrs, scope)
-    |> Repo.insert()
+def ship(order) do
+  {:ok, label} = Carrier.create_label(order)
+  label
+end
+```
+
+When the service returns `{:error, :timeout}`, the pattern `{:ok, label}` does not match, and Elixir raises an error. The function does not catch it. Elixir programmers call this rule "let it crash": do not write code for an error that you cannot correct at that place.
+
+The rule is safe because of **processes**. A process runs code with its own memory, and no other process can read or change that memory. Phoenix runs the requests of each browser connection in a process of their own. After the error, the visitor gets an error page, and that process ends. The other requests continue.
+
+Some processes live longer than one request, for example a process that keeps a list of prices. A **supervisor** watches such a process and starts a new one after an error. The new process starts with a fresh state, and the old state is gone. Keep data that must survive in the database.
+
+Rails also answers an unexpected error with an error page. But the threads of a Ruby server share their memory. When an error stops a request in the middle of a change to a shared object, the next request can find that object half changed. Immutable data and separate processes remove this case. The [tutorial on process design](../process-design/index.md) shows when a process is useful.
+
+## 9. The Folders Keep Side Effects in One Layer
+
+### Rails Sorts by the Kind of Class
+
+A Rails application has one folder for each kind of class:
+
+```text
+app/
+├── models/       data, rules, queries, callbacks
+├── controllers/  answers to requests
+├── views/        templates
+├── helpers/      functions for the templates
+└── jobs/         background work
+```
+
+Rails has no fixed place for work that belongs to more than one model, such as an order that changes the stock and sends an email. Many teams add a folder `services/`. Its name, and the form of its classes, are different from project to project.
+
+### Phoenix Sorts by Layer
+
+`mix phx.new shop` makes two folders for the code:
+
+```text
+lib/
+├── shop/                 the business layer
+│   ├── accounts.ex       a context
+│   ├── accounts/user.ex  a schema, with its rules
+│   └── repo.ex           the database
+└── shop_web/             the web layer
+    ├── controllers/
+    ├── components/
+    ├── router.ex
+    └── endpoint.ex
+```
+
+The business layer knows nothing about HTTP. A **context** is a module of this layer with the functions of one business area. `register/1` from section 1 now looks like this:
+
+```elixir
+defmodule Shop.Accounts do
+  alias Shop.Accounts.User
+  alias Shop.{Mailer, Repo}
+
+  def register(attrs) do
+    with {:ok, user} <- %User{} |> User.changeset(attrs) |> Repo.insert() do
+      Mailer.send_welcome(user)
+      {:ok, user}
+    end
   end
 end
 ```
 
-This separation is not a convention you maintain — the generators scaffold it for you. `mix phx.new` creates both directories. The web layer depends on the business layer; the business layer never imports anything from the web layer. You can test contexts without starting the web server, without sessions, and without HTTP. You can reuse the same business logic from a LiveView, a JSON API, a channel, or an Oban worker.
+`User.changeset/2` is the pure part. `Repo.insert/1` and `Mailer.send_welcome/1` are the side effects, and each one is a call in this function. All parts of the web layer call the context:
 
-### Contexts vs. Service Objects
+![Two layers in one Phoenix project. In the web layer, lib/shop_web, two controllers and one LiveView call the same context. In the business layer, lib/shop, the context Shop.Accounts uses the module Accounts.User for the data and the rules, Shop.Repo for the database and Shop.Mailer for emails. No call goes from the business layer back to the web layer.](images/app-structure.svg)
 
-Rails service objects are an opt-in pattern. Their directory name (`services/`, `operations/`, `interactors/`, `commands/`), their interface (`.call`? `.run`? `#perform`?), and their return convention (`result.success?`? a tuple? raise on failure?) vary from project to project and even within a project.
+The tests follow the same line. The tests in `test/shop/` call the contexts, with a database and no HTTP. The tests in `test/shop_web/` send a conn through the router and look at the response.
 
-Phoenix **contexts** are the framework's answer. They are plain modules in a standard directory with a standard interface: functions that return `{:ok, value}` or `{:error, reason}`. The generators write the first functions. The structure is opinionated by the framework, not invented per project.
+No rule of Elixir forces you to keep the layers apart. The compiler accepts a controller that calls `Repo`. The generators of Phoenix, such as `mix phx.gen.html`, write code in this form, and your team must continue with it.
 
-### The Test Structure Mirrors the Code
+## 10. Rails and Phoenix in One Table
 
-```text
-test/
-├── shop/          # context tests — use DataCase (database transaction)
-├── shop_web/      # controller tests — use ConnCase (HTTP helpers)
-└── support/       # DataCase, ConnCase, fixtures
-```
+| Question | Ruby on Rails | Elixir and Phoenix | Section |
+| --- | --- | --- | --- |
+| What happens when data changes? | The object changes | The function returns a new value | 2 |
+| Where are the rules for a user? | In the class, for each `save` | In a function that the caller selects | 6 |
+| How do I find the side effects? | Read the callbacks of the class | Read the calls in the function | 1, 9 |
+| How does the code decide? | Conditions and methods of the object, or `case ... in` | Patterns on the shape of the data | 5 |
+| What handles a request? | Middleware and callbacks of the controller | Functions from conn to conn | 7 |
+| What does an unexpected error stop? | The request, in a thread with shared memory | The process, with its own memory | 8 |
+| Where is the business logic? | In the models, and in a folder that the team selects | In the contexts | 9 |
 
-Context tests run inside a database transaction that rolls back. Controller tests build a conn and pass it through the pipeline. Neither test type needs the other's setup.
+Both designs build good applications. Rails needs less code when a page only writes a form into a table, because `save` does so much. Elixir asks you to write each step. In return, the code of a function shows all that the function does. This helps most when an application grows, and when one action has many effects.
 
-## 10. Summary: A Table of the Mindset Shift
-
-| Dimension | Ruby on Rails | Elixir / Phoenix |
-| --- | --- | --- |
-| **Data** | Objects with encapsulated state and behavior | Plain immutable data (structs, maps, tuples) |
-| **Change** | Mutate in place | Produce new values |
-| **Side effects** | Implicit (callbacks, observers, `after_create`) | Explicit (you call `Repo.insert`, it is obvious) |
-| **Control flow** | Conditionals, `is_a?`, exceptions | Pattern matching, tagged tuples (`{:ok, v}` / `{:error, r}`) |
-| **Composition** | Method chaining on objects | Pipelines of pure transformations (`\|>`) |
-| **Validation** | Mixed into model, run implicitly on save | Changesets — explicit, composable data structures |
-| **Request pipeline** | Rack middleware + controller filters (`before_action`) | Plugs — plain functions from conn to conn |
-| **Concurrency** | Threads, forking, shared mutable state | Isolated processes, message passing, supervisors |
-| **Error handling** | `rescue` inline, tangled with logic | "Let it crash" + supervisors; tagged tuples for expected errors |
-| **Directory structure** | By MVC role (models/, controllers/, views/) | By layer (shop/ for business, shop_web/ for web adapter) |
-| **Business logic location** | Scattered: models (callbacks), service objects (convention), controllers | Contexts — a standard directory, standard interface |
-| **Testing** | Setup often requires the whole stack | Each layer testable in isolation; pure functions need no database |
-
-The through-line: Rails treats your application as a web-shaped **object graph** where things happen by sending messages to mutable objects. Phoenix treats it as a **data transformation pipeline** where requests flow through pure functions, with side effects explicit and isolated at the boundaries.
-
-This is not about one being better than the other. It is about the **default thinking** each framework encourages. Rails optimizes for rapid prototyping with conventions that make the database feel invisible. Phoenix optimizes for explicit data flow, where you can trace every side effect by reading the function calls. The trade-off is real: Rails gives you more magic that works until it does not; Phoenix gives you less magic but more clarity about what actually happens.
+To see these ideas in a full application, read the [Phoenix tutorial](../phoenix/index.md) for requests and contexts, and the [Ecto tutorial](../ecto/index.md) for changesets and queries.

@@ -1,0 +1,84 @@
+{
+  "id": "sign-up",
+  "title": "One sign-up, in two kinds of steps",
+  "width": 880,
+  "height": 310,
+  "label": "A sign-up form sends an email address. The pure functions clean/1 and check/1 return new data and change nothing else. Then the function save/1 writes a row, and send_welcome/1 sends an email. In a second sign-up, check/1 returns an error, so no side effect happens.",
+  "frames": [
+    { "id": "pure", "x": 184, "y": 20, "w": 320, "h": 120, "label": "Pure functions: they return data", "style": "group" },
+    { "id": "effects", "x": 550, "y": 20, "w": 316, "h": 120, "label": "Side effects: they change the outside", "style": "group" },
+    { "x": 16, "y": 190, "w": 488, "h": 106, "label": "The data" },
+    { "id": "db", "x": 562, "y": 190, "w": 144, "h": 106, "label": "Database", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "form", "x": 16, "y": 64, "w": 122, "title": "Form", "sub": "an email address" },
+    { "id": "clean", "x": 198, "y": 64, "w": 126, "title": "clean/1", "sub": "spaces, capitals" },
+    { "id": "check", "x": 366, "y": 64, "w": 126, "title": "check/1", "sub": "needs an @" },
+    { "id": "save", "x": 564, "y": 64, "w": 126, "title": "save/1", "sub": "writes a row" },
+    { "id": "send", "x": 726, "y": 64, "w": 128, "title": "send_welcome/1", "sub": "sends an email" },
+    { "id": "mail", "x": 726, "y": 216, "w": 128, "title": "Mail server", "sub": "no email", "subId": "mail-sub" }
+  ],
+  "lists": [
+    { "id": "data", "x": 32, "y": 232, "gap": 18, "empty": "nothing yet" },
+    { "id": "rows", "x": 578, "y": 254, "empty": "no rows" }
+  ],
+  "arrows": [
+    { "id": "to-clean", "path": "M138 88 H198" },
+    { "id": "to-check", "path": "M324 88 H366" },
+    { "id": "to-save", "path": "M492 88 H564" },
+    { "id": "to-send", "path": "M690 88 H726" },
+    { "id": "write", "path": "M627 112 V190" },
+    { "id": "post", "path": "M790 112 V216" }
+  ],
+  "steps": [
+    {
+      "phase": "Only data",
+      "text": "A visitor sends the form. The address has a space at each end, and a capital letter.",
+      "active": ["form", "to-clean"],
+      "lists": { "data": [{ "text": "params         \" Ann@Example.com \"", "style": "active" }] }
+    },
+    {
+      "phase": "Only data",
+      "text": "clean/1 returns a new value with the clean address. The first value does not change.",
+      "active": ["clean"],
+      "lists": { "data": ["params         \" Ann@Example.com \"", { "text": "after clean/1  \"ann@example.com\"", "style": "active" }] }
+    },
+    {
+      "phase": "Only data",
+      "text": "check/1 looks for the @ and returns {:ok, user}. Until now, nothing outside these functions changed.",
+      "active": ["to-check", "check"],
+      "lists": { "data": ["params         \" Ann@Example.com \"", "after clean/1  \"ann@example.com\"", { "text": "after check/1  {:ok, user}", "style": "done" }] }
+    },
+    {
+      "phase": "Side effects",
+      "text": "The data is correct, so the program starts the side effects. save/1 writes a row into the database.",
+      "active": ["to-save", "save", "write"],
+      "messages": { "write": "INSERT" },
+      "lists": { "rows": [{ "text": "ann@example.com", "style": "active" }] }
+    },
+    {
+      "phase": "Side effects",
+      "text": "send_welcome/1 sends an email. Each side effect is a call that you can see in the code.",
+      "active": ["to-send", "send", "post"],
+      "messages": { "post": "email" },
+      "texts": { "mail-sub": "1 email" },
+      "lists": { "rows": ["ann@example.com"] }
+    },
+    {
+      "phase": "Another sign-up",
+      "text": "Another visitor sends \"ann\", with no @. clean/1 has nothing to change.",
+      "active": ["form", "to-clean", "clean"],
+      "lists": { "data": ["params         \"ann\"", { "text": "after clean/1  \"ann\"", "style": "active" }] }
+    },
+    {
+      "phase": "Another sign-up",
+      "warning": true,
+      "text": "check/1 returns an error, and the program stops here. No side effect ran, so there is nothing to undo.",
+      "active": ["to-check"],
+      "failed": ["check"],
+      "stopped": ["save", "send"],
+      "lists": { "data": ["params         \"ann\"", "after clean/1  \"ann\"", { "text": "after check/1  {:error, \"the email needs an @\"}", "style": "failed" }] }
+    }
+  ],
+  "still": 5
+}

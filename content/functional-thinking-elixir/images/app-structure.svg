@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 560" width="956" height="560" role="img"
-     aria-label="Top: Rails structure — app/ directory mixes concerns by technical role: models/, views/, controllers/, helpers/, jobs/. Business logic scatters across models (callbacks) and service objects (by convention only). Bottom: Phoenix structure — two top-level directories: lib/shop/ for business logic (contexts, schemas), lib/shop_web/ for web adapter (controllers, templates, plugs). Business logic has zero web dependencies. Tests mirror the same structure.">
+<!--
+  The two layers of a Phoenix project, and the direction of the calls.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 396" width="956" height="396" role="img"
+     aria-label="Two layers in one Phoenix project. In the web layer, lib/shop_web, two controllers and one LiveView call the same context. In the business layer, lib/shop, the context Shop.Accounts uses the module Accounts.User for the data and the rules, Shop.Repo for the database and Shop.Mailer for emails. No call goes from the business layer back to the web layer.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -10,132 +13,117 @@
     .b { font-weight: 600; }
     .m { fill: #5A6861; }
     .s { font-size: 11px; }
-    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; }
-    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monos { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
     .ok { fill: #14705A; font-weight: 600; }
     .bad { fill: #A33A2A; font-weight: 600; }
-    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
 
     .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
     .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
     .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
-    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
-    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
-    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
-    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
     .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
 
-    .arrow { stroke: #5A6861; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
   </style>
   <defs>
-    <marker id="arrowhead" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="6" markerHeight="5" orient="auto">
-      <polygon points="0 0, 10 3.5, 0 7" fill="#5A6861" />
-    </marker>
-    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.1"/>
-    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
-  <rect class="bg" width="956" height="560" />
-
-  <text class="title" x="24" y="30">Where the Code Lives: Convention-Driven Structure</text>
-
-  <!-- TOP: Rails -->
-  <text class="head" x="150" y="62" text-anchor="middle">Rails app/</text>
-  <text class="m s" x="150" y="76" text-anchor="middle">organized by technical role</text>
-
-  <!-- Rails app dirs -->
-  <rect class="agg" x="14" y="86" width="272" height="36" rx="5" filter="url(#shadow)"/>
-  <text class="monob" x="150" y="108" text-anchor="middle">models/</text>
-
-  <rect class="agg" x="14" y="130" width="272" height="36" rx="5" filter="url(#shadow)"/>
-  <text class="monob" x="150" y="152" text-anchor="middle">controllers/</text>
-
-  <rect class="agg" x="14" y="174" width="272" height="36" rx="5" filter="url(#shadow)"/>
-  <text class="monob" x="150" y="196" text-anchor="middle">views/</text>
-
-  <rect class="agg" x="14" y="218" width="272" height="36" rx="5" filter="url(#shadow)"/>
-  <text class="monob" x="150" y="240" text-anchor="middle">helpers/</text>
-
-  <rect class="agg" x="14" y="262" width="272" height="36" rx="5" filter="url(#shadow)"/>
-  <text class="monob" x="150" y="284" text-anchor="middle">jobs/  ↕  services/ (by convention)</text>
-
-  <!-- Rails arrows showing cross-talk -->
-  <path d="M150,122 C150,126 290,126 290,152" stroke="#A33A2A" stroke-width="1" fill="none" stroke-dasharray="3 3"/>
-  <path d="M150,166 C150,172 275,172 275,196" stroke="#A33A2A" stroke-width="1" fill="none" stroke-dasharray="3 3"/>
-
-  <text class="bad s" x="308" y="108">Model has callbacks that fire jobs</text>
-  <text class="bad s" x="308" y="132">Business logic is here too</text>
-  <text class="bad s" x="308" y="164">Business logic also drifts into</text>
-  <text class="m s" x="308" y="178">controllers if you are not careful</text>
-  <text class="bad s" x="308" y="238">"Service objects" — no canonical</text>
-  <text class="bad s" x="308" y="252">directory, no standard pattern</text>
-
-  <!-- Divider -->
-  <line x1="14" y1="314" x2="942" y2="314" stroke="#D0D5D9" stroke-width="1.2"/>
-
-  <!-- BOTTOM: Phoenix -->
-  <text class="head" x="360" y="346" text-anchor="middle">Phoenix lib/</text>
-  <text class="m s" x="360" y="360" text-anchor="middle">organized by domain layer</text>
-
-  <!-- Business layer (lib/shop) -->
-  <rect class="app" x="14" y="370" width="300" height="162" rx="8" filter="url(#shadow)"/>
-  <text class="monob" x="164" y="394" text-anchor="middle">lib/shop/  (business layer)</text>
-  <line x1="30" y1="402" x2="298" y2="402" stroke="#2F5E8C" stroke-width="0.8"/>
-
-  <rect class="module" x="30" y="414" width="268" height="32" rx="4"/>
-  <text class="mono" x="164" y="434" text-anchor="middle">catalog.ex  — context (business rules)</text>
-
-  <rect class="module" x="30" y="454" width="268" height="32" rx="4"/>
-  <text class="mono" x="164" y="474" text-anchor="middle">catalog/product.ex  — schema (data shape)</text>
-
-  <rect class="module" x="30" y="494" width="120" height="26" rx="4"/>
-  <text class="mono s" x="90" y="511" text-anchor="middle">accounts.ex</text>
-
-  <rect class="module" x="160" y="494" width="138" height="26" rx="4"/>
-  <text class="mono s" x="229" y="511" text-anchor="middle">inventory.ex</text>
-
-  <!-- Web layer (lib/shop_web) -->
-  <rect class="lib" x="344" y="370" width="280" height="162" rx="8" filter="url(#shadow)"/>
-  <text class="monob" x="484" y="394" text-anchor="middle">lib/shop_web/  (web adapter)</text>
-  <line x1="360" y1="402" x2="608" y2="402" stroke="#3B4656" stroke-width="0.8"/>
-
-  <rect class="you" x="360" y="414" width="248" height="32" rx="4"/>
-  <text class="mono" x="484" y="434" text-anchor="middle">controllers/  — calls contexts</text>
-
-  <rect class="you" x="360" y="454" width="120" height="32" rx="4"/>
-  <text class="mono s" x="420" y="474" text-anchor="middle">components/</text>
-
-  <rect class="you" x="488" y="454" width="120" height="32" rx="4"/>
-  <text class="mono s" x="548" y="474" text-anchor="middle">router.ex</text>
-
-  <rect class="you" x="360" y="494" width="248" height="26" rx="4"/>
-  <text class="mono s" x="484" y="511" text-anchor="middle">endpoint.ex  plugs/  channels/</text>
-
-  <!-- Arrow: web calls business -->
-  <path class="arrow" d="M314,440 L314,390 L344,390" stroke-width="1.8"/>
-  <text class="m s" x="220" y="384" text-anchor="middle">controllers call contexts — never the database directly</text>
-
-  <!-- Side annotations -->
-  <text class="ok s" x="164" y="548" text-anchor="middle">Zero web dependencies</text>
-  <text class="ok s" x="164" y="560" text-anchor="middle">Independent of the delivery mechanism</text>
-
-  <text class="ok s" x="570" y="548" text-anchor="middle">Thin adapter</text>
-  <text class="ok s" x="570" y="560" text-anchor="middle">Handles HTTP concerns only</text>
-
-  <!-- Right side: tests -->
-  <rect class="rm" x="700" y="370" width="230" height="162" rx="8" filter="url(#shadow)"/>
-  <text class="monob" x="815" y="394" text-anchor="middle">test/</text>
-  <line x1="718" y1="402" x2="912" y2="402" stroke="#2E8753" stroke-width="0.8"/>
-
-  <rect class="rm" x="718" y="414" width="194" height="32" rx="4"/>
-  <text class="mono s" x="815" y="434" text-anchor="middle">shop/  — context tests</text>
-
-  <rect class="rm" x="718" y="454" width="194" height="32" rx="4"/>
-  <text class="mono s" x="815" y="474" text-anchor="middle">shop_web/  — controller tests</text>
-
-  <rect class="rm" x="718" y="494" width="194" height="26" rx="4"/>
-  <text class="mono s" x="815" y="511" text-anchor="middle">support/  — ConnCase, DataCase</text>
-
-  <path class="arrow" d="M654,440 L682,440" stroke-width="1.8"/>
-
+  <rect x="0" y="0" width="956" height="396" class="bg"/>
+  <text x="24" y="32" class="title">Two layers in one Phoenix project</text>
+  <text x="24" y="52" class="lead">The arrows show which code calls which code. No arrow goes from the business layer back to the web layer.</text>
+  <rect x="24" y="72" width="416" height="250" rx="10" class="frame"/>
+  <text x="40" y="96" class="head">lib/shop_web/: the web layer</text>
+  <rect x="516" y="72" width="416" height="250" rx="10" class="frame"/>
+  <text x="532" y="96" class="head">lib/shop/: the business layer</text>
+  <rect x="40" y="112" width="240" height="48" rx="8" class="app"/>
+  <text x="160.0" y="133.0" class="mono" text-anchor="middle">UserController</text>
+  <text x="160.0" y="150.0" class="s m" text-anchor="middle">HTML pages</text>
+  <rect x="40" y="178" width="240" height="48" rx="8" class="app"/>
+  <text x="160.0" y="199.0" class="mono" text-anchor="middle">UserLive</text>
+  <text x="160.0" y="216.0" class="s m" text-anchor="middle">a page that stays connected</text>
+  <rect x="40" y="244" width="240" height="48" rx="8" class="app"/>
+  <text x="160.0" y="265.0" class="mono" text-anchor="middle">API.UserController</text>
+  <text x="160.0" y="282.0" class="s m" text-anchor="middle">JSON</text>
+  <rect x="532" y="178" width="180" height="48" rx="8" class="rm"/>
+  <text x="622.0" y="199.0" class="mono" text-anchor="middle">Shop.Accounts</text>
+  <text x="622.0" y="216.0" class="s m" text-anchor="middle">the context: register/1</text>
+  <path d="M280,136 H400 V190 H528" class="edge" marker-end="url(#arrow)"/>
+  <path d="M280,202 H528" class="edge" marker-end="url(#arrow)"/>
+  <path d="M280,268 H400 V214 H528" class="edge" marker-end="url(#arrow)"/>
+  <rect x="756" y="112" width="160" height="48" rx="8" class="module"/>
+  <text x="836.0" y="133.0" class="mono" text-anchor="middle">Accounts.User</text>
+  <text x="836.0" y="150.0" class="s m" text-anchor="middle">data and rules</text>
+  <rect x="756" y="178" width="160" height="48" rx="8" class="event"/>
+  <text x="836.0" y="199.0" class="mono" text-anchor="middle">Shop.Repo</text>
+  <text x="836.0" y="216.0" class="s m" text-anchor="middle">the database</text>
+  <rect x="756" y="244" width="160" height="48" rx="8" class="event"/>
+  <text x="836.0" y="265.0" class="mono" text-anchor="middle">Shop.Mailer</text>
+  <text x="836.0" y="282.0" class="s m" text-anchor="middle">emails</text>
+  <path d="M712,190 H734 V136 H752" class="edge" marker-end="url(#arrow)"/>
+  <path d="M712,202 H752" class="edge" marker-end="url(#arrow)"/>
+  <path d="M712,214 H734 V268 H752" class="edge" marker-end="url(#arrow)"/>
+  <rect x="24" y="342" width="14" height="14" rx="3" class="event"/>
+  <text x="46" y="354" class="s">A side effect. Only the business layer writes to the database or sends an email.</text>
+  <text x="24" y="378" class="s">An import script or a background job can call Shop.Accounts.register/1 in the same way, with no web request.</text>
 </svg>

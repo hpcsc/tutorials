@@ -1,4 +1,4 @@
 {{- $lang := .Type | default "text" -}}
 <div class="code">
 {{- if ne $lang "text" }}<button class="copy" type="button">Copy</button>{{ end -}}
-<pre><code class="lang-{{ $lang }}">{{ (transform.HighlightCodeBlock .).Inner }}</code></pre></div>
+<pre><code class="lang-{{ $lang }}">{{ if transform.CanHighlight .Type }}{{ (transform.HighlightCodeBlock .).Inner }}{{ else }}{{ .Inner }}{{ end }}</code></pre></div>

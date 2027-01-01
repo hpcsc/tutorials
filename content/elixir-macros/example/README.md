@@ -1,6 +1,16 @@
 # Example for the Tutorial on Elixir Macros
 
-This project is the example for `../elixir-macros-and-compile-time.md`. `Toolkit` is a small library with a macro, a `use` macro, a router DSL, a behaviour and a protocol. The `Lending` modules use it.
+This project holds the code of `../index.md`, so that its tests can check the text. The tutorial does not refer to the project. `Toolkit` is a small library of macros. The `Lending` modules are an application that lends books and uses `Toolkit`.
+
+| Module | What it holds |
+| --- | --- |
+| `Toolkit.Twice` | The smallest macro of section 1 |
+| `Toolkit.Greeter`, `Lending.Desk` | A `use` line that adds the function `hello/0` |
+| `Toolkit.Debug` | The macro `show/1`, which prints code and its value |
+| `Toolkit.Aggregate`, `Lending.Book` | A behaviour with a default function from `use` |
+| `Toolkit.Router`, `Lending.Router` | A DSL that collects routes and writes `dispatch/2` |
+| `Toolkit.Describe` | A protocol, with one `defimpl`, one for `Any` and one `@derive` |
+| `Lending.Limits` | Module attributes, one of them with `persist: true` |
 
 ## Run the Example
 
@@ -9,3 +19,15 @@ mix test
 ```
 
 The project needs only Elixir. It has no dependencies and no database.
+
+## What the Tests Check
+
+| Test | What it checks |
+| --- | --- |
+| `test/tutorial_test.exs` | The text shows the code of each module as it is in `lib/` |
+| `test/toolkit/expansion_test.exs` | The code that each macro call in the text expands to, and the order of the expansion, the module body and the hook |
+| The other files in `test/toolkit/` and `test/lending/` | The results that the text shows for each module |
+
+## The Diagrams
+
+The diagrams in `../images/` have no script: edit the SVG files. The step diagrams are in `../steps/`. `task steps -- elixir-macros` in the root of the repository builds them from their `.json` files.

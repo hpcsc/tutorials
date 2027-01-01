@@ -2,7 +2,7 @@
 <!--
   What happens to the line use Toolkit.Router: Elixir turns it into a call of __using__/1, and the code that it returns goes into the module at that line.
 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 372" width="920" height="372" role="img"
      aria-label="Three columns. Left, the Lending.Router module that you write, with the use line marked. Middle, step 1: Elixir rewrites use as require Toolkit.Router and a call of Toolkit.Router.__using__([]). Step 2: the macro returns three lines: an import of route/2, the registration of the routes attribute, and the before_compile hook. Right, the module after the expansion, with these three lines in place of the use line.">
   <style>
     .bg { fill: #FFFFFF; }
@@ -88,7 +88,7 @@
     <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
     <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
-  <rect x="0" y="0" width="920" height="420" class="bg"/>
+  <rect x="0" y="0" width="920" height="372" class="bg"/>
   <text x="24" y="32" class="title">use is a macro call that inserts code at its line</text>
   <text x="24" y="52" class="lead">Elixir rewrites the use line, calls __using__/1 of the library, and puts the returned code in place of the line.</text>
   <text x="24" y="100" class="head">You write</text>
@@ -128,6 +128,4 @@
   <text x="644" y="268" class="mono">end</text>
   <path d="M298,144.5 L332,144.5" class="edge" marker-end="url(#arrow)"/>
   <path d="M594,284 L626,161.5" class="edge" marker-end="url(#arrow)"/>
-  <text x="24" y="388" class="m">The code goes in at the line of use. In Toolkit.Aggregate, %__MODULE__{} fails there, because defstruct comes</text>
-  <text x="24" y="406" class="m">later in the module. struct(__MODULE__) works, because it builds the struct when the program runs.</text>
 </svg>

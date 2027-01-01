@@ -17,6 +17,6 @@ defmodule Toolkit.DescribeTest do
   end
 
   test "a struct without an implementation raises when the program runs" do
-    assert_raise Protocol.UndefinedError, fn -> Toolkit.Describe.describe(%LendBook{}) end
+    assert_raise Protocol.UndefinedError, fn -> Toolkit.Describe.describe(struct(LendBook)) end
   end
 end

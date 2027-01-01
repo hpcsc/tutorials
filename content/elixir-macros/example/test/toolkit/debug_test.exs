@@ -20,4 +20,28 @@ defmodule Toolkit.DebugTest do
 
     assert value == :mine
   end
+
+  defmodule Leak do
+    defmacro show(expression) do
+      code = Macro.to_string(expression)
+
+      quote do
+        var!(value) = unquote(expression)
+        IO.puts(unquote(code) <> " = " <> inspect(var!(value)))
+        var!(value)
+      end
+    end
+  end
+
+  test "a macro with var! changes the variable of the caller" do
+    require Leak
+
+    capture_io(fn ->
+      value = :mine
+      assert value == :mine
+
+      Leak.show(1 + 1)
+      assert value == 2
+    end)
+  end
 end

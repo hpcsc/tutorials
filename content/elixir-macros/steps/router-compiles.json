@@ -1,0 +1,144 @@
+{
+  "id": "router-compiles",
+  "title": "How Lending.Router gets its functions",
+  "width": 880,
+  "height": 312,
+  "still": 7,
+  "label": "Elixir first expands the macro calls in the body of Lending.Router. Then it runs the body from top to bottom: the code of the use line registers the attribute routes and the hook, and each route line adds a tuple to the attribute. At the end of the body, the hook __before_compile__/1 reads the attribute and writes __routes__/0 and the clauses of dispatch/2. At run time, the attribute is gone, and a call of dispatch/2 runs the clause for its command.",
+  "frames": [
+    { "id": "body", "x": 16, "y": 16, "w": 268, "h": 172, "label": "The body of Lending.Router" },
+    { "id": "routes", "x": 340, "y": 16, "w": 200, "h": 112, "label": "@routes" },
+    { "id": "functions", "x": 604, "y": 16, "w": 260, "h": 146, "label": "Functions of Lending.Router" }
+  ],
+  "boxes": [
+    { "id": "hook", "x": 340, "y": 236, "w": 200, "title": "Toolkit.Router", "sub": "__before_compile__/1" },
+    { "id": "program", "x": 604, "y": 236, "w": 120, "title": "Program" },
+    { "id": "book", "x": 744, "y": 236, "w": 120, "title": "Lending.Book" }
+  ],
+  "lists": [
+    { "id": "lines", "x": 32, "y": 66, "gap": 24, "style": "mono" },
+    { "id": "values", "x": 356, "y": 66, "gap": 24, "style": "mono", "empty": "" },
+    { "id": "defs", "x": 620, "y": 66, "gap": 24, "style": "mono", "empty": "no functions" }
+  ],
+  "arrows": [
+    { "id": "add", "path": "M284 72 H340" },
+    { "id": "end", "path": "M150 188 V260 H340" },
+    { "id": "read", "path": "M440 128 V236" },
+    { "id": "write", "path": "M540 260 H572 V89 H604" },
+    { "id": "call", "path": "M664 236 V162" },
+    { "id": "execute", "path": "M804 162 V236" }
+  ],
+  "steps": [
+    {
+      "phase": "Macro expansion",
+      "text": "The compiler reads the body of Lending.Router. It has one use line and two route lines. All three are macro calls.",
+      "active": ["body"],
+      "lists": { "lines": ["use Toolkit.Router", "route LendBook, to: Book", "route ReturnBook, to: Book"] },
+      "hidden": ["program", "book", "routes", "values", "add", "read", "end", "write", "hook", "call", "execute"]
+    },
+    {
+      "phase": "Macro expansion",
+      "text": "The compiler runs the three macros. The code that they return takes the place of the calls. Nothing is in @routes yet.",
+      "active": ["body"],
+      "lists": {
+        "lines": [
+          { "text": "register_attribute :routes", "style": "active" },
+          { "text": "@before_compile ...", "style": "active" },
+          { "text": "@routes {LendBook, Book}", "style": "active" },
+          { "text": "@routes {ReturnBook, Book}", "style": "active" }
+        ]
+      }
+    },
+    {
+      "phase": "The body runs",
+      "text": "Now the compiler runs the body from top to bottom. The first two lines make @routes an empty list, and name the hook to call at the end.",
+      "active": ["routes", "body"],
+      "hidden": ["program", "book", "read", "end", "write", "hook", "call", "execute"],
+      "lists": {
+        "lines": [
+          { "text": "register_attribute :routes", "style": "active" },
+          { "text": "@before_compile ...", "style": "active" },
+          "@routes {LendBook, Book}",
+          "@routes {ReturnBook, Book}"
+        ],
+        "values": [{ "text": "[]", "style": "muted" }]
+      }
+    },
+    {
+      "phase": "The body runs",
+      "text": "The first route line adds a tuple to @routes. It writes no function.",
+      "active": ["add", "routes"],
+      "lists": {
+        "lines": [
+          { "text": "register_attribute :routes", "style": "done" },
+          { "text": "@before_compile ...", "style": "done" },
+          { "text": "@routes {LendBook, Book}", "style": "active" },
+          "@routes {ReturnBook, Book}"
+        ],
+        "values": [{ "text": "{LendBook, Book}", "style": "active" }]
+      }
+    },
+    {
+      "phase": "The body runs",
+      "text": "The second route line adds its tuple. The newest value comes first in the list.",
+      "active": ["add", "routes"],
+      "lists": {
+        "lines": [
+          { "text": "register_attribute :routes", "style": "done" },
+          { "text": "@before_compile ...", "style": "done" },
+          { "text": "@routes {LendBook, Book}", "style": "done" },
+          { "text": "@routes {ReturnBook, Book}", "style": "active" }
+        ],
+        "values": [{ "text": "{ReturnBook, Book}", "style": "active" }, "{LendBook, Book}"]
+      }
+    },
+    {
+      "phase": "The hook",
+      "text": "The body ends. The compiler calls the hook __before_compile__/1 of Toolkit.Router. The hook reads all the routes from @routes.",
+      "active": ["end", "read", "hook"],
+      "hidden": ["program", "book", "write", "call", "execute"],
+      "lists": {
+        "lines": [
+          { "text": "register_attribute :routes", "style": "done" },
+          { "text": "@before_compile ...", "style": "done" },
+          { "text": "@routes {LendBook, Book}", "style": "done" },
+          { "text": "@routes {ReturnBook, Book}", "style": "done" }
+        ],
+        "values": ["{ReturnBook, Book}", "{LendBook, Book}"]
+      }
+    },
+    {
+      "phase": "The hook",
+      "text": "The hook returns code: the function __routes__/0, one clause of dispatch/2 for each route, and a last clause for an unknown command.",
+      "active": ["write", "hook", "functions"],
+      "messages": { "write": "code" },
+      "hidden": ["program", "book", "call", "execute"],
+      "lists": {
+        "defs": [
+          { "text": "__routes__()", "style": "active" },
+          { "text": "dispatch(%LendBook{}, state)", "style": "active" },
+          { "text": "dispatch(%ReturnBook{}, state)", "style": "active" },
+          { "text": "dispatch(_command, _state)", "style": "active" }
+        ]
+      }
+    },
+    {
+      "phase": "Run time",
+      "text": "The attribute and the macros are gone. The program calls dispatch/2 with a LendBook command. The clause for LendBook runs and calls Lending.Book.execute/2.",
+      "active": ["call", "execute", "program", "book"],
+      "messages": { "call": "LendBook", "execute": "execute/2" },
+      "hidden": ["add", "end", "read", "write"],
+      "stopped": ["body", "routes", "hook"],
+      "lists": {
+        "lines": [
+          { "text": "register_attribute :routes", "style": "muted" },
+          { "text": "@before_compile ...", "style": "muted" },
+          { "text": "@routes {LendBook, Book}", "style": "muted" },
+          { "text": "@routes {ReturnBook, Book}", "style": "muted" }
+        ],
+        "values": [],
+        "defs": ["__routes__()", { "text": "dispatch(%LendBook{}, state)", "style": "active" }, "dispatch(%ReturnBook{}, state)", "dispatch(_command, _state)"]
+      }
+    }
+  ]
+}

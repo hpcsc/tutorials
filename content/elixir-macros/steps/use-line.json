@@ -1,0 +1,77 @@
+{
+  "id": "use-line",
+  "title": "One use line, from the source file to the call",
+  "width": 880,
+  "height": 304,
+  "label": "The compiler reads the module Lending.Desk, finds the use line and calls the macro __using__/1 of Toolkit.Greeter. The macro returns the definition of hello/0, which takes the place of the use line. The compiler writes the module to a .beam file. Later, at run time, the program calls hello/0, and no macro runs.",
+  "frames": [
+    { "x": 8, "y": 8, "w": 592, "h": 288, "label": "Compile time: mix compile", "style": "group" },
+    { "x": 640, "y": 8, "w": 232, "h": 288, "label": "Run time", "style": "group" },
+    { "id": "source", "x": 24, "y": 44, "w": 220, "h": 118, "label": "desk.ex: what you write" },
+    { "id": "compiler", "x": 340, "y": 44, "w": 244, "h": 118, "label": "Compiler: the code it holds" }
+  ],
+  "boxes": [
+    { "id": "macro", "x": 340, "y": 236, "w": 244, "title": "Toolkit.Greeter", "sub": "macro __using__/1" },
+    { "id": "module", "x": 656, "y": 79, "w": 200, "title": "Lending.Desk", "sub": "the compiled module" },
+    { "id": "program", "x": 656, "y": 236, "w": 200, "title": "Your program", "sub": "calls functions" }
+  ],
+  "lists": [
+    { "id": "written", "x": 40, "y": 94, "gap": 22, "style": "mono" },
+    { "id": "code", "x": 356, "y": 94, "gap": 22, "style": "mono", "empty": "" }
+  ],
+  "arrows": [
+    { "id": "read", "path": "M244 103 H340" },
+    { "id": "call", "path": "M400 162 V236" },
+    { "id": "return", "path": "M524 236 V162" },
+    { "id": "write", "path": "M584 103 H656" },
+    { "id": "ask", "path": "M700 236 V127" },
+    { "id": "answer", "path": "M812 127 V236" }
+  ],
+  "steps": [
+    {
+      "phase": "Compile time",
+      "text": "You run mix compile, and the compiler reads the file desk.ex. The module Lending.Desk has one line in its body.",
+      "active": ["read", "compiler"],
+      "messages": { "read": "source" },
+      "hidden": ["module", "program", "ask", "answer", "write"],
+      "lists": {
+        "written": ["defmodule Lending.Desk do", "\u00a0 use Toolkit.Greeter", "end"],
+        "code": ["defmodule Lending.Desk do", "\u00a0 use Toolkit.Greeter", "end"]
+      }
+    },
+    {
+      "phase": "Compile time",
+      "text": "The use line is a macro call. The compiler stops at this line and calls the macro __using__/1 of Toolkit.Greeter.",
+      "active": ["call", "macro"],
+      "messages": { "call": "call" },
+      "lists": { "code": ["defmodule Lending.Desk do", { "text": "\u00a0 use Toolkit.Greeter", "style": "active" }, "end"] }
+    },
+    {
+      "phase": "Compile time",
+      "text": "The macro returns a piece of code: the definition of hello/0. It does not call hello/0.",
+      "active": ["return", "macro"],
+      "messages": { "return": "code" }
+    },
+    {
+      "phase": "Compile time",
+      "text": "The returned code takes the place of the use line. The module now has a function that you did not write.",
+      "active": ["compiler"],
+      "lists": { "code": ["defmodule Lending.Desk do", { "text": "\u00a0 def hello, do: \"Hello\"", "style": "active" }, "end"] }
+    },
+    {
+      "phase": "Compile time",
+      "text": "The compiler writes the result to a .beam file, the compiled form of the module. The work of the macro is done.",
+      "active": ["write", "module"],
+      "messages": { "write": ".beam" },
+      "hidden": ["program", "ask", "answer"]
+    },
+    {
+      "phase": "Run time",
+      "text": "Later, the program calls Lending.Desk.hello(). This is an ordinary call of an ordinary function. No macro runs at this time.",
+      "active": ["ask", "answer", "program", "module"],
+      "messages": { "ask": "hello()", "answer": "\"Hello\"" },
+      "hidden": [],
+      "stopped": ["macro", "compiler"]
+    }
+  ]
+}

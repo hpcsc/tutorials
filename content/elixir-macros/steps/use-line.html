@@ -1,0 +1,42 @@
+<div class="diagram-player" id="d-use-line" data-diagram data-title="One use line, from the source file to the call">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-use-line-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-use-line-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-use-line-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-use-line-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 304" role="img" aria-label="The compiler reads the module Lending.Desk, finds the use line and calls the macro __using__/1 of Toolkit.Greeter. The macro returns the definition of hello/0, which takes the place of the use line. The compiler writes the module to a .beam file. Later, at run time, the program calls hello/0, and no macro runs.">
+      <defs><marker id="d-use-line-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-use-line-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-use-line-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-use-line-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-use-line-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-use-line-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-use-line-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="8" y="8" width="592" height="288" rx="10" class="group"/>
+      <text x="22" y="28" class="t-label" style="font-size:12px">Compile time: mix compile</text>
+      <rect x="640" y="8" width="232" height="288" rx="10" class="group"/>
+      <text x="654" y="28" class="t-label" style="font-size:12px">Run time</text>
+      <rect x="24" y="44" width="220" height="118" rx="10" class="panel" data-id="source"/>
+      <text x="38" y="64" class="t-label" style="font-size:12px" data-id="source">desk.ex: what you write</text>
+      <rect x="340" y="44" width="244" height="118" rx="10" class="panel" data-id="compiler"/>
+      <text x="354" y="64" class="t-label" style="font-size:12px" data-id="compiler">Compiler: the code it holds</text>
+      <g class="box" data-id="macro"><rect x="340" y="236" width="244" height="48" rx="8" class="shape"/><text x="350" y="256" class="box-title">Toolkit.Greeter</text><text x="350" y="273" class="box-sub">macro __using__/1</text></g>
+      <g class="box" data-id="module"><rect x="656" y="79" width="200" height="48" rx="8" class="shape"/><text x="666" y="99" class="box-title">Lending.Desk</text><text x="666" y="116" class="box-sub">the compiled module</text></g>
+      <g class="box" data-id="program"><rect x="656" y="236" width="200" height="48" rx="8" class="shape"/><text x="666" y="256" class="box-title">Your program</text><text x="666" y="273" class="box-sub">calls functions</text></g>
+      <g data-id="written" data-list="written" data-x="40" data-y="94" data-gap="22" data-style="mono" data-empty=""></g>
+      <g data-id="code" data-list="code" data-x="356" data-y="94" data-gap="22" data-style="mono" data-empty=""></g>
+      <g class="arrow" data-id="read" data-arrow data-middle="292 103"><path d="M244 103 H340" class="edge" marker-end="url(#d-use-line-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="call" data-arrow data-middle="400 199"><path d="M400 162 V236" class="edge" marker-end="url(#d-use-line-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="return" data-arrow data-middle="524 199"><path d="M524 236 V162" class="edge" marker-end="url(#d-use-line-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="write" data-arrow data-middle="620 103"><path d="M584 103 H656" class="edge" marker-end="url(#d-use-line-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="ask" data-arrow data-middle="700 181.5"><path d="M700 236 V127" class="edge" marker-end="url(#d-use-line-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="answer" data-arrow data-middle="812 181.5"><path d="M812 127 V236" class="edge" marker-end="url(#d-use-line-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Compile time","text":"You run mix compile, and the compiler reads the file desk.ex. The module Lending.Desk has one line in its body.","active":["read","compiler"],"messages":{"read":"source"},"hidden":["module","program","ask","answer","write"],"lists":{"written":["defmodule Lending.Desk do","  use Toolkit.Greeter","end"],"code":["defmodule Lending.Desk do","  use Toolkit.Greeter","end"]}},{"phase":"Compile time","text":"The use line is a macro call. The compiler stops at this line and calls the macro __using__/1 of Toolkit.Greeter.","active":["call","macro"],"messages":{"call":"call"},"lists":{"code":["defmodule Lending.Desk do",{"text":"  use Toolkit.Greeter","style":"active"},"end"]}},{"phase":"Compile time","text":"The macro returns a piece of code: the definition of hello/0. It does not call hello/0.","active":["return","macro"],"messages":{"return":"code"}},{"phase":"Compile time","text":"The returned code takes the place of the use line. The module now has a function that you did not write.","active":["compiler"],"lists":{"code":["defmodule Lending.Desk do",{"text":"  def hello, do: \"Hello\"","style":"active"},"end"]}},{"phase":"Compile time","text":"The compiler writes the result to a .beam file, the compiled form of the module. The work of the macro is done.","active":["write","module"],"messages":{"write":".beam"},"hidden":["program","ask","answer"]},{"phase":"Run time","text":"Later, the program calls Lending.Desk.hello(). This is an ordinary call of an ordinary function. No macro runs at this time.","active":["ask","answer","program","module"],"messages":{"ask":"hello()","answer":"\"Hello\""},"hidden":[],"stopped":["macro","compiler"]}]</script>
+</div>

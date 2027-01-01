@@ -4,11 +4,11 @@
   "width": 880,
   "height": 260,
   "still": 5,
-  "label": "A with that runs two steps. For the customer ann, step 1 finds the city Perth, step 2 finds the price 1600, and the result is an ok tuple with both values. For the customer cy, step 1 returns :error, step 2 does not run, and the result is :error. For the customer bob, step 2 returns :error, and this is the result.",
+  "label": "A with that runs two steps. For the customer ann, step 1 finds the account A17, step 2 finds the balance 1600, and the result is an ok tuple with both values. For the customer cy, step 1 returns :error, step 2 does not run, and the result is :error. For the customer bob, step 2 returns :error, and this is the result.",
   "boxes": [
     { "id": "name", "x": 16, "y": 60, "w": 104, "title": "\"ann\"", "titleId": "name-title", "sub": "customer" },
-    { "id": "step1", "x": 196, "y": 60, "w": 176, "title": "Step 1: the city", "sub": "Map.fetch(cities, ...)" },
-    { "id": "step2", "x": 448, "y": 60, "w": 176, "title": "Step 2: the price", "sub": "Map.fetch(prices, ...)" },
+    { "id": "step1", "x": 196, "y": 60, "w": 176, "title": "Step 1: the account", "sub": "Map.fetch(accounts, ...)" },
+    { "id": "step2", "x": 448, "y": 60, "w": 176, "title": "Step 2: the balance", "sub": "Map.fetch(balances, ...)" },
     { "id": "result", "x": 696, "y": 60, "w": 168, "title": "Result of with", "sub": "", "subId": "result-sub" }
   ],
   "texts": [
@@ -19,7 +19,7 @@
   ],
   "arrows": [
     { "id": "start", "path": "M120 84 H196" },
-    { "id": "city", "path": "M372 84 H448" },
+    { "id": "account", "path": "M372 84 H448" },
     { "id": "cents", "path": "M624 84 H696" },
     { "id": "error1", "path": "M284 108 V220 H800 V108" },
     { "id": "error2", "path": "M536 108 V170 H760 V108" }
@@ -27,27 +27,27 @@
   "steps": [
     {
       "phase": "The customer ann",
-      "text": "The chain starts with the name \"ann\". Step 1 looks for the city of this customer.",
+      "text": "The chain starts with the name \"ann\". Step 1 looks for the account of this customer.",
       "active": ["start", "step1"],
       "messages": { "start": "\"ann\"" }
     },
     {
       "phase": "The customer ann",
-      "text": "Step 1 returns {:ok, \"Perth\"}. This matches the pattern {:ok, city}, so with gives the value \"Perth\" to step 2.",
-      "active": ["city", "step2"],
-      "messages": { "city": "\"Perth\"" },
-      "texts": { "returns1": "{:ok, \"Perth\"}" }
+      "text": "Step 1 returns {:ok, \"A17\"}. This matches the pattern {:ok, account}, so with gives the value \"A17\" to step 2.",
+      "active": ["account", "step2"],
+      "messages": { "account": "\"A17\"" },
+      "texts": { "returns1": "{:ok, \"A17\"}" }
     },
     {
       "phase": "The customer ann",
       "text": "Step 2 returns {:ok, 1600}. No step failed, so the code after do builds the result from both values.",
       "active": ["cents", "result"],
       "messages": { "cents": "1600" },
-      "texts": { "returns2": "{:ok, 1600}", "result-sub": "{:ok, \"Perth: 1600 ...\"}" }
+      "texts": { "returns2": "{:ok, 1600}", "result-sub": "{:ok, \"A17: 1600 cents\"}" }
     },
     {
       "phase": "The customer cy",
-      "text": "Now the chain starts with \"cy\". Step 1 looks for the city, and finds no entry for this customer.",
+      "text": "Now the chain starts with \"cy\". Step 1 looks for the account, and finds no entry for this customer.",
       "active": ["start", "step1"],
       "messages": { "start": "\"cy\"" },
       "texts": { "name-title": "\"cy\"", "returns1": "", "returns2": "", "result-sub": "" }
@@ -55,7 +55,7 @@
     {
       "phase": "The customer cy",
       "warning": true,
-      "text": "Step 1 returns :error. This does not match {:ok, city}, so with returns :error as its result at once. Step 2 does not run: it has no city to look for.",
+      "text": "Step 1 returns :error. This does not match {:ok, account}, so with returns :error as its result at once. Step 2 does not run: it has no account to look for.",
       "active": ["error1", "result"],
       "messages": { "error1": ":error" },
       "failed": ["step1"],
@@ -65,12 +65,12 @@
     {
       "phase": "The customer bob",
       "warning": true,
-      "text": "For \"bob\", step 1 returns {:ok, \"Oslo\"}, so step 2 runs. The map of prices has no entry for \"Oslo\". Step 2 returns :error, and this is the result.",
+      "text": "For \"bob\", step 1 returns {:ok, \"B23\"}, so step 2 runs. The map of balances has no entry for \"B23\". Step 2 returns :error, and this is the result.",
       "active": ["error2", "result"],
       "messages": { "error2": ":error" },
       "failed": ["step2"],
       "stopped": [],
-      "texts": { "name-title": "\"bob\"", "returns1": "{:ok, \"Oslo\"}", "returns2": ":error", "result-sub": ":error" }
+      "texts": { "name-title": "\"bob\"", "returns1": "{:ok, \"B23\"}", "returns2": ":error", "result-sub": ":error" }
     }
   ]
 }

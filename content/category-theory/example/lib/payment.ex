@@ -4,14 +4,6 @@ defmodule Payment do
 
   @customers ["ann", "bob", "cy"]
 
-  def parse(line) do
-    with {:ok, {name, amount}} <- split(line),
-         {:ok, customer} <- customer(name),
-         {:ok, cents} <- cents(amount) do
-      {:ok, %Payment{customer: customer, cents: cents}}
-    end
-  end
-
   def split(line) do
     case String.split(line, ",") do
       [name, amount] -> {:ok, {String.trim(name), String.trim(amount)}}
@@ -26,6 +18,14 @@ defmodule Payment do
     case Integer.parse(text) do
       {cents, ""} when cents > 0 -> {:ok, cents}
       _other -> {:error, {:bad_cents, text}}
+    end
+  end
+
+  def parse(line) do
+    with {:ok, {name, amount}} <- split(line),
+         {:ok, customer} <- customer(name),
+         {:ok, cents} <- cents(amount) do
+      {:ok, %Payment{customer: customer, cents: cents}}
     end
   end
 end

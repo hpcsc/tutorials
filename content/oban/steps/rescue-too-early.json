@@ -1,0 +1,79 @@
+{
+  "id": "rescue-too-early",
+  "title": "Lifeline rescues a job that still runs",
+  "width": 880,
+  "height": 320,
+  "label": "A job needs 2.5 minutes, but rescue_after is 2 minutes. Lifeline makes the row available while attempt 1 still runs, so the queue starts attempt 2, and the two attempts run at the same time.",
+  "frames": [
+    { "id": "db", "x": 250, "y": 16, "w": 394, "h": 130, "label": "PostgreSQL: table oban_jobs", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "lifeline", "x": 16, "y": 60, "w": 164, "title": "Oban.Lifeline", "sub": "rescue_after: 2 min" },
+    { "id": "queue", "x": 250, "y": 230, "w": 164, "title": "Producer", "sub": "queue payments" },
+    { "id": "one", "x": 500, "y": 196, "w": 180, "title": "Attempt 1", "sub": "needs 2.5 min", "subId": "one-sub" },
+    { "id": "two", "x": 500, "y": 262, "w": 180, "title": "Attempt 2", "sub": "needs 2.5 min", "subId": "two-sub" }
+  ],
+  "tables": [
+    {
+      "id": "rows", "x": 270, "y": 82, "empty": "no jobs",
+      "columns": [
+        { "title": "state", "width": 110 },
+        { "title": "attempt", "width": 80 },
+        { "title": "attempted_at", "width": 110 }
+      ]
+    }
+  ],
+  "arrows": [
+    { "id": "rescue", "path": "M180 84 H250" },
+    { "id": "fetch", "path": "M332 230 V146" },
+    { "id": "start-one", "path": "M414 242 H460 V220 H500" },
+    { "id": "start-two", "path": "M414 266 H460 V286 H500" },
+    { "id": "end-one", "path": "M590 196 V146", "optional": true },
+    { "id": "end-two", "path": "M680 286 H750 V84 H644", "optional": true }
+  ],
+  "steps": [
+    {
+      "phase": "Attempt 1",
+      "text": "The producer fetches the row at 0:00 and starts attempt 1. The job needs 2.5 minutes.",
+      "active": ["fetch", "start-one", "queue", "one"],
+      "hidden": ["two"],
+      "tables": { "rows": [[{ "text": "executing", "style": "active" }, "1", "0:00"]] }
+    },
+    {
+      "phase": "The rescue",
+      "warning": true,
+      "text": "At 2:10, Lifeline finds a row that is executing for more than 2 minutes. It looks only at the time. It does not ask whether the process still runs.",
+      "active": ["rescue", "lifeline"],
+      "messages": { "rescue": "available" },
+      "tables": { "rows": [[{ "text": "available", "style": "failed" }, "1", "0:00"]] }
+    },
+    {
+      "phase": "Two attempts",
+      "warning": true,
+      "text": "The producer fetches the available row and starts attempt 2. Attempt 1 still runs, so two processes now do the same work.",
+      "active": ["fetch", "start-two", "queue", "two"],
+      "hidden": [],
+      "filled": ["one"],
+      "tables": { "rows": [[{ "text": "executing", "style": "active" }, "2", "2:10"]] }
+    },
+    {
+      "phase": "The end",
+      "text": "Attempt 1 ends at 2:30. Its UPDATE looks for its own attempted_at, finds no such row and changes nothing. The charge or the email of attempt 1 still happened.",
+      "active": ["end-one"],
+      "badges": { "end-one": "lost" },
+      "filled": ["two"],
+      "stopped": ["one"],
+      "texts": { "one-sub": "ended" }
+    },
+    {
+      "phase": "The end",
+      "text": "Attempt 2 ends at 4:40 and completes the row. The table shows one job with two attempts, but the work happened two times.",
+      "active": ["end-two"],
+      "messages": { "end-two": ":ok" },
+      "filled": [],
+      "stopped": ["one", "two"],
+      "texts": { "two-sub": "ended" },
+      "tables": { "rows": [[{ "text": "completed", "style": "done" }, "2", "2:10"]] }
+    }
+  ]
+}

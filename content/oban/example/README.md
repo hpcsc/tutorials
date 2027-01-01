@@ -1,6 +1,6 @@
 # Example for the Tutorial on Oban
 
-This project is the example for `../index.md`. It is a small application with the name `Studio`, which sells places in fitness classes. A booking charges a card through a fake payment service, sends a reminder two hours before the class, and sends a receipt.
+This project holds the code of `../index.md`, so that its tests can check the text. The tutorial does not refer to the project. It is a small application with the name `Studio`, which sells places in fitness classes. A booking charges a card through a fake payment service, sends a reminder two hours before the class, and sends a receipt.
 
 | Module | What it holds |
 | --- | --- |
@@ -8,6 +8,7 @@ This project is the example for `../index.md`. It is a small application with th
 | `Studio.Booking` | The schema of a booking |
 | `Studio.Gateway` | A fake payment service with an idempotency key. The card decides the answer: `"card_ok"`, `"card_declined"`, `"card_flaky"` and `"card_busy"` |
 | `Studio.Mailer` | A fake mail service that writes each email to the table `emails` |
+| `Studio.Workers.SendWelcome` | Sends the welcome email of section 1, in the queue `mailers` |
 | `Studio.Workers.ChargeCard` | Charges the card of a booking, in the queue `payments` |
 | `Studio.Workers.SendReminder` | Sends a reminder two hours before the class, in the queue `mailers` |
 | `Studio.Workers.SendReceipt` | Sends a receipt one time for each booking, with `unique` |
@@ -34,15 +35,16 @@ iex -S mix
 | `test/node_stop_test.exs` | The stop of a node during a job, Lifeline, a `rescue_after` that is too short, and the lock of a unique insert |
 | `test/backoff_test.exs`, `test/unique_test.exs`, `test/cron_test.exs`, `test/cron_live_test.exs` | The numbers of the backoff, the unique options and the cron jobs |
 | `test/testing_modes_test.exs` | The manual mode, the inline mode, `perform_job/3` and `Oban.drain_queue/2` |
-| `test/tree_test.exs` | The processes that the config of the project starts, as the diagram of section 2 shows |
-| `test/widget_data_test.exs` | Checks that the data of two widgets in `../app.js` is the output of real runs |
+| `test/tree_test.exs` | The processes that the config of the project starts, as the diagram of section 5 shows |
 
 The tests that run real queues use `Studio.LiveCase`. It turns off the SQL sandbox for the test, starts Oban instances with the names `{:node, "node-a"}` and `{:node, "node-b"}`, and deletes all rows of the tables after the test. These tests take about 20 seconds.
 
 ## The Diagrams
 
-`tools/svgs.py` writes the six diagrams into `../images/`:
+`tools/svgs.py` writes six diagrams into `../images/`. `insert-to-perform.svg` has no script: edit the file itself.
 
 ```console
 python3 -I tools/svgs.py
 ```
+
+The step diagrams are in `../steps/`. `task steps -- oban` in the root of the repository builds them from their `.json` files.

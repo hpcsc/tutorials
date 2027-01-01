@@ -1,0 +1,96 @@
+{
+  "id": "first-job",
+  "title": "One job, from the request to the email",
+  "width": 880,
+  "height": 300,
+  "label": "A web request inserts a job as a row in the table oban_jobs and answers at once. A queue process takes the row and starts a new process that sends the email. The first attempt fails, so the row stays in the table, and a second attempt sends the email.",
+  "frames": [
+    { "id": "db", "x": 470, "y": 16, "w": 394, "h": 140, "label": "PostgreSQL: table oban_jobs", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "browser", "x": 16, "y": 56, "w": 150, "title": "Browser", "sub": "a new member" },
+    { "id": "request", "x": 236, "y": 56, "w": 164, "title": "Web request", "sub": "saves the account" },
+    { "id": "queue", "x": 470, "y": 226, "w": 164, "title": "Queue process", "sub": "looks for rows" },
+    { "id": "job", "x": 700, "y": 226, "w": 164, "title": "Job process", "sub": "calls perform/1", "subId": "job-sub" }
+  ],
+  "tables": [
+    {
+      "id": "rows", "x": 490, "y": 82, "empty": "no jobs",
+      "columns": [
+        { "title": "worker", "width": 130 },
+        { "title": "state", "width": 120 },
+        { "title": "attempt", "width": 80 }
+      ]
+    }
+  ],
+  "arrows": [
+    { "id": "post", "path": "M166 68 H236" },
+    { "id": "answer", "path": "M236 94 H166" },
+    { "id": "insert", "path": "M400 80 H470" },
+    { "id": "take", "path": "M552 226 V156" },
+    { "id": "start", "path": "M634 250 H700" },
+    { "id": "write", "path": "M782 226 V156" }
+  ],
+  "steps": [
+    {
+      "phase": "The request",
+      "text": "A new member signs up on a web page. The application must save the account and send a welcome email.",
+      "active": ["post", "browser"],
+      "messages": { "post": "sign up" },
+      "hidden": ["job"]
+    },
+    {
+      "phase": "The request",
+      "text": "The request does not send the email. It inserts a row that says what to do: run SendWelcome for this member.",
+      "active": ["insert", "request"],
+      "messages": { "insert": "INSERT" },
+      "tables": { "rows": [["SendWelcome", { "text": "available", "style": "active" }, "0"]] }
+    },
+    {
+      "phase": "The request",
+      "text": "The request answers. The member sees the next page and does not wait for the mail server.",
+      "active": ["answer", "browser"],
+      "messages": { "answer": "200 OK" }
+    },
+    {
+      "phase": "The queue",
+      "text": "A queue process in the application takes the row and marks it as executing. No other process takes the same row now.",
+      "active": ["take", "queue"],
+      "messages": { "take": "executing" },
+      "tables": { "rows": [["SendWelcome", { "text": "executing", "style": "active" }, "1"]] }
+    },
+    {
+      "phase": "The queue",
+      "text": "The queue process starts a new process for this job. The new process calls perform/1, and perform/1 talks to the mail server.",
+      "active": ["start", "job"],
+      "hidden": []
+    },
+    {
+      "phase": "An error",
+      "warning": true,
+      "text": "The mail server does not answer, so perform/1 returns an error. Oban keeps the row and gives it the state retryable. The work is not lost.",
+      "active": ["write"],
+      "messages": { "write": "error" },
+      "failed": ["job"],
+      "texts": { "job-sub": "{:error, reason}" },
+      "tables": { "rows": [["SendWelcome", { "text": "retryable", "style": "failed" }, "1"]] }
+    },
+    {
+      "phase": "The second attempt",
+      "text": "About 17 seconds later, Oban makes the row available again. The queue process takes it and starts a new process for attempt 2.",
+      "active": ["take", "start", "queue", "job"],
+      "failed": [],
+      "texts": { "job-sub": "calls perform/1" },
+      "tables": { "rows": [["SendWelcome", { "text": "executing", "style": "active" }, "2"]] }
+    },
+    {
+      "phase": "The second attempt",
+      "text": "The mail server answers now, and perform/1 returns :ok. The row gets the state completed, and the job process ends.",
+      "active": ["write"],
+      "messages": { "write": ":ok" },
+      "stopped": ["job"],
+      "texts": { "job-sub": "ended" },
+      "tables": { "rows": [["SendWelcome", { "text": "completed", "style": "done" }, "2"]] }
+    }
+  ]
+}

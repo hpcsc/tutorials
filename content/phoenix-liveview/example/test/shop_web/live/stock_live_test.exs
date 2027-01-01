@@ -40,6 +40,16 @@ defmodule ShopWeb.StockLiveTest do
 
       assert render(view) =~ "In stock: 8"
     end
+
+    test "one restock updates every open page", %{conn: conn} do
+      {:ok, first, _html} = live(conn, ~p"/stock")
+      {:ok, second, _html} = live(conn, ~p"/stock")
+
+      ShopWeb.StockLive.restock(5)
+
+      assert render(first) =~ "In stock: 8"
+      assert render(second) =~ "In stock: 8"
+    end
   end
 
   describe "a crash" do

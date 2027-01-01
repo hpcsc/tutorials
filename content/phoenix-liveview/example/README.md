@@ -8,7 +8,7 @@ This project holds the code blocks of `../index.md`, and its tests check the fac
 | `/stock` | `ShopWeb.StockLive` | The two renders, the wire, a PubSub update and a crash |
 | `/suppliers` | `ShopWeb.SupplierListLive` | Streams, `patch` links, PubSub and a scoped event |
 | `/suppliers/new` | `ShopWeb.SupplierFormLive` | A form with `phx-change` validation |
-| `/announcements` | `ShopWeb.AnnouncementLive` | PubSub and a timer |
+| `/clock` | `ShopWeb.ClockLive` | A timer |
 | `/stats` | `ShopWeb.StatsLive` | `assign_async/3` |
 | `/ratings` | `ShopWeb.RatingLive` | LiveComponents |
 | `/shipment` | `ShopWeb.ShipmentLive` | A JS command and a colocated hook |
@@ -18,6 +18,7 @@ Some code blocks are in `test/support/`, because they have no page of their own:
 
 | File | Topic |
 | --- | --- |
+| `test/support/first_list_pages.ex` | The first two versions of the supplier list, with an assign and with a stream |
 | `test/support/tracking_examples.ex` | The holes that render again after a change |
 | `test/support/report_pages.ex` | A slow call in a callback, and the same call in a task |
 | `test/support/memory_pages.ex` | The memory of a stream and of an assign |
@@ -57,4 +58,4 @@ npm install jsdom@26
 NODE_NAME=lvtest@127.0.0.1 node record_frames.mjs stock
 ```
 
-The server runs in the test environment because that environment has no debug annotations in the HTML, the same as production. The scenarios are `stock`, `counter`, `announcements`, `suppliers`, `form`, `stats`, `ratings` and `shipment`.
+The server runs in the test environment because that environment has no debug annotations in the HTML, the same as production. The scenarios are `stock`, `counter`, `clock`, `suppliers`, `form`, `stats`, `ratings` and `shipment`.

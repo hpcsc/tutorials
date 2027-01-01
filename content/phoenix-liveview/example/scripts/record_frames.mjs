@@ -117,12 +117,9 @@ const scenarios = {
     await sleep(300);
   },
 
-  async announcements() {
-    await open("/announcements");
+  async clock() {
+    await open("/clock");
     await sleep(2100);
-    note('ShopWeb.AnnouncementLive.announce("Sale starts at 9") in another process');
-    rpc("ShopWeb.AnnouncementLive", "announce", '["Sale starts at 9"]');
-    await sleep(300);
   },
 
   async suppliers() {

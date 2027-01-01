@@ -18,7 +18,7 @@ defmodule ShopWeb.Router do
 
     live "/counter", CounterLive
     live "/stock", StockLive
-    live "/announcements", AnnouncementLive
+    live "/clock", ClockLive
     live "/ratings", RatingLive
     live "/shipment", ShipmentLive
     live "/logo", LogoUploadLive

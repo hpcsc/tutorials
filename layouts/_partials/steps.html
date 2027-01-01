@@ -1,0 +1,16 @@
+{{- $page := .page }}
+{{- $base := printf "steps/%s" .name }}
+{{- $still := $page.Resources.Get (printf "%s.svg" $base) }}
+{{- $source := $page.Resources.Get (printf "%s.json" $base) }}
+{{- if not (and $still $source ($page.Resources.Get (printf "%s.html" $base))) }}
+  {{- errorf "%s: %s needs a .json, a .html and a .svg file. Run task steps." $page.File.Path $base }}
+{{- else }}
+{{ printf "<!-- @steps:%s -->" .name | safeHTML }}
+{{- $data := $source.Content | transform.Unmarshal }}
+<div class="print-only">
+<figure class="fig"><div class="figs"><img src="{{ $still.RelPermalink }}" alt="{{ .alt }}" width="{{ $data.width }}" height="{{ $data.height }}"></div></figure>
+<ol class="steps-list">
+{{- range $data.steps }}<li>{{ .text }}{{ with .status }} {{ . }}{{ end }}</li>{{ end -}}
+</ol>
+</div>
+{{- end }}

@@ -21,7 +21,7 @@ term = ['html', 'print']
 [[module.mounts]]
 source = 'content'
 target = 'content'
-files = ['_index.md', '*/index.md', '*/images/*', '*/widgets.html', '*/app.js', '*/tutorial.css', 'series/_index.md', 'series/*/_index.md']
+files = ['_index.md', '*/index.md', '*/images/*', '*/steps/*', 'series/_index.md', 'series/*/_index.md']
 
 [markup.goldmark.renderer]
 unsafe = true

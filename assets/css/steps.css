@@ -1,0 +1,150 @@
+/* scripts/steps.mjs writes this file from the step-diagrams library. */
+.steps{--bg:light-dark(#ffffff,#10191e);--frame:light-dark(#f2f5f7,#16232a);--surface:light-dark(#ffffff,#121d23);--fg:light-dark(#121212,#eef2f4);--muted:light-dark(#5b646a,#9aa8b0);--line:light-dark(#d6dee2,#2b3b44);--accent:light-dark(#2e6f8e,#6fb3d4);--accent-ink:light-dark(#ffffff,#0b1418);--done:light-dark(#1c7a4b,#5cc48e);--warn:light-dark(#d3140c,#ff5a4f);--brand:light-dark(#e3120b,#ff4a3d);--slate:light-dark(#2e6f8e,#6fb3d4);--slate-tint:light-dark(#e3ecf0,#18303d);--red:light-dark(#d3140c,#ff5a4f);--red-tint:light-dark(#fdeceb,#3a1d1d);--green:light-dark(#1c7a4b,#5cc48e);--green-tint:light-dark(#e2f1e8,#15301f);--amber:light-dark(#a8620a,#f0b062);--amber-tint:light-dark(#fbefdb,#35290f);--violet:light-dark(#6a4fb3,#b6a1f0);--violet-tint:light-dark(#eeeaf8,#2a2342);--grey:light-dark(#5b646a,#9aa8b0);--grey-tint:light-dark(#eef1f3,#1f2c33);--sans:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+svg.diagram { color: var(--fg); }
+.diagram text { font-family: var(--sans); fill: var(--fg); font-size: 12px; }
+.diagram .t-small { fill: var(--muted); font-size: 11px; }
+.diagram .t-muted { fill: var(--muted); }
+.diagram .t-label { font-size: 13px; font-weight: 700; }
+.diagram .t-title { font-size: 15px; font-weight: 700; }
+.diagram .t-mono { font-family: var(--mono); font-size: 12px; }
+.diagram .t-code { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+.diagram .t-head { fill: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; }
+.diagram .t-mono-small { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); }
+.diagram .t-list { font-family: var(--mono); font-size: 10.5px; }
+.diagram .t-accent, .diagram .t-active { fill: var(--accent); font-weight: 700; }
+.diagram .t-done { fill: var(--done); font-weight: 700; }
+.diagram .t-failed { fill: var(--warn); font-weight: 700; }
+.diagram text.active { fill: var(--accent); font-weight: 700; }
+.diagram text.failed { fill: var(--warn); font-weight: 700; }
+
+.diagram rect.group, .diagram path.group { fill: var(--frame); stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; }
+.diagram rect.panel, .diagram path.panel { fill: var(--surface); stroke: var(--muted); stroke-width: 1.25; }
+.diagram rect.logical, .diagram path.logical { fill: none; stroke: var(--muted); stroke-width: 1.25; stroke-dasharray: 5 4; }
+.diagram rect.panel.active, .diagram path.panel.active { stroke: var(--accent); stroke-width: 2.4; }
+.diagram rect.solid { fill: var(--fg); stroke: none; }
+.diagram .rim { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+.diagram .t-ink { fill: var(--accent-ink); }
+.diagram .rule { stroke: var(--line); stroke-width: 1; }
+.diagram rect.stopped, .diagram path.stopped { stroke-dasharray: 6 5; }
+.diagram .panel.active + .rim { stroke: var(--accent); stroke-width: 2.4; }
+.diagram .stopped + .rim { opacity: 0.4; stroke-dasharray: 6 5; }
+
+.diagram .box .shape { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; transition: fill 0.3s, stroke 0.3s; }
+.diagram .box .icon { fill: var(--muted); }
+.diagram .box .box-title { font-size: 14px; font-weight: 700; }
+.diagram .box .box-sub { font-size: 12px; fill: var(--muted); }
+.diagram .box.logical .shape { fill: none; stroke: var(--muted); stroke-dasharray: 5 4; }
+.diagram .box.solid .shape { fill: var(--fg); stroke: var(--fg); stroke-dasharray: none; }
+.diagram .box.active .shape, .diagram .box.filled .shape { fill: var(--accent); stroke: var(--accent); stroke-dasharray: none; }
+.diagram .box.failed .shape { fill: var(--warn); stroke: var(--warn); stroke-dasharray: none; }
+.diagram .box.solid text, .diagram .box.filled text, .diagram .box.active text, .diagram .box.failed text { fill: var(--accent-ink); }
+.diagram .box.solid .icon, .diagram .box.filled .icon, .diagram .box.active .icon, .diagram .box.failed .icon { fill: var(--accent-ink); }
+.diagram .box.solid .rim, .diagram .box.filled .rim, .diagram .box.active .rim, .diagram .box.failed .rim { stroke: var(--accent-ink); }
+.diagram .box.stopped .shape { stroke-dasharray: 5 4; }
+.diagram .stopped { opacity: 0.4; transition: opacity 0.4s; }
+
+.diagram .edge { fill: none; stroke: var(--fg); stroke-width: 2; transition: stroke-width 0.3s, opacity 0.3s; }
+.diagram .arrow.thick .edge { stroke-width: 3; }
+.diagram .edge.dashed { stroke-dasharray: 5 4; }
+.diagram .arrow:not(.active) .edge { opacity: 0.65; }
+.diagram .arrow.active .edge { stroke-width: 2.4; }
+.diagram .arrow.thick.active .edge { stroke-width: 3.8; }
+.diagram .arrow text { fill: var(--muted); font-size: 11px; }
+.diagram .arrow.active text { fill: var(--fg); font-weight: 600; }
+.diagram .head { fill: var(--fg); }
+.diagram .dot { fill: var(--accent); }
+.diagram .opens { cursor: pointer; }
+.diagram .opens:focus { outline: none; }
+.diagram .box.opens:hover .shape, .diagram .box.opens:focus-visible .shape, .diagram rect.opens:hover, .diagram rect.opens:focus-visible { stroke: var(--accent); stroke-width: 2.4; }
+.diagram .open-mark { pointer-events: none; }
+.diagram .open-mark circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.2; }
+.diagram .open-mark path { stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; }
+.diagram .callout rect { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+.diagram .callout text { font-size: 11.5px; }
+.diagram .callout-line { stroke: var(--accent); stroke-width: 1.5; }
+.diagram .callout-point { fill: var(--accent); }
+.diagram .callout.warning rect, .diagram .callout.warning .callout-line { stroke: var(--warn); }
+.diagram .callout.warning .callout-point { fill: var(--warn); }
+.diagram .badge.crash circle { fill: var(--warn); stroke: var(--surface); stroke-width: 2; }
+.diagram .badge.crash path { fill: var(--accent-ink); }
+.diagram .badge.lost circle { fill: var(--surface); stroke: var(--warn); stroke-width: 1.5; }
+.diagram .badge.lost path { stroke: var(--warn); stroke-width: 2; stroke-linecap: round; }
+.diagram .arrow .message rect { fill: var(--accent); }
+.diagram .arrow .message text, .diagram .arrow.active .message text { font-family: var(--mono); font-size: 10px; font-weight: 600; fill: var(--accent-ink); }
+.diagram .arrow .number circle { fill: var(--fg); stroke: var(--bg); stroke-width: 2; }
+.diagram .arrow .number text, .diagram .arrow.active .number text { font-size: 11.5px; font-weight: 700; fill: var(--bg); }
+
+.diagram .bracket path { fill: none; stroke: var(--fg); stroke-width: 1.4; }
+.diagram .bracket .bracket-label { font-size: 12px; font-weight: 700; }
+.diagram .bracket .bracket-sub { font-size: 11px; fill: var(--muted); }
+.diagram .bracket.active path { stroke-width: 2.4; }
+
+.diagram .changed { animation: fade-in 0.7s ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram .moving { display: none; }
+  .diagram .changed { animation: none; }
+  .diagram .box .shape, .diagram .edge, .diagram .stopped { transition: none; }
+}
+
+.diagram .arrow.c-slate .edge { stroke: var(--slate); }
+.diagram .m-slate { fill: var(--slate); }
+.diagram .arrow.c-slate .dot, .diagram .arrow.c-slate .message rect, .diagram .arrow.c-slate .number circle { fill: var(--slate); }
+.diagram .box.tone-slate .shape { fill: var(--slate-tint); stroke: var(--slate); }
+.diagram .box.tone-slate .icon { fill: var(--slate); }
+.diagram .box.tone-slate.active .shape, .diagram .box.tone-slate.filled .shape, .diagram .box.tone-slate.solid .shape { fill: var(--slate); stroke: var(--slate); }
+.diagram .box.tone-slate.active .icon, .diagram .box.tone-slate.filled .icon, .diagram .box.tone-slate.solid .icon { fill: var(--accent-ink); }
+.diagram .box.tone-slate.failed .shape { fill: var(--warn); stroke: var(--warn); }
+.diagram .bracket.c-slate path { stroke: var(--slate); }
+.diagram .bracket.c-slate .bracket-label { fill: var(--slate); }
+.diagram .arrow.c-red .edge { stroke: var(--red); }
+.diagram .m-red { fill: var(--red); }
+.diagram .arrow.c-red .dot, .diagram .arrow.c-red .message rect, .diagram .arrow.c-red .number circle { fill: var(--red); }
+.diagram .box.tone-red .shape { fill: var(--red-tint); stroke: var(--red); }
+.diagram .box.tone-red .icon { fill: var(--red); }
+.diagram .box.tone-red.active .shape, .diagram .box.tone-red.filled .shape, .diagram .box.tone-red.solid .shape { fill: var(--red); stroke: var(--red); }
+.diagram .box.tone-red.active .icon, .diagram .box.tone-red.filled .icon, .diagram .box.tone-red.solid .icon { fill: var(--accent-ink); }
+.diagram .box.tone-red.failed .shape { fill: var(--warn); stroke: var(--warn); }
+.diagram .bracket.c-red path { stroke: var(--red); }
+.diagram .bracket.c-red .bracket-label { fill: var(--red); }
+.diagram .arrow.c-green .edge { stroke: var(--green); }
+.diagram .m-green { fill: var(--green); }
+.diagram .arrow.c-green .dot, .diagram .arrow.c-green .message rect, .diagram .arrow.c-green .number circle { fill: var(--green); }
+.diagram .box.tone-green .shape { fill: var(--green-tint); stroke: var(--green); }
+.diagram .box.tone-green .icon { fill: var(--green); }
+.diagram .box.tone-green.active .shape, .diagram .box.tone-green.filled .shape, .diagram .box.tone-green.solid .shape { fill: var(--green); stroke: var(--green); }
+.diagram .box.tone-green.active .icon, .diagram .box.tone-green.filled .icon, .diagram .box.tone-green.solid .icon { fill: var(--accent-ink); }
+.diagram .box.tone-green.failed .shape { fill: var(--warn); stroke: var(--warn); }
+.diagram .bracket.c-green path { stroke: var(--green); }
+.diagram .bracket.c-green .bracket-label { fill: var(--green); }
+.diagram .arrow.c-amber .edge { stroke: var(--amber); }
+.diagram .m-amber { fill: var(--amber); }
+.diagram .arrow.c-amber .dot, .diagram .arrow.c-amber .message rect, .diagram .arrow.c-amber .number circle { fill: var(--amber); }
+.diagram .box.tone-amber .shape { fill: var(--amber-tint); stroke: var(--amber); }
+.diagram .box.tone-amber .icon { fill: var(--amber); }
+.diagram .box.tone-amber.active .shape, .diagram .box.tone-amber.filled .shape, .diagram .box.tone-amber.solid .shape { fill: var(--amber); stroke: var(--amber); }
+.diagram .box.tone-amber.active .icon, .diagram .box.tone-amber.filled .icon, .diagram .box.tone-amber.solid .icon { fill: var(--accent-ink); }
+.diagram .box.tone-amber.failed .shape { fill: var(--warn); stroke: var(--warn); }
+.diagram .bracket.c-amber path { stroke: var(--amber); }
+.diagram .bracket.c-amber .bracket-label { fill: var(--amber); }
+.diagram .arrow.c-violet .edge { stroke: var(--violet); }
+.diagram .m-violet { fill: var(--violet); }
+.diagram .arrow.c-violet .dot, .diagram .arrow.c-violet .message rect, .diagram .arrow.c-violet .number circle { fill: var(--violet); }
+.diagram .box.tone-violet .shape { fill: var(--violet-tint); stroke: var(--violet); }
+.diagram .box.tone-violet .icon { fill: var(--violet); }
+.diagram .box.tone-violet.active .shape, .diagram .box.tone-violet.filled .shape, .diagram .box.tone-violet.solid .shape { fill: var(--violet); stroke: var(--violet); }
+.diagram .box.tone-violet.active .icon, .diagram .box.tone-violet.filled .icon, .diagram .box.tone-violet.solid .icon { fill: var(--accent-ink); }
+.diagram .box.tone-violet.failed .shape { fill: var(--warn); stroke: var(--warn); }
+.diagram .bracket.c-violet path { stroke: var(--violet); }
+.diagram .bracket.c-violet .bracket-label { fill: var(--violet); }
+.diagram .arrow.c-grey .edge { stroke: var(--grey); }
+.diagram .m-grey { fill: var(--grey); }
+.diagram .arrow.c-grey .dot, .diagram .arrow.c-grey .message rect, .diagram .arrow.c-grey .number circle { fill: var(--grey); }
+.diagram .box.tone-grey .shape { fill: var(--grey-tint); stroke: var(--grey); }
+.diagram .box.tone-grey .icon { fill: var(--grey); }
+.diagram .box.tone-grey.active .shape, .diagram .box.tone-grey.filled .shape, .diagram .box.tone-grey.solid .shape { fill: var(--grey); stroke: var(--grey); }
+.diagram .box.tone-grey.active .icon, .diagram .box.tone-grey.filled .icon, .diagram .box.tone-grey.solid .icon { fill: var(--accent-ink); }
+.diagram .box.tone-grey.failed .shape { fill: var(--warn); stroke: var(--warn); }
+.diagram .bracket.c-grey path { stroke: var(--grey); }
+.diagram .bracket.c-grey .bracket-label { fill: var(--grey); }

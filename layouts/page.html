@@ -1,6 +1,5 @@
 {{ define "main" }}
-{{- $widgets := partial "widgets.html" . }}
-{{- $body := partial "tutorial-body.html" (dict "page" . "widgets" $widgets) }}
+{{- $body := partial "tutorial-body.html" (dict "page" .) }}
 {{- $part := partial "series-part.html" . }}
 {{ partial "printer.html" "Print this tutorial" }}
 <header class="band top">
@@ -22,13 +21,9 @@
     <p class="deck">{{ . }}</p>
     {{- end }}
     <div class="intro">{{ replaceRE `(?s)<h1[^>]*>.*?</h1>\s*` "" .Summary | safeHTML }}</div>
-    {{- if $widgets }}
-    <p class="online print-only">The interactive version of this tutorial, with its models and widgets, is at <a href="{{ .Permalink }}">{{ .Permalink }}</a>.</p>
-    {{- end }}
+    <p class="online print-only">This tutorial is online at <a href="{{ .Permalink }}">{{ .Permalink }}</a>.</p>
   </div>
 </header>
-
-{{ with index $widgets "desk" }}{{ . }}{{ end }}
 
 <div class="layout">
   <nav class="toc" aria-label="Sections"><ol>{{ partial "contents.html" (dict "page" . "deep" $body.deep) }}</ol></nav>
@@ -53,10 +48,9 @@
     </nav>
   </main>
 </div>
-<footer><p>The code on this page comes from the example project. The project compiles without warnings and its tests pass with the versions above.</p></footer>
 <script src="{{ (resources.Get "js/page.js" | fingerprint).RelPermalink }}"></script>
 <script src="{{ (resources.Get "js/print.js" | fingerprint).RelPermalink }}"></script>
-{{- with .Resources.Get "app.js" }}
-<script src="{{ (. | fingerprint).RelPermalink }}"></script>
+{{- if $body.steps }}
+<script src="{{ (resources.Get "js/steps.js" | fingerprint).RelPermalink }}"></script>
 {{- end }}
 {{ end }}

@@ -8,7 +8,7 @@ This document explains each step and the reason for each rule. For how to use th
 
 1. [The Path From Markdown to Paper](#1-the-path-from-markdown-to-paper)
 2. [Two Output Formats](#2-two-output-formats)
-3. [A Widget on Paper](#3-a-widget-on-paper)
+3. [A Step Diagram on Paper](#3-a-step-diagram-on-paper)
 4. [One Page for Many Tutorials](#4-one-page-for-many-tutorials)
 5. [The Print Styles](#5-the-print-styles)
 6. [The Print Script of the Browser](#6-the-print-script-of-the-browser)
@@ -22,7 +22,7 @@ This document explains each step and the reason for each rule. For how to use th
 
 ```mermaid
 flowchart LR
-    md["content/TUTORIAL/index.md<br>content/TUTORIAL/widgets.html"] --> hugo["Hugo build"]
+    md["content/TUTORIAL/index.md<br>content/TUTORIAL/steps/"] --> hugo["Hugo build"]
     hugo --> page["Tutorial page<br>/TUTORIAL/"]
     hugo --> print["Print pages<br>/print/..."]
     page -->|"print command of the browser"| paper["Paper, or a PDF file<br>from the browser"]
@@ -40,8 +40,8 @@ flowchart LR
 | `layouts/_partials/book-part.html` | Writes one tutorial on a print page |
 | `layouts/_partials/book-links.html` | Changes the ids and the links of one tutorial, so that the tutorials on one page do not collide |
 | `layouts/_partials/book-sections.html` | Writes the numbered sections of one tutorial for a list of contents |
-| `layouts/_partials/tutorial-body.html` | Puts each widget, or its print form, in place of its marker |
-| `layouts/_partials/print-widget.html` | Writes the print form of a widget: a note, and an image when the widget has one |
+| `layouts/_partials/steps.html` | Writes the print form of a step diagram: an image and a list of the steps |
+| `layouts/_partials/tutorial-body.html` | Puts the player of a step diagram before its print form, on the tutorial page only |
 | `layouts/_partials/printer.html` | The print button |
 | `layouts/_partials/table.html` | The markup of a table, for both output formats |
 | `assets/css/base.css` | The print styles, the page sizes and the page number |
@@ -85,41 +85,24 @@ Hugo uses the same markup hooks for both output formats, with one exception. In 
 
 `layouts/_markup/render-table.print.html` is the table hook for the format `print`. Both hooks call the partial `table.html`, so both formats write the same tables.
 
-## 3. A Widget on Paper
+## 3. A Step Diagram on Paper
 
-A widget is interactive, so paper cannot show it. `tutorial-body.html` writes a print form after each widget. `print-widget.html` makes the print form, inside `<div class="print-only">`:
+The player of a step diagram needs a click for each step, so paper cannot show it. `steps.html` writes a print form for each step diagram, inside `<div class="print-only">`. The print form has one image of the diagram, and a numbered list with the text of each step:
 
 ```mermaid
 flowchart TD
-    marker["A widget marker in index.md"] --> body["tutorial-body.html"]
-    body -->|"tutorial page"| both["The widget<br>and its print form"]
-    body -->|"print page, book mode"| only["The print form only"]
-    both --> styles["On paper, the print styles hide the widget<br>and show the print form"]
-    styles --> form
-    only --> form["The print form, from print-widget.html"]
-    form --> image{"Has the widget<br>data-print-image?"}
-    image -->|"yes"| figure["The static image,<br>then the note"]
-    image -->|"no"| noteText["The note: the title<br>and the online address"]
+    image["An image steps/NAME.svg in index.md"] --> hook["render-image.html calls steps.html"]
+    hook --> form["The print form: steps/NAME.svg,<br>and the texts from steps/NAME.json"]
+    hook --> marker["A marker for the player"]
+    marker --> body["tutorial-body.html"]
+    body -->|"tutorial page"| both["The player from steps/NAME.html"]
+    body -->|"print page, book mode"| none["No player"]
+    both --> styles["On paper, the print styles hide the player<br>and show the print form"]
 ```
 
-The note takes these values from the HTML of the widget:
+On the screen, `.print-only` is hidden. A print page writes no player, only the print forms, so the class `.book` shows them on the screen too. A print page loads no `steps.js`.
 
-| Value | From |
-| --- | --- |
-| The title | The first `h2`, `h3` or `h4` |
-| The address | The address of the tutorial, and the first `id` of the widget as the fragment |
-| The image | The attribute `data-print-image`, a path in the folder of the tutorial |
-| The text of the image for a screen reader | The attribute `data-print-alt` |
-
-On the screen, `.print-only` is hidden. A print page writes no widget, only the print forms, so the class `.book` shows them on the screen too.
-
-A print page writes no widget for two reasons. The widgets of two tutorials can use the same ids, for example `desk` and `model`. The script of each tutorial also finds its elements by id, so two scripts on one page find the wrong elements. A print page loads no `app.js`.
-
-The loan flow widget of the Commanded tutorial draws a diagram that the text needs. Its root element has a print image:
-
-```html
-<figure class="w seqbox" id="seq" data-print-image="images/loan-flow.svg" data-print-alt="The loan flow in two cases ...">
-```
+The marker has a reason. `section-links.html` turns each `Section N` in the HTML into a link. The player holds its steps as JSON, and a link inside that JSON breaks it. `tutorial-body.html` therefore puts the player into the page after that change.
 
 ## 4. One Page for Many Tutorials
 
@@ -178,13 +161,13 @@ flowchart TD
 | Rule | Selector and declaration | Why |
 | --- | --- | --- |
 | Light colours | `:root,:root[data-theme]{color-scheme:light}` | Each colour variable holds two values in `light-dark()`. The light value prints on white paper, also when the reader uses the dark theme. |
-| Hide the parts for the screen | `.theme,.printer,.toc,.pager,.copy,.desk,.w,.dots,.crumb,.screen-only,footer{display:none!important}` | Buttons, the rail and the widgets have no use on paper |
-| Show the print forms | `.print-only{display:block}` | The notes and the print images of the widgets |
+| Hide the parts for the screen | `.theme,.printer,.toc,.pager,.copy,.steps,.dots,.crumb,.screen-only{display:none!important}` | Buttons, the rail and the players have no use on paper |
+| Show the print forms | `.print-only{display:block}` | The images and the step lists of the step diagrams |
 | One column | `.layout,.book-body{display:block;...}` | The page is narrower than the screen |
 | Wrap code | `.code pre{white-space:pre-wrap;font-size:8pt;line-height:1.4}` | A scroll box cuts long lines on paper. The line box of `pre` uses the font size and the line height of `pre`, so a small `code` inside a large `pre` still gets tall lines. |
 | Print backgrounds | `print-color-adjust:exact` on code, the about box and the summary of a deep dive | By default, a browser prints no backgrounds |
 | Wide tables and images | `.tw,.figs{overflow:visible}`, `.figs img{min-width:0}`, `td:first-child code{white-space:normal}` | A scroll box cuts the content on paper |
-| Page breaks | `h2,h3,h4,summary{break-after:avoid}`, `tr,figure,.print-note{break-inside:avoid}`, `.book-part{break-before:page}` | A heading stays with its text, and each tutorial starts on a new sheet |
+| Page breaks | `h2,h3,h4,summary{break-after:avoid}`, `tr,figure{break-inside:avoid}`, `.book-part{break-before:page}` | A heading stays with its text, and each tutorial starts on a new sheet |
 | Headings | `h1,h2,h3{white-space:break-spaces}`, `h2{display:block}` | Chrome keeps each space of a heading in the outline (section 8) |
 | Deep dives | `details.deep>summary::before{display:none}` | The open and close sign has no use on paper |
 
@@ -225,7 +208,7 @@ The site has the same table layout for a narrow screen, in `@media(max-width:600
 | `.printer` | The print button beside the theme button |
 | `.print-link` | The links to the print pages on the series page and the home page |
 | `.print-only`, `.book .print-only` | Hidden on a tutorial page, visible on a print page |
-| `.print-note`, `.online` | The note of a widget, and the line with the online address |
+| `.steps-list`, `.online` | The list of the steps of a diagram, and the line with the online address |
 | `.book .in`, `.book-body`, `.book-part`, `.book-contents` | The layout of a print page on the screen |
 
 ## 6. The Print Script of the Browser
@@ -295,10 +278,10 @@ Chrome takes the text of each entry from the layout of the heading, not from the
 
 | Heading on the page | Entry in the outline |
 | --- | --- |
-| A flex `h2`, with a space between the number and the title | `1Five Ideas That Change How You Write Code` |
+| A flex `h2`, with a space between the number and the title | `1What Elixir Is` |
 | A title that wraps to a second line | `When to Use a Process in Elixir,and When a Module Is Enough` |
 | `white-space: break-spaces`, with the space before a title that starts with code | `3do ... end in Detail` |
-| `white-space: break-spaces`, the space inside `.num`, and `display: block` | `1 Five Ideas That Change How You Write Code` |
+| `white-space: break-spaces`, the space inside `.num`, and `display: block` | `1 What Elixir Is` |
 
 Therefore the print styles give the headings `white-space: break-spaces`, and `render-heading.html` puts the space after the number inside the number element. On the screen, the space is at the end of a line in a flex item, so it takes no width.
 
@@ -337,7 +320,7 @@ To start the workflow, a person needs the right to run workflows in the reposito
 
 - Chrome cannot write the page number of each part in the list of contents, because it does not support `target-counter()`. The entries of the list and of the outline are links.
 - At the phone size, a diagram keeps its layout, so the reader must zoom to read its labels.
-- On paper, a widget is a note. Only a widget with `data-print-image` gives content to the paper.
+- On paper, a step diagram shows one step as an image. The list gives the other steps as text only.
 - At the phone size, a table row that does not fit on the rest of a page moves to the next page, and leaves a gap.
 - Only Chrome printed the pages in the tests. Another browser can give other page breaks, and a browser with no support for margin boxes prints no page numbers.
 
@@ -347,6 +330,6 @@ After a change to the print styles, the print layouts or the script, do these ch
 
 1. Run `task build`. A warning stops the build.
 2. Open `/print/series/elixir-from-another-language/` in Chrome. Then open it again with `?phone` at the end.
-3. Open the print preview of a tutorial page and of a print page, and look at a deep dive, a table, a code block and a widget note.
+3. Open the print preview of a tutorial page and of a print page, and look at a deep dive, a table, a code block and a step diagram.
 4. Run `task pdf`, and open one A4 file and one phone file. Look at the outline in the side panel of the PDF reader.
 5. On a print page with many tutorials, check that no id repeats, and that each link that starts with `#` has a target on the page.

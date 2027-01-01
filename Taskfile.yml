@@ -23,6 +23,11 @@ tasks:
       - task: build
       - sh scripts/print-pdf.sh
 
+  steps:
+    desc: Check the step diagrams in content/*/steps/*.json, and write their players and images. Needs Node, and STEP_DIAGRAMS with the path of a clone of hpcsc/step-diagrams. One tutorial only, for example task steps -- oban
+    cmds:
+      - node scripts/steps.mjs {{.CLI_ARGS}}
+
   clean:
     desc: Delete the build output and the PDF files
     cmds:

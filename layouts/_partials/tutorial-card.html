@@ -4,7 +4,7 @@
 {{- end }}
 
 {{- $content := string .Content }}
-{{- $widgetCount := len (findRE `<!-- @\S+ -->` $content) }}
+{{- $stepsCount := len (findRE `<!-- @steps:\S+ -->` $content) }}
 {{- $deepCount := len (findRE `<details class="deep"` $content) }}
 
 {{- $summary := index (findRE `(?s)<p>.*?</p>` .Summary 1) 0 | default "" }}
@@ -27,7 +27,7 @@
   <p class="facts">
     <span><b>{{ .ReadingTime }}</b> min</span>
     <span><b>{{ len $sections }}</b> {{ cond (eq (len $sections) 1) "section" "sections" }}</span>
-    {{- with $widgetCount }}<span><b>{{ . }}</b> {{ cond (eq . 1) "widget" "widgets" }}</span>{{ end }}
+    {{- with $stepsCount }}<span><b>{{ . }}</b> {{ cond (eq . 1) "step diagram" "step diagrams" }}</span>{{ end }}
     {{- with $deepCount }}<span><b>{{ . }}</b> {{ cond (eq . 1) "deep dive" "deep dives" }}</span>{{ end }}
   </p>
 </li>

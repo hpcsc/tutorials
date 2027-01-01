@@ -1,7 +1,6 @@
 {{- $page := .page }}
 {{- $slug := $page.File.ContentBaseName }}
-{{- $widgets := partial "widgets.html" $page }}
-{{- $body := partial "tutorial-body.html" (dict "page" $page "widgets" $widgets "book" true) }}
+{{- $body := partial "tutorial-body.html" (dict "page" $page "book" true) }}
 {{- $part := partial "series-part.html" $page }}
 {{- $intro := replaceRE `(?s)<h1[^>]*>.*?</h1>\s*` "" $page.Summary }}
 {{- $links := dict "slug" $slug "slugs" .slugs }}
@@ -16,7 +15,7 @@
       <p class="deck">{{ . }}</p>
       {{- end }}
       <div class="intro">{{ partial "book-links.html" (merge $links (dict "html" $intro)) | safeHTML }}</div>
-      <p class="online">The interactive version of this tutorial, with its models and widgets, is at <a href="{{ $page.Permalink }}">{{ $page.Permalink }}</a>.</p>
+      <p class="online">This tutorial is online at <a href="{{ $page.Permalink }}">{{ $page.Permalink }}</a>.</p>
       {{- if .contents }}
       <nav class="book-contents" aria-label="Sections">
         <h2>Contents</h2>

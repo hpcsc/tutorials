@@ -1,6 +1,6 @@
 # Tutorials
 
-A Hugo site of interactive tutorials. Each tutorial is one page with an example project, a live model of the example, and widgets beside the text.
+A Hugo site of tutorials. Each tutorial is one page that a reader can follow with nothing else: it starts from zero, shows all the code that it needs, and explains the mechanisms with diagrams.
 
 ## Run the Site
 
@@ -16,6 +16,7 @@ task serve
 | `task serve` | Serves the site at <http://localhost:1313/> and reloads the page when a file changes |
 | `task build` | Builds the site into `public/`. A warning from Hugo stops the build. |
 | `task pdf` | Builds the site, then prints each print page to a PDF file in `pdf/` (section Print the Tutorials) |
+| `task steps` | Checks the step diagrams, and writes their players and images (section Step Diagrams) |
 | `task clean` | Deletes the build output and the PDF files |
 
 `task build BASE_URL=https://example.org/` builds the site for a host at that URL.
@@ -48,7 +49,7 @@ Each tutorial also has a print page at `/print/<tutorial>/`. The PDF files come 
 On paper, a tutorial has these differences from the page on the screen:
 
 - The colours are the light colours, also when the reader uses the dark theme.
-- The model band, the widgets, the contents rail and the buttons are not printed. In place of each widget, a note gives its title and its address online. A widget can give a static image for print (section Widgets).
+- The contents rail and the buttons are not printed. In place of the player of a step diagram, the paper shows one image of the diagram and a numbered list of its steps.
 - Each deep dive is open.
 - Long code lines wrap, and wide tables use the width of the page.
 - Each page has its number at the bottom.
@@ -93,11 +94,12 @@ When you start the workflow with **release** selected, it also replaces the GitH
 | `Taskfile.yml` | The tasks to serve, build and clean the site, and to make the PDF files |
 | `.github/workflows/deploy.yml` | The deploy to GitHub Pages |
 | `.github/workflows/pdf.yml` | The PDF files, as an artifact of the run and, when you select it, on the release `pdf` |
+| `scripts/steps.mjs` | Checks the step diagrams, and writes their players, their images, and the style and the script of the player |
 | `scripts/print-pdf.sh` | Prints each print page to a PDF file with headless Chrome |
 | `docs/print-pages-and-pdf-files.md` | How the print pages, the print styles and the PDF files work |
 | `layouts/baseof.html` | The head of each page: the fonts and the shared CSS |
 | `layouts/home.html` | A band for each series, then the catalog: a search field, the topic filters and a card for each tutorial, in the order of `weight` |
-| `layouts/page.html` | A tutorial page: the title band, the model band, the contents rail, the sections and the links to the previous and next tutorial. In a series, the title band has a numbered link to each part. |
+| `layouts/page.html` | A tutorial page: the title band, the contents rail, the sections and the links to the previous and next tutorial. In a series, the title band has a numbered link to each part. |
 | `layouts/term.html` | The page of a series: its parts in order |
 | `layouts/page.print.html`, `layouts/term.print.html`, `layouts/home.print.html` | The print pages of one tutorial, one series and all tutorials. The output format `print` in `hugo.toml` puts them under `/print/`. |
 | `layouts/_partials/book.html` | A print page: the list of contents, then each tutorial |
@@ -106,6 +108,7 @@ When you start the workflow with **release** selected, it also replaces the GitH
 | `layouts/_partials/` | The steps that turn the Markdown into the sections of a tutorial page |
 | `layouts/_markup/` | How the page shows headings, code blocks, images and tables |
 | `assets/css/base.css` | The styles of the home page and the styles that all tutorials share |
+| `assets/css/steps.css`, `assets/js/steps.js` | The style and the script of the step diagrams. `task steps` writes both files. |
 | `assets/js/page.js` | The copy buttons, the contents rail and the deep dives |
 | `assets/js/home.js` | The search and the topic filters of the home page |
 | `assets/js/theme.js` | The button that switches between the light and dark themes |
@@ -123,10 +126,14 @@ Make a folder in `content/` with these files:
 | --- | --- |
 | `index.md` | The tutorial |
 | `images/` | The SVG diagrams |
-| `widgets.html` | The model band and the widgets, each after a `<!-- @name -->` marker |
-| `app.js` | The script of the model and the widgets |
-| `tutorial.css` | The styles of this tutorial only |
-| The example project | Any folder name. The site does not read it. |
+| `steps/` | The step diagrams (section Step Diagrams) |
+| The example project | Optional, with any folder name. Its tests check the code blocks of the tutorial. The site does not publish it, so the text must not refer to it. |
+
+### What a Reader Needs
+
+- **Start from zero.** The first section explains the problem, the idea and the smallest code that shows it, with one simple picture. It explains each word of the subject before the text uses it. Large examples and comparisons with other languages come later.
+- **Make the page independent.** The reader has only the page. Each module that the text uses is on the page, or one sentence says what it does. A link to another tutorial gives more detail, and a reader can skip it.
+- **Use a diagram when a picture helps.** A static SVG shows a structure. A step diagram shows a mechanism that changes over time. A table or a sentence is enough for a fact.
 
 ### The Front Matter
 
@@ -165,7 +172,7 @@ The home page shows a band for each series, with the parts in the order of `weig
 Hugo makes the card from the tutorial, with no more front matter:
 
 - The card shows the title, the `deck` and the first paragraph before `<!--more-->`.
-- The facts are the reading time and the counts of numbered sections, widget markers and deep dives.
+- The facts are the reading time and the counts of numbered sections, step diagrams and deep dives.
 - The search reads the title, the `deck`, the text, the topics and the section titles.
 
 ### The Markdown
@@ -181,24 +188,31 @@ The site reads the Markdown in these ways:
 - The text `Section N` or `section N` becomes a link to section N.
 - A link to `../other-tutorial/index.md#heading` becomes a link to that page. If that page does not exist, the build stops with an error.
 
-### Widgets
+### Step Diagrams
 
-To put a widget into the text, write its marker on its own line, with an empty line before and after it:
+A step diagram shows a mechanism one step at a time. The reader selects **Next**, or **Play** to see all steps. The [step-diagrams](https://github.com/hpcsc/step-diagrams) library draws it from a JSON file. To add one:
 
-```markdown
-<!-- @w-json -->
-```
+1. Write `content/<tutorial>/steps/<name>.json`. The [format](https://github.com/hpcsc/step-diagrams/blob/main/docs/format.md) of the library describes each field. The `id` of the diagram must be `<name>`.
+2. Build the diagram. `STEP_DIAGRAMS` is the path of a clone of the library:
 
-GitHub does not show the marker. The site puts the widget from `widgets.html` in its place. If a marker has no widget, the build stops with an error.
+   ```console
+   STEP_DIAGRAMS=../step-diagrams task steps -- <tutorial>
+   ```
 
-The widget `desk` is special. The page shows it in the model band below the title.
+3. Put the image into the text, on its own line. Use the `label` of the diagram as its text:
 
-The site does not show Mermaid blocks. Put a widget marker before the Mermaid block. GitHub then shows the diagram, and the site shows the widget.
+   ```markdown
+   ![The label of the diagram](steps/<name>.svg)
+   ```
 
-A print does not show the widgets. In place of each widget, it prints a note with the title of the widget, from its first `h2`, `h3` or `h4`, and the address of the widget, from the first `id`. If the text needs the content of a widget, give the root element of the widget a static image for print:
+4. Commit the `.json` file and the two files that the task wrote.
 
-```html
-<figure class="w seqbox" id="seq" data-print-image="images/loan-flow.svg" data-print-alt="The loan flow in two cases ...">
-```
+| File | What it is for |
+| --- | --- |
+| `<name>.json` | The source. The print pages also read the texts of the steps from it. |
+| `<name>.html` | The player. The site puts it in place of the image. |
+| `<name>.svg` | One step as an image, for GitHub and for print. It shows the last step, or the step that `"still": <number>` in the JSON file gives. |
 
-`data-print-image` is the path of an image in the folder of the tutorial, and `data-print-alt` is its text for a screen reader. The print shows the image above the note. If the image does not exist, the build stops with an error.
+`task steps` also writes `assets/css/steps.css` and `assets/js/steps.js` from the library, so that the site itself does not need the library or Node.
+
+The site does not show Mermaid blocks.

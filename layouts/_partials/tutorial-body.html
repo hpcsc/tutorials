@@ -1,16 +1,14 @@
 {{- $page := .page }}
-{{- $widgets := .widgets }}
 {{- $book := .book | default false }}
 {{- $html := partial "section-links.html" (dict "page" $page "html" (string $page.ContentWithoutSummary)) }}
 
-{{- range findRESubmatch `<!-- @(\S+) -->` $html }}
-  {{- if not (index $widgets (index . 1)) }}
-    {{- errorf "%s: the marker %q has no widget in widgets.html" $page.File.Path (index . 0) }}
+{{- $steps := findRESubmatch `<!-- @steps:(\S+) -->` $html }}
+{{- range $steps }}
+  {{- $player := "" }}
+  {{- if not $book }}
+    {{- $player = printf `<figure class="steps">%s</figure>` ($page.Resources.Get (printf "steps/%s.html" (index . 1))).Content }}
   {{- end }}
-{{- end }}
-{{- range $name, $widget := $widgets }}
-  {{- $print := partial "print-widget.html" (dict "page" $page "widget" $widget) }}
-  {{- $html = replace $html (printf "<!-- @%s -->" $name) (cond $book $print (printf "%s%s" $widget $print)) }}
+  {{- $html = replace $html (index . 0) $player }}
 {{- end }}
 
 {{- $deep := slice }}
@@ -30,4 +28,4 @@
     {{- $sections = printf "%s<section id=\"%s\" aria-labelledby=\"%s-h\">%s</section>\n" $sections $id $id $rest }}
   {{- end }}
 {{- end }}
-{{- return dict "about" (index $parts 0 | safeHTML) "sections" ($sections | safeHTML) "deep" $deep }}
+{{- return dict "about" (index $parts 0 | safeHTML) "sections" ($sections | safeHTML) "deep" $deep "steps" (gt (len $steps) 0) }}

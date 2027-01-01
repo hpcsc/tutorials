@@ -1,3 +1,6 @@
+{{- if hasPrefix .Destination "steps/" }}
+  {{- partial "steps.html" (dict "page" .Page "name" (strings.TrimSuffix ".svg" (strings.TrimPrefix "steps/" .Destination)) "alt" .PlainText) }}
+{{- else }}
 {{- with .Page.Resources.Get .Destination }}
   {{- $size := "" }}
   {{- with findRESubmatch `<svg[^>]*\swidth="(\d+)"\s+height="(\d+)"` .Content 1 }}
@@ -6,4 +9,5 @@
 <figure class="fig"><div class="figs"><img src="{{ .RelPermalink }}" alt="{{ $.PlainText }}"{{ $size | safeHTMLAttr }}></div></figure>
 {{- else }}
   {{- errorf "%s: no image at %q" .Page.File.Path .Destination }}
+{{- end }}
 {{- end }}

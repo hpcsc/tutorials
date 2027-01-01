@@ -173,14 +173,14 @@ def n(value):
     return f"{value:,}"
 
 
-# 1. The supervision tree of the example
+# 1. The supervision tree of the depot
 s = Svg(
-    956, 470,
-    "The supervision tree of the example node Depot, with its three problems.",
-    f"The supervision tree of the example node. Depot.Supervisor, with the strategy one_for_one, has six children: the Registry Depot.Parcels, the DynamicSupervisor Depot.ParcelSupervisor with about {parcels} Depot.Parcel processes under it, Depot.RateTable, Depot.Quotes, Depot.Mailer and Depot.Traffic. Every 10 ms, Depot.Traffic starts a parcel, calls Depot.Quotes for a price and casts a message to Depot.Mailer. Problem 1 is on Depot.Mailer: it calls Depot.MailServer.send_email/2, which takes 20 ms for each email, so its mailbox grows. Problem 2 is on Depot.Quotes: its cache keeps one entry for each request, because the key holds the time of the request. Problem 3 is on Depot.RateTable: it reads the rates file through :file_server_2, the file does not exist, and it tries again at once, with no delay. Depot.RateTable owns the ETS table :depot_rates, and Depot.Quotes reads the rates from it.",
+    956, 372,
+    "The supervision tree of the application Depot.",
+    f"The supervision tree of the depot. Depot.Supervisor, with the strategy one_for_one, has six children: the Registry Depot.Parcels, the DynamicSupervisor Depot.ParcelSupervisor with about {parcels} Depot.Parcel processes under it, Depot.RateTable, Depot.Quotes, Depot.Mailer and Depot.Traffic. Every 10 ms, Depot.Traffic starts a parcel, calls Depot.Quotes for a price and casts a message to Depot.Mailer. Depot.Mailer calls Depot.MailServer.send_email/2, which takes 20 ms for each email. Depot.RateTable reads the rates file through :file_server_2. It owns the ETS table :depot_rates, and Depot.Quotes reads the rates from it.",
 )
-s.text(24, 32, "The supervision tree of the example node", "title")
-s.text(24, 52, "Six children under Depot.Supervisor. A red number marks the process of each problem. A dashed arrow is a message or a call.", "lead")
+s.text(24, 32, "The supervision tree of the depot", "title")
+s.text(24, 52, "Six children under Depot.Supervisor. Grey lines join a supervisor and its children. Arrows are calls.", "lead")
 s.box(380, 72, 196, 44, "app", 8)
 s.text(478, 92, "Depot.Supervisor", "monob", "middle")
 s.text(478, 108, "one_for_one", "s m", "middle")
@@ -197,13 +197,9 @@ children = [
 s.path(f"M478,116 L478,136 M{xs[0] + w / 2},136 L{xs[-1] + w / 2},136", "tree")
 for x, (name, kind) in zip(xs, children):
     s.path(f"M{x + w / 2},136 L{x + w / 2},156", "tree")
-    cls = "badbox" if name in ("Depot.RateTable", "Depot.Quotes", "Depot.Mailer") else "you"
-    s.box(x, 156, w, 56, cls, 8)
+    s.box(x, 156, w, 56, "you", 8)
     s.text(x + w / 2, 180, name, "monos" if len(name) > 19 else "mono", "middle")
     s.text(x + w / 2, 198, kind, "s m", "middle")
-badge(s, xs[4] + w - 4, 158, 1)
-badge(s, xs[3] + w - 4, 158, 2)
-badge(s, xs[2] + w - 4, 158, 3)
 
 x = xs[1]
 s.path(f"M{x + w / 2},212 L{x + w / 2},262", "tree")
@@ -217,19 +213,15 @@ x = xs[2]
 s.box(x, 262, w, 44, "lib", 6)
 s.text(x + w / 2, 282, ":file_server_2", "mono", "middle")
 s.text(x + w / 2, 298, "part of OTP", "s m", "middle")
-s.path(f"M{x + 26},212 L{x + 26},258", "edge-bad", "arrow-bad")
-s.text(x + 32, 236, "File.read/1", "label")
-s.path(f"M{x + 122},262 L{x + 122},216", "edge-bad", "arrow-bad")
-s.text(x + 20, 326, "no file: try again at once", "s bad")
+s.path(f"M{x + w / 2},212 L{x + w / 2},258", "edge", "arrow")
+s.text(x + w / 2 + 6, 238, "File.read/1", "label")
 
 x = xs[3]
 s.box(x, 262, w, 44, "lib", 6)
 s.text(x + w / 2, 282, ":depot_rates", "mono", "middle")
 s.text(x + w / 2, 298, "ETS, owner RateTable", "s m", "middle")
-s.path(f"M{x + w / 2},212 L{x + w / 2},258", "edge-m", "arrow-m")
+s.path(f"M{x + w / 2},212 L{x + w / 2},258", "edge", "arrow")
 s.text(x + w / 2 + 6, 238, "rate/1", "label")
-s.text(x + 20, 326, "cache: one entry", "s bad")
-s.text(x + 20, 342, "for each request", "s bad")
 
 x = xs[4]
 s.box(x, 262, w, 44, "module", 6)
@@ -242,13 +234,6 @@ x = xs[5]
 s.box(x, 262, w, 92, "gen", 6)
 lines(s, x + 10, 282, ["every 10 ms:", "start a parcel,", "call Depot.Quotes,", "cast to Depot.Mailer"], "s")
 
-s.path("M24,372 L932,372", "divider")
-badge(s, 36, 398, 1)
-s.text(54, 402, "Emails arrive late: 100 casts arrive each second, and the Mailer sends 50 emails each second.", "s")
-badge(s, 36, 424, 2)
-s.text(54, 428, "The memory grows: each cache key holds the time of the request, so no key repeats.", "s")
-badge(s, 36, 450, 3)
-s.text(54, 454, "The CPU is busy: the rates file does not exist, and the process reads it again at once after each failure.", "s")
 s.write("depot-tree.svg")
 
 

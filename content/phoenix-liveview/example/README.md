@@ -1,6 +1,6 @@
-# Example for the Tutorial on Phoenix LiveView
+# Shop: the Code of the Phoenix LiveView Tutorial
 
-This project is the example for `../index.md`. It is a small Phoenix application, `Shop`, with one LiveView page for each topic of the tutorial. The tests in `test/shop_web/live/` check the claims of the tutorial.
+This project holds the code blocks of `../index.md`, and its tests check the facts of the text. The published tutorial does not include the project and does not refer to it. The project is a small Phoenix application, `Shop`, with one LiveView page for each topic.
 
 | Path | Page | Topic |
 | --- | --- | --- |
@@ -13,6 +13,14 @@ This project is the example for `../index.md`. It is a small Phoenix application
 | `/ratings` | `ShopWeb.RatingLive` | LiveComponents |
 | `/shipment` | `ShopWeb.ShipmentLive` | A JS command and a colocated hook |
 | `/logo` | `ShopWeb.LogoUploadLive` | An upload |
+
+Some code blocks are in `test/support/`, because they have no page of their own:
+
+| File | Topic |
+| --- | --- |
+| `test/support/tracking_examples.ex` | The holes that render again after a change |
+| `test/support/report_pages.ex` | A slow call in a callback, and the same call in a task |
+| `test/support/memory_pages.ex` | The memory of a stream and of an assign |
 
 ## Run the Tests
 
@@ -34,7 +42,7 @@ Open <http://localhost:4000>. The supplier pages need a user ID in the session. 
 
 ## Record the WebSocket Frames
 
-`scripts/record_frames.mjs` loads a page in jsdom with the real `app.js` of the project, and prints each WebSocket frame. The tutorial shows frames from this script. The script needs Node.js 22 or later, and a server that runs as a named node:
+`scripts/record_frames.mjs` loads a page in jsdom with the real `app.js` of the project, and prints each WebSocket frame. The frames in the text come from this script. The script needs Node.js 22 or later, and a server that runs as a named node:
 
 ```console
 mix assets.build

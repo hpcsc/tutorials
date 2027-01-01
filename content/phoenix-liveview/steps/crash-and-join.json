@@ -1,0 +1,64 @@
+{
+  "id": "crash-and-join",
+  "title": "A crash loses the assigns",
+  "width": 880,
+  "height": 250,
+  "label": "A user sold three items, and the LiveView process holds stock 0 and sold 3. The next click on Sell one crashes the process, and its assigns are gone. After one second the browser joins again on the same WebSocket. A new process runs mount/3 and starts with stock 3 and sold 0, so the three sales are lost.",
+  "frames": [
+    { "id": "server", "x": 410, "y": 16, "w": 454, "h": 218, "label": "The server" }
+  ],
+  "boxes": [
+    { "id": "browser", "x": 16, "y": 52, "w": 190, "h": 166, "title": "Browser", "sub": "In stock: 0, Sold: 3", "subId": "browser-sub" },
+    { "id": "one", "x": 430, "y": 52, "w": 414, "h": 60, "title": "LiveView process 1", "sub": "stock: 0, sold: 3", "subId": "one-sub" },
+    { "id": "two", "x": 430, "y": 158, "w": 414, "h": 60, "title": "LiveView process 2", "sub": "runs mount/3", "subId": "two-sub" }
+  ],
+  "arrows": [
+    { "id": "event", "path": "M206 68 H430" },
+    { "id": "error", "path": "M430 96 H206" },
+    { "id": "join", "path": "M206 174 H430", "optional": true },
+    { "id": "page", "path": "M430 202 H206", "optional": true }
+  ],
+  "steps": [
+    {
+      "phase": "Before the crash",
+      "text": "The page started with a stock of 3, and the user sold three items. The assigns of process 1 are the only place that holds these numbers.",
+      "active": ["one"],
+      "hidden": ["two"]
+    },
+    {
+      "phase": "The crash",
+      "warning": true,
+      "text": "The user clicks Sell one again. No clause of handle_event/3 matches a stock of 0, so process 1 crashes.",
+      "active": ["event", "browser"],
+      "messages": { "event": "sell" },
+      "failed": ["one"],
+      "badges": { "one": "crash" },
+      "texts": { "one-sub": "FunctionClauseError" }
+    },
+    {
+      "phase": "The crash",
+      "warning": true,
+      "text": "Process 1 is gone, and its assigns are gone with it. The server tells the browser about the crash. The WebSocket stays open, and the page still shows the old numbers.",
+      "active": ["error", "browser"],
+      "messages": { "error": "phx_error" },
+      "failed": [],
+      "stopped": ["one"],
+      "texts": { "one-sub": "ended" }
+    },
+    {
+      "phase": "The new process",
+      "text": "After one second, the browser joins again. The server starts process 2 for the same page, and process 2 runs mount/3 from the start.",
+      "active": ["join", "two"],
+      "messages": { "join": "phx_join" },
+      "hidden": ["event", "error"],
+      "texts": { "two-sub": "stock: 3, sold: 0" }
+    },
+    {
+      "phase": "The new process",
+      "text": "The browser gets the page of process 2. The page works again, but the three sales are lost, because no database stored them.",
+      "active": ["page", "browser"],
+      "messages": { "page": "the page" },
+      "texts": { "browser-sub": "In stock: 3, Sold: 0" }
+    }
+  ]
+}

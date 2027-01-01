@@ -1,0 +1,77 @@
+{
+  "id": "slow-call",
+  "title": "A slow call, in the callback and in a task",
+  "width": 880,
+  "height": 280,
+  "label": "A LiveView process handles one message at a time. When the callback for load runs a report of two seconds, two clicks on Add one wait in the mailbox until the report ends. When a task runs the report, the process is free, handles the clicks at once, and gets the result of the task as a message later.",
+  "frames": [
+    { "id": "server", "x": 270, "y": 16, "w": 594, "h": 248, "label": "The server" },
+    { "id": "mailbox", "x": 290, "y": 52, "w": 190, "h": 124, "label": "Mailbox", "style": "group" }
+  ],
+  "boxes": [
+    { "id": "browser", "x": 16, "y": 52, "w": 150, "h": 124, "title": "Browser", "sub": "Count: 0", "subId": "browser-sub" },
+    { "id": "live", "x": 560, "y": 84, "w": 284, "h": 60, "title": "LiveView process", "sub": "waits for a message", "subId": "live-sub" },
+    { "id": "task", "x": 560, "y": 200, "w": 284, "h": 48, "title": "Task", "sub": "runs slow_report()", "subId": "task-sub" }
+  ],
+  "lists": [
+    { "id": "messages", "x": 306, "y": 100, "gap": 20, "empty": "empty" }
+  ],
+  "arrows": [
+    { "id": "event", "path": "M166 92 H290" },
+    { "id": "reply", "path": "M560 130 H520 V190 H91 V176", "crossingAllowed": true },
+    { "id": "next", "path": "M480 100 H560" },
+    { "id": "start", "path": "M760 144 V200", "optional": true },
+    { "id": "result", "path": "M560 224 H385 V176", "optional": true, "crossingAllowed": true }
+  ],
+  "steps": [
+    {
+      "phase": "The slow call in the callback",
+      "text": "The user clicks Load. The process takes the event \"load\" from its mailbox and runs the callback. The callback makes the report itself, and this needs two seconds.",
+      "active": ["event", "next", "live"],
+      "messages": { "event": "load" },
+      "texts": { "live-sub": "runs slow_report()" },
+      "hidden": ["task"]
+    },
+    {
+      "phase": "The slow call in the callback",
+      "warning": true,
+      "text": "The user clicks Add one two times. The events arrive in the mailbox, but the process cannot take them. The page does not react.",
+      "active": ["event", "browser"],
+      "messages": { "event": "add" },
+      "filled": ["live"],
+      "lists": { "messages": [{ "text": "event \"add\"", "style": "active" }, { "text": "event \"add\"", "style": "active" }] }
+    },
+    {
+      "phase": "The slow call in the callback",
+      "text": "After two seconds, the callback returns, and the server sends the report. Only now does the process take the two events, and the count becomes 2.",
+      "active": ["next", "reply", "live"],
+      "filled": [],
+      "lists": { "messages": [] },
+      "texts": { "live-sub": "waits for a message", "browser-sub": "Count: 2" }
+    },
+    {
+      "phase": "The slow call in a task",
+      "text": "In the second version, the callback starts a task for the report and returns at once. A task is a separate process. The LiveView process is free again, and the page shows \"loading\".",
+      "active": ["start", "task", "reply"],
+      "texts": { "browser-sub": "Count: 0" },
+      "hidden": []
+    },
+    {
+      "phase": "The slow call in a task",
+      "text": "The user clicks Add one while the task runs. The process takes the event at once, and the browser shows the new count.",
+      "active": ["event", "next", "reply", "live"],
+      "messages": { "event": "add" },
+      "filled": ["task"],
+      "texts": { "browser-sub": "Count: 1", "live-sub": "runs handle_event/3" }
+    },
+    {
+      "phase": "The slow call in a task",
+      "text": "The task ends. Its result arrives in the mailbox as a message, the same as an event. The process runs handle_async/3 and sends the report to the browser.",
+      "active": ["result", "next", "reply", "live"],
+      "texts": { "task-sub": "ended", "live-sub": "runs handle_async/3" },
+      "filled": [],
+      "stopped": ["task"],
+      "lists": { "messages": [{ "text": "the report", "style": "done" }] }
+    }
+  ]
+}

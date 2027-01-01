@@ -1,0 +1,33 @@
+<div class="diagram-player" id="d-crash-and-join" data-diagram data-title="A crash loses the assigns">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-crash-and-join-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-crash-and-join-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-crash-and-join-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-crash-and-join-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 250" role="img" aria-label="A user sold three items, and the LiveView process holds stock 0 and sold 3. The next click on Sell one crashes the process, and its assigns are gone. After one second the browser joins again on the same WebSocket. A new process runs mount/3 and starts with stock 3 and sold 0, so the three sales are lost.">
+      <defs><marker id="d-crash-and-join-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-crash-and-join-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-crash-and-join-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-crash-and-join-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-crash-and-join-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-crash-and-join-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-crash-and-join-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="410" y="16" width="454" height="218" rx="10" class="panel" data-id="server"/>
+      <text x="424" y="36" class="t-label" style="font-size:12px" data-id="server">The server</text>
+      <g class="box" data-id="browser"><rect x="16" y="52" width="190" height="166" rx="8" class="shape"/><text x="26" y="72" class="box-title">Browser</text><text x="26" y="89" class="box-sub" data-id="browser-sub" data-text="browser-sub" data-value="In stock: 0, Sold: 3">In stock: 0, Sold: 3</text></g>
+      <g class="box" data-id="one"><rect x="430" y="52" width="414" height="60" rx="8" class="shape"/><text x="440" y="72" class="box-title">LiveView process 1</text><text x="440" y="89" class="box-sub" data-id="one-sub" data-text="one-sub" data-value="stock: 0, sold: 3">stock: 0, sold: 3</text></g>
+      <g class="box" data-id="two"><rect x="430" y="158" width="414" height="60" rx="8" class="shape"/><text x="440" y="178" class="box-title">LiveView process 2</text><text x="440" y="195" class="box-sub" data-id="two-sub" data-text="two-sub" data-value="runs mount/3">runs mount/3</text></g>
+      <g class="arrow" data-id="event" data-arrow data-middle="318 68"><path d="M206 68 H430" class="edge" marker-end="url(#d-crash-and-join-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="error" data-arrow data-middle="318 96"><path d="M430 96 H206" class="edge" marker-end="url(#d-crash-and-join-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="join" data-arrow data-middle="318 174" data-optional="true" hidden><path d="M206 174 H430" class="edge" marker-end="url(#d-crash-and-join-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="page" data-arrow data-middle="318 202" data-optional="true" hidden><path d="M430 202 H206" class="edge" marker-end="url(#d-crash-and-join-head)"/><g class="dots"></g></g>
+      <g data-badge="one" data-forward="842 54" data-backward="842 54"></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Before the crash","text":"The page started with a stock of 3, and the user sold three items. The assigns of process 1 are the only place that holds these numbers.","active":["one"],"hidden":["two"]},{"phase":"The crash","warning":true,"text":"The user clicks Sell one again. No clause of handle_event/3 matches a stock of 0, so process 1 crashes.","active":["event","browser"],"messages":{"event":"sell"},"failed":["one"],"badges":{"one":"crash"},"texts":{"one-sub":"FunctionClauseError"}},{"phase":"The crash","warning":true,"text":"Process 1 is gone, and its assigns are gone with it. The server tells the browser about the crash. The WebSocket stays open, and the page still shows the old numbers.","active":["error","browser"],"messages":{"error":"phx_error"},"failed":[],"stopped":["one"],"texts":{"one-sub":"ended"}},{"phase":"The new process","text":"After one second, the browser joins again. The server starts process 2 for the same page, and process 2 runs mount/3 from the start.","active":["join","two"],"messages":{"join":"phx_join"},"hidden":["event","error"],"texts":{"two-sub":"stock: 3, sold: 0"}},{"phase":"The new process","text":"The browser gets the page of process 2. The page works again, but the three sales are lost, because no database stored them.","active":["page","browser"],"messages":{"page":"the page"},"texts":{"browser-sub":"In stock: 3, Sold: 0"}}]</script>
+</div>

@@ -1,0 +1,70 @@
+{
+  "id": "counter-click",
+  "title": "One page load and one click",
+  "width": 880,
+  "height": 250,
+  "label": "A browser loads the counter page over HTTP and shows Count: 0. Then it opens a WebSocket, and the server starts a LiveView process that holds the count. A click sends the event increment to the process. The process changes the count to 1 and sends back only the new value, and the browser shows Count: 1.",
+  "frames": [
+    { "id": "server", "x": 410, "y": 16, "w": 454, "h": 218, "label": "The server" }
+  ],
+  "boxes": [
+    { "id": "browser", "x": 16, "y": 52, "w": 150, "h": 166, "title": "Browser", "sub": "no page yet", "subId": "browser-sub" },
+    { "id": "http", "x": 430, "y": 52, "w": 414, "h": 60, "title": "Process of the HTTP request", "sub": "runs mount/3 and render/1", "subId": "http-sub" },
+    { "id": "live", "x": 430, "y": 158, "w": 414, "h": 60, "title": "LiveView process", "sub": "count: 0", "subId": "live-sub" }
+  ],
+  "arrows": [
+    { "id": "get", "path": "M166 68 H430" },
+    { "id": "html", "path": "M430 96 H166" },
+    { "id": "up", "path": "M166 174 H430" },
+    { "id": "down", "path": "M430 202 H166" }
+  ],
+  "steps": [
+    {
+      "phase": "The first page",
+      "text": "The browser asks for the page /counter. On the server, the process of this HTTP request runs mount/3, which sets the count to 0, and then render/1, which makes the HTML.",
+      "active": ["get", "http"],
+      "messages": { "get": "GET /counter" },
+      "hidden": ["live", "up", "down"]
+    },
+    {
+      "phase": "The first page",
+      "text": "The browser gets a normal HTML page and shows it. The process of the request ends, and nothing on the server remembers the count.",
+      "active": ["html", "browser"],
+      "messages": { "html": "the HTML page" },
+      "texts": { "browser-sub": "Count: 0", "http-sub": "ended" },
+      "stopped": ["http"]
+    },
+    {
+      "phase": "The connection",
+      "text": "The page loads the JavaScript of LiveView. This JavaScript opens a WebSocket, a connection that stays open. The server starts a LiveView process for the page, and this process runs mount/3 again.",
+      "active": ["up", "live"],
+      "messages": { "up": "WebSocket" },
+      "hidden": []
+    },
+    {
+      "phase": "The connection",
+      "text": "The process runs render/1 and sends the content of the page to the browser. Then it waits, and it keeps the count in its memory.",
+      "active": ["down", "live"],
+      "messages": { "down": "text and values" }
+    },
+    {
+      "phase": "The click",
+      "text": "The user clicks Add one. The browser does not change the number. It sends the event \"increment\" to the process.",
+      "active": ["up", "browser"],
+      "messages": { "up": "increment" }
+    },
+    {
+      "phase": "The click",
+      "text": "The process runs handle_event/3, and the count is now 1. Then it runs render/1 again to find the values that changed.",
+      "active": ["live"],
+      "texts": { "live-sub": "count: 1" }
+    },
+    {
+      "phase": "The click",
+      "text": "The server sends one value, not the page: value 0 of the page is now \"1\". The browser puts it into the HTML. The process waits for the next event.",
+      "active": ["down", "browser"],
+      "messages": { "down": "{\"0\":\"1\"}" },
+      "texts": { "browser-sub": "Count: 1" }
+    }
+  ]
+}

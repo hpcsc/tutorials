@@ -3,7 +3,7 @@
   The calls when your code dispatches LendBook: Library.App, Library.Router, the Commanded dispatcher, and the Book aggregate.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 528" width="880" height="528" role="img"
-     aria-label="Five boxes from top to bottom, with an arrow and a function call between each pair. Your code calls Library.App.dispatch. The generated clause in Library.App adds application: Library.App and calls Library.Router.dispatch. The generated clause in Library.Router builds a payload and calls Commanded.Commands.Dispatcher.dispatch. The Commanded library runs the middleware, finds or starts the process book-b4, and calls Library.Lending.Book.execute, which decides on the events.">
+     aria-label="Five boxes from top to bottom, with an arrow and a function call between each pair. Your code calls Library.App.dispatch. The generated clause in Library.App adds application: Library.App and calls Library.Router.dispatch. The generated clause in Library.Router builds a payload and calls Commanded.Commands.Dispatcher.dispatch. The Commanded library runs the middleware, finds or starts the process book-dune, and calls Library.Book.execute, which decides on the events.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -89,7 +89,7 @@
   <text x="38" y="98" class="monob">Your code</text>
   <text x="38" y="114" class="s m">you write it</text>
   <path d="M64,128 L64,170" class="edge" marker-end="url(#arrow)"/>
-  <text x="78" y="153.0" class="label">Library.App.dispatch(%LendBook{book_id: "b4", ...})</text>
+  <text x="78" y="153.0" class="label">Library.App.dispatch(%LendBook{book_id: "dune", ...})</text>
   <rect x="24" y="174" width="260" height="46" rx="6" class="gen"/>
   <text x="38" y="194" class="monob">Library.App</text>
   <text x="38" y="210" class="s m">generated in your module</text>
@@ -107,12 +107,12 @@
   <rect x="24" y="366" width="260" height="46" rx="6" class="lib"/>
   <text x="38" y="386" class="monob">Commanded.Commands.Dispatcher</text>
   <text x="38" y="402" class="s m">Commanded library code</text>
-  <text x="308" y="386">Runs the middleware, finds or starts the process "book-b4",</text>
+  <text x="308" y="386">Runs the middleware, finds or starts the process "book-dune",</text>
   <text x="308" y="403">and calls execute/2 in it.</text>
   <path d="M64,416 L64,458" class="edge" marker-end="url(#arrow)"/>
-  <text x="78" y="441.0" class="label">Library.Lending.Book.execute(state, cmd)</text>
+  <text x="78" y="441.0" class="label">Library.Book.execute(state, cmd)</text>
   <rect x="24" y="462" width="260" height="46" rx="6" class="agg"/>
-  <text x="38" y="482" class="monob">Library.Lending.Book</text>
+  <text x="38" y="482" class="monob">Library.Book</text>
   <text x="38" y="498" class="s m">you write it</text>
   <text x="308" y="490">Your aggregate decides: %BookLent{} or {:error, reason}.</text>
 </svg>

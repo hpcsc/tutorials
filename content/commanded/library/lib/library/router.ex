@@ -1,8 +1,8 @@
 defmodule Library.Router do
   use Commanded.Commands.Router
 
-  alias Library.Lending.{AddBook, Book, BookLifespan, CancelLoan, EndLoan, LendBook, Member}
-  alias Library.Lending.{RecordLoan, RegisterMember, ReturnBook}
+  alias Library.{AddBook, Book, BookLifespan, CancelLoan, EndLoan, LendBook, Member}
+  alias Library.{RecordLoan, RegisterMember, ReturnBook}
 
   identify Book, by: :book_id, prefix: "book-"
   identify Member, by: :member_id, prefix: "member-"

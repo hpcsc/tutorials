@@ -91,13 +91,12 @@
   <text x="38" y="118" class="mono">defmodule Library.Router do</text>
   <text x="38" y="135" class="mono">  use Commanded.Commands.Router</text>
   <text x="38" y="169" class="mono">  identify Book, by: :book_id, ...</text>
-  <text x="38" y="186" class="mono">  dispatch [LendBook, ...], to: Book</text>
-  <text x="38" y="203" class="mono">  dispatch [RecordLoan, ...],</text>
-  <text x="38" y="220" class="mono">    to: Member</text>
-  <text x="38" y="237" class="mono">end</text>
+  <text x="38" y="186" class="mono">  dispatch [AddBook, LendBook,</text>
+  <text x="38" y="203" class="mono">      ReturnBook], to: Book</text>
+  <text x="38" y="220" class="mono">end</text>
   <rect x="436" y="96" width="420" height="207" rx="6" class="gen"/>
   <text x="450" y="118" class="mono">def __registered_commands__,</text>
-  <text x="450" y="135" class="mono">  do: [AddBook, LendBook, ..., EndLoan]</text>
+  <text x="450" y="135" class="mono">  do: [AddBook, LendBook, ReturnBook]</text>
   <text x="450" y="169" class="mono">def dispatch(cmd, opts), do: do_dispatch(cmd, opts)</text>
   <text x="450" y="203" class="mono">defp do_dispatch(%LendBook{} = cmd, opts) do</text>
   <text x="450" y="220" class="mono">  payload = %Payload{command: cmd, aggregate: Book,</text>

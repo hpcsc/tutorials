@@ -163,12 +163,12 @@ svg.diagram { color: #121212; }
       <rect x="196" y="184" width="232" height="130" rx="10" class="panel"/>
       <text x="210" y="204" class="t-label" style="font-size:12px">Node B</text>
       <path d="M570 50 A147 10 0 0 1 864 50 V280 A147 10 0 0 1 570 280 Z" class="panel"/><path d="M570 50 A147 10 0 0 0 864 50" class="rim"/>
-      <text x="584" y="80" class="t-label" style="font-size:12px">Event store: stream book-b4</text>
+      <text x="584" y="80" class="t-label" style="font-size:12px">Event store: stream book-dune</text>
       <g class="box"><rect x="16" y="62" width="100" height="48" rx="8" class="shape"/><text x="26" y="82" class="box-title">Caller 1</text><text x="26" y="99" class="box-sub">for Ada</text></g>
       <g class="box"><rect x="16" y="230" width="100" height="48" rx="8" class="shape"/><text x="26" y="250" class="box-title">Caller 2</text><text x="26" y="267" class="box-sub">for Ben</text></g>
       <g class="box"><rect x="212" y="62" width="200" height="48" rx="8" class="shape"/><text x="222" y="82" class="box-title">Book process</text><text x="222" y="99" class="box-sub">version 2: lent to Ada</text></g>
       <g class="box failed"><rect x="212" y="230" width="200" height="48" rx="8" class="shape"/><text x="222" y="250" class="box-title">Book process</text><text x="222" y="267" class="box-sub">the append failed</text></g>
-      <g><text x="590" y="108" class="t-head">version</text><text x="664" y="108" class="t-head">event</text><text x="764" y="108" class="t-head">data</text><g><text x="590" y="136" class="t-list">1</text><text x="664" y="136" class="t-list">BookAdded</text><text x="764" y="136" class="t-list">Middlemarch</text><text x="590" y="158" class="t-list">2</text><text x="664" y="158" class="t-list">BookLent</text><text x="764" y="158" class="t-list">to Ada</text></g></g>
+      <g><text x="590" y="108" class="t-head">version</text><text x="664" y="108" class="t-head">event</text><text x="764" y="108" class="t-head">data</text><g><text x="590" y="136" class="t-list">1</text><text x="664" y="136" class="t-list">BookAdded</text><text x="764" y="136" class="t-list">Dune</text><text x="590" y="158" class="t-list">2</text><text x="664" y="158" class="t-list">BookLent</text><text x="764" y="158" class="t-list">to Ada</text></g></g>
       <g class="arrow"><path d="M116 76 H212" class="edge" marker-end="url(#d-version-conflict-head)"/></g>
       <g class="arrow"><path d="M212 98 H116" class="edge" marker-end="url(#d-version-conflict-head)"/></g>
       <g class="arrow"><path d="M116 244 H212" class="edge" marker-end="url(#d-version-conflict-head)"/></g>

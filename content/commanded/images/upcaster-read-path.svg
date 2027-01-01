@@ -88,35 +88,35 @@
   <text x="24" y="90" class="head">With the old field</text>
   <text x="24" y="106" class="label">defstruct [:book_id, :loan_id, :member_id, :borrower_id]</text>
   <rect x="24" y="118" width="404" height="40" rx="6" class="event"/>
-  <text x="36" y="142" class="mono">{"book_id": "b1", "loan_id": "L1", "borrower_id": "m1"}</text>
+  <text x="36" y="142" class="mono">{"book_id":"dune","loan_id":"L1","borrower_id":"ada"}</text>
   <path d="M54,162 L54,204" class="edge" marker-end="url(#arrow)"/>
   <text x="68" y="188" class="s m">JSON decoder: struct(BookLent, data)</text>
   <rect x="24" y="208" width="404" height="50" rx="6" class="module"/>
-  <text x="36" y="228" class="mono">%BookLent{book_id: "b1", loan_id: "L1",</text>
-  <text x="36" y="245" class="mono">  member_id: nil, borrower_id: "m1"}</text>
+  <text x="36" y="228" class="mono">%BookLent{book_id: "dune", loan_id: "L1",</text>
+  <text x="36" y="245" class="mono">  member_id: nil, borrower_id: "ada"}</text>
   <path d="M54,262 L54,304" class="edge" marker-end="url(#arrow)"/>
   <text x="68" y="288" class="s m">Commanded.Event.Upcaster.upcast/2</text>
   <rect x="24" y="308" width="404" height="50" rx="6" class="okbox"/>
-  <text x="36" y="328" class="mono">%BookLent{book_id: "b1", loan_id: "L1",</text>
-  <text x="36" y="345" class="mono">  member_id: "m1", borrower_id: nil}</text>
+  <text x="36" y="328" class="mono">%BookLent{book_id: "dune", loan_id: "L1",</text>
+  <text x="36" y="345" class="mono">  member_id: "ada", borrower_id: nil}</text>
   <path d="M54,362 L54,396" class="edge" marker-end="url(#arrow)"/>
   <text x="68" y="384" class="s m">the aggregate, the handlers, the process managers</text>
   <rect x="24" y="400" width="404" height="40" rx="6" class="agg"/>
-  <text x="36" y="425" class="ok">The consumers get member_id "m1".</text>
+  <text x="36" y="425" class="ok">The consumers get member_id "ada".</text>
   <text x="452" y="90" class="head">Without the old field</text>
   <text x="452" y="106" class="label">defstruct [:book_id, :loan_id, :member_id]</text>
   <rect x="452" y="118" width="404" height="40" rx="6" class="event"/>
-  <text x="464" y="142" class="mono">{"book_id": "b1", "loan_id": "L1", "borrower_id": "m1"}</text>
+  <text x="464" y="142" class="mono">{"book_id":"dune","loan_id":"L1","borrower_id":"ada"}</text>
   <path d="M482,162 L482,204" class="edge" marker-end="url(#arrow)"/>
   <text x="496" y="188" class="s m">JSON decoder: struct(BookLent, data)</text>
   <rect x="452" y="208" width="404" height="50" rx="6" class="badbox"/>
-  <text x="464" y="228" class="mono">%BookLent{book_id: "b1", loan_id: "L1",</text>
+  <text x="464" y="228" class="mono">%BookLent{book_id: "dune", loan_id: "L1",</text>
   <text x="464" y="245" class="mono">  member_id: nil}</text>
   <text x="844" y="245" class="s bad" text-anchor="end">borrower_id dropped</text>
   <path d="M482,262 L482,304" class="edge" marker-end="url(#arrow)"/>
   <text x="496" y="288" class="s m">Commanded.Event.Upcaster.upcast/2</text>
   <rect x="452" y="308" width="404" height="50" rx="6" class="badbox"/>
-  <text x="464" y="328" class="mono">%BookLent{book_id: "b1", loan_id: "L1",</text>
+  <text x="464" y="328" class="mono">%BookLent{book_id: "dune", loan_id: "L1",</text>
   <text x="464" y="345" class="mono">  member_id: nil}</text>
   <text x="844" y="345" class="s bad" text-anchor="end">nothing to move</text>
   <path d="M482,362 L482,396" class="edge" marker-end="url(#arrow)"/>

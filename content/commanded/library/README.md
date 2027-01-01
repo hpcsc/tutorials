@@ -1,6 +1,6 @@
 # Lending Library Example for Commanded
 
-This project holds the code of `../index.md`, so that its tests can check the text. The tutorial does not refer to the project. It has two aggregates, `Book` and `Member`, a process manager that cancels a loan over the member limit, a projector for the catalog, and an event handler for refused loans.
+This project holds the code of `../index.md`, so that its tests can check the text. The tutorial does not refer to the project. It has two aggregates, `Book` and `Member`, a process manager that cancels a loan over the member limit, a projector for the catalog, and an event handler that sends messages about loans.
 
 ## Run the Example
 
@@ -18,10 +18,13 @@ mix test
 
 | Test | What it checks |
 | --- | --- |
+| `test/library/tutorial_test.exs` | The code blocks of `../index.md`. It compiles and runs the walk of section 2, and it checks that the modules in their last form (sections 5 and 9 to 12) are code from this project |
 | `test/library/tiny_book_test.exs` | The small module of section 1, `Library.TinyBook` |
-| `test/library/lending/book_test.exs`, `test/library/lending/loan_process_test.exs` | The decisions of `Book` and `LoanProcess`, as function calls |
-| `test/library/lending/lending_test.exs` | The catalog after a strong dispatch, and the cancel of a loan over the limit |
-| `test/library/lending/streams_test.exs` | The streams in the step diagram `loan-limit`, and the retry in the step diagram `version-conflict` |
+| `test/library/book_test.exs`, `test/library/loan_process_test.exs` | The decisions of `Book` and `LoanProcess`, as function calls |
+| `test/library/lending_test.exs` | The catalog after a strong dispatch, and the cancel of a loan over the limit |
+| `test/library/streams_test.exs` | The streams in the step diagram `loan-limit`, and the retry in the step diagram `version-conflict` |
+
+The project holds the last form of each module. Sections 2 to 8 of the tutorial show smaller forms of `Book`, `LendBook`, `BookLent`, the router, the projector and the handler.
 
 ## The Diagrams
 

@@ -3,7 +3,7 @@
   The process tree of the library when it runs.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 544" width="880" height="544" role="img"
-     aria-label="A tree. Library.Supervisor starts Library.Repo, Library.App, CatalogProjector, the LoanProcess router and LoanRefusalNotifier, in this order. Library.App starts the event store, the registry and pubsub, and the aggregate supervisor, which starts one process for each aggregate instance, for example book-b1 and member-m1. The LoanProcess router starts one instance process for each active loan, for example L4.">
+     aria-label="A tree. Library.Supervisor starts Library.Repo, Library.App, CatalogProjector, the LoanProcess router and LoanNotifier, in this order. Library.App starts the event store, the registry and pubsub, and the aggregate supervisor, which starts one process for each aggregate instance, for example book-dune and member-ada. The LoanProcess router starts one instance process for each active loan, for example L4.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -110,11 +110,11 @@
   <text x="360" y="286.5" class="m">starts an aggregate process when a command needs one</text>
   <path d="M106,296 L106,320.0 L126,320.0" class="tree"/>
   <rect x="126" y="306" width="212" height="28" rx="5" class="agg"/>
-  <text x="138" y="324.5" class="monob">Book "book-b1"</text>
+  <text x="138" y="324.5" class="monob">Book "book-dune"</text>
   <text x="360" y="324.5" class="m">one process for each aggregate instance</text>
   <path d="M106,296 L106,358.0 L126,358.0" class="tree"/>
   <rect x="126" y="344" width="212" height="28" rx="5" class="agg"/>
-  <text x="138" y="362.5" class="monob">Member "member-m1"</text>
+  <text x="138" y="362.5" class="monob">Member "member-ada"</text>
   <text x="360" y="362.5" class="m"></text>
   <path d="M38,106 L38,396.0 L58,396.0" class="tree"/>
   <rect x="58" y="382" width="212" height="28" rx="5" class="rm"/>
@@ -130,6 +130,6 @@
   <text x="360" y="476.5" class="m">one instance process for each active loan</text>
   <path d="M38,106 L38,510.0 L58,510.0" class="tree"/>
   <rect x="58" y="496" width="212" height="28" rx="5" class="module"/>
-  <text x="70" y="514.5" class="monob">LoanRefusalNotifier</text>
+  <text x="70" y="514.5" class="monob">LoanNotifier</text>
   <text x="360" y="514.5" class="m"></text>
 </svg>

@@ -6,9 +6,9 @@ defmodule Library.Application do
     children = [
       Library.Repo,
       Library.App,
-      Library.Lending.CatalogProjector,
-      Library.Lending.LoanProcess,
-      Library.Lending.LoanRefusalNotifier
+      Library.CatalogProjector,
+      Library.LoanProcess,
+      Library.LoanNotifier
     ]
 
     Supervisor.start_link(children, strategy: :one_for_one, name: Library.Supervisor)

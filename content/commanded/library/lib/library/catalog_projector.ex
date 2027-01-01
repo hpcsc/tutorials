@@ -1,11 +1,11 @@
-defmodule Library.Lending.CatalogProjector do
+defmodule Library.CatalogProjector do
   use Commanded.Projections.Ecto,
     application: Library.App,
     repo: Library.Repo,
-    name: "Library.Lending.CatalogProjector",
+    name: "Library.CatalogProjector",
     consistency: :strong
 
-  alias Library.Lending.{BookAdded, BookLent, BookReturned, CatalogEntry, LoanCancelled}
+  alias Library.{BookAdded, BookLent, BookReturned, CatalogEntry, LoanCancelled}
 
   project %BookAdded{} = event, _metadata, fn multi ->
     entry = %CatalogEntry{book_id: event.book_id, title: event.title, status: "available"}

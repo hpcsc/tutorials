@@ -1,4 +1,4 @@
-defmodule Library.Lending.StreamsTest do
+defmodule Library.StreamsTest do
   use Library.AppCase
 
   import Commanded.Assertions.EventAssertions
@@ -6,7 +6,7 @@ defmodule Library.Lending.StreamsTest do
   alias Commanded.EventStore
   alias Commanded.EventStore.EventData
   alias Library.App
-  alias Library.Lending.{AddBook, Book, BookLent, LendBook, LoanCancelled, RegisterMember}
+  alias Library.{AddBook, Book, BookLent, LendBook, LoanCancelled, RegisterMember}
 
   defp events(stream), do: App |> EventStore.stream_forward(stream) |> Enum.map(& &1.data)
 
@@ -64,7 +64,7 @@ defmodule Library.Lending.StreamsTest do
     :ok =
       EventStore.append_to_stream(App, stream, 1, [
         %EventData{
-          event_type: "Elixir.Library.Lending.BookLent",
+          event_type: "Elixir.Library.BookLent",
           data: to_ada,
           metadata: %{},
           causation_id: Ecto.UUID.generate(),

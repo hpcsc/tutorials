@@ -1,4 +1,4 @@
-defmodule Library.Lending.BookLifespan do
+defmodule Library.BookLifespan do
   @behaviour Commanded.Aggregates.AggregateLifespan
 
   @idle_timeout :timer.minutes(10)

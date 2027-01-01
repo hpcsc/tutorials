@@ -94,9 +94,9 @@
   <rect x="550" y="86" width="136" height="26" rx="13" class="event"/>
   <text x="618" y="103" class="s b" text-anchor="middle">LoanEnded L3</text>
   <rect x="700" y="86" width="136" height="26" rx="13" class="event"/>
-  <text x="768" y="103" class="s b" text-anchor="middle">BookAdded b6</text>
+  <text x="768" y="103" class="s b" text-anchor="middle">BookAdded emma</text>
   <path d="M440.0,128 L440.0,168" class="edge" marker-end="url(#arrow)"/>
-  <text x="452.0" y="152" class="label">one subscription: "Library.Lending.LoanProcess"</text>
+  <text x="452.0" y="152" class="label">one subscription: "Library.LoanProcess"</text>
   <rect x="280.0" y="172" width="320" height="52" rx="6" class="pm"/>
   <text x="440.0" y="194" class="monob" text-anchor="middle">LoanProcess router process</text>
   <text x="440.0" y="212" class="s m" text-anchor="middle">calls interested?/1 for each event</text>
@@ -115,5 +115,5 @@
   <rect x="610.0" y="322" width="200" height="44" rx="6" class="off"/>
   <text x="710.0" y="349" class="mono m" text-anchor="middle">instance "L3"</text>
   <text x="710.0" y="390" class="s bad" text-anchor="middle">stops; Commanded deletes its state</text>
-  <text x="24" y="432" class="s m">BookAdded b6 has no loan_id: interested?/1 returns false, and no instance gets it.</text>
+  <text x="24" y="432" class="s m">BookAdded emma has no loan_id: interested?/1 returns false, and no instance gets it.</text>
 </svg>

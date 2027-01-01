@@ -2,8 +2,8 @@
 <!--
   Where the Commanded application sits in the supervision tree of the OTP application.
 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 468" width="880" height="468" role="img"
-     aria-label="A tree. Library.Application starts Library.Supervisor. Its children are Library.Repo, Library.App, CatalogProjector, LoanProcess and LoanRefusalNotifier. Library.App starts the event store, the registry and pubsub, and the aggregate processes. Your code calls Library.App.dispatch/2.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 314" width="880" height="314" role="img"
+     aria-label="A tree. Library.Application starts Library.Supervisor. Its child is Library.App. Library.App starts the event store, the registry and pubsub, and the aggregate processes. Your code calls Library.App.dispatch/2.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -82,7 +82,7 @@
     <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
     <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
-  <rect x="0" y="0" width="880" height="468" class="bg"/>
+  <rect x="0" y="0" width="880" height="314" class="bg"/>
   <text x="24" y="32" class="title">Library.App is one child of the OTP application</text>
   <text x="24" y="52" class="lead">The OTP application starts the tree. Your code talks to the Commanded application.</text>
   <rect x="24" y="78" width="212" height="28" rx="5" class="module"/>
@@ -93,35 +93,19 @@
   <text x="70" y="134.5" class="monob">Library.Supervisor</text>
   <text x="360" y="134.5" class="m">the supervisor that start/2 starts</text>
   <path d="M72,144 L72,168.0 L92,168.0" class="tree"/>
-  <rect x="92" y="154" width="212" height="28" rx="5" class="module"/>
-  <text x="104" y="172.5" class="monob">Library.Repo</text>
-  <text x="360" y="172.5" class="m">the Ecto repo of the read model</text>
-  <path d="M72,144 L72,206.0 L92,206.0" class="tree"/>
-  <rect x="92" y="192" width="212" height="28" rx="5" class="app"/>
-  <text x="104" y="210.5" class="monob">Library.App</text>
-  <text x="360" y="210.5" class="b">the Commanded application: your code calls Library.App.dispatch/2</text>
-  <path d="M106,220 L106,244.0 L126,244.0" class="tree"/>
-  <rect x="126" y="230" width="212" height="28" rx="5" class="event"/>
-  <text x="138" y="248.5" class="monob">Library.EventStore</text>
-  <text x="360" y="248.5" class="m">the event store in PostgreSQL</text>
-  <path d="M106,220 L106,282.0 L126,282.0" class="tree"/>
-  <rect x="126" y="268" width="212" height="28" rx="5" class="module"/>
-  <text x="138" y="286.5" class="monob">Registry and pubsub</text>
-  <text x="360" y="286.5" class="m">find the aggregate processes and send events to subscribers</text>
-  <path d="M106,220 L106,320.0 L126,320.0" class="tree"/>
-  <rect x="126" y="306" width="212" height="28" rx="5" class="agg"/>
-  <text x="138" y="324.5" class="monob">Aggregate processes</text>
-  <text x="360" y="324.5" class="m">one process for each book and each member that got a command</text>
-  <path d="M72,144 L72,358.0 L92,358.0" class="tree"/>
-  <rect x="92" y="344" width="212" height="28" rx="5" class="rm"/>
-  <text x="104" y="362.5" class="monob">CatalogProjector</text>
-  <text x="360" y="362.5" class="m">writes the read model catalog_entries</text>
-  <path d="M72,144 L72,396.0 L92,396.0" class="tree"/>
-  <rect x="92" y="382" width="212" height="28" rx="5" class="pm"/>
-  <text x="104" y="400.5" class="monob">LoanProcess</text>
-  <text x="360" y="400.5" class="m">the process manager, with one instance for each open loan</text>
-  <path d="M72,144 L72,434.0 L92,434.0" class="tree"/>
-  <rect x="92" y="420" width="212" height="28" rx="5" class="module"/>
-  <text x="104" y="438.5" class="monob">LoanRefusalNotifier</text>
-  <text x="360" y="438.5" class="m">the event handler that sends a message</text>
+  <rect x="92" y="154" width="212" height="28" rx="5" class="app"/>
+  <text x="104" y="172.5" class="monob">Library.App</text>
+  <text x="360" y="172.5" class="b">the Commanded application: your code calls Library.App.dispatch/2</text>
+  <path d="M106,182 L106,206.0 L126,206.0" class="tree"/>
+  <rect x="126" y="192" width="212" height="28" rx="5" class="event"/>
+  <text x="138" y="210.5" class="monob">Event store</text>
+  <text x="360" y="210.5" class="m">keeps the streams</text>
+  <path d="M106,182 L106,244.0 L126,244.0" class="tree"/>
+  <rect x="126" y="230" width="212" height="28" rx="5" class="module"/>
+  <text x="138" y="248.5" class="monob">Registry and pubsub</text>
+  <text x="360" y="248.5" class="m">find the aggregate processes and send events to subscribers</text>
+  <path d="M106,182 L106,282.0 L126,282.0" class="tree"/>
+  <rect x="126" y="268" width="212" height="28" rx="5" class="agg"/>
+  <text x="138" y="286.5" class="monob">Aggregate processes</text>
+  <text x="360" y="286.5" class="m">one process for each book that got a command</text>
 </svg>

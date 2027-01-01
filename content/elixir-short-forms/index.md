@@ -10,7 +10,7 @@ weight: 2
 
 The Elixir line `if ready, do: "go", else: "wait"` looks like a statement with three keywords. It is a call of `if` with two arguments. Elixir lets you leave out the parentheses and the brackets of a call, so a file seems to be full of keywords: `defmodule`, `def`, `if`, `pipeline`, `test`. When you know what the text leaves out, you can read each Elixir file as a list of calls.
 
-This tutorial is for developers who know Python, Go or C# and who read their first Elixir code. It starts with one line and its long form. Then it gives the rules for the short forms, and explains each symbol that works differently from your language. For each form, it shows the long form, what the compiler does with it, and the traps.
+This tutorial is for developers who know Python, Go or C# and who read their first Elixir code. It starts with one line and its long form. The first half then explains one short form at a time, until you can read the code of a web library as calls. The second half explains the symbols that work differently from your language. At the end, you read a whole module, which section 1 shows as the goal.
 
 <!--more-->
 
@@ -22,18 +22,21 @@ The code runs with Elixir 1.20.4 and Erlang/OTP 29, and the Python code with Pyt
 
 1. [Most Lines Are Calls](#1-most-lines-are-calls)
 2. [The Five Short Forms](#2-the-five-short-forms)
-3. [`do ... end` in Detail](#3-do--end-in-detail)
+3. [Optional Parentheses](#3-optional-parentheses)
 4. [Keyword Lists and the Two Places of the Colon](#4-keyword-lists-and-the-two-places-of-the-colon)
-5. [Optional Parentheses and the Dot](#5-optional-parentheses-and-the-dot)
-6. [Anonymous Functions and `&`](#6-anonymous-functions-and-)
-7. [Operators Are Calls](#7-operators-are-calls)
-8. [Sigils](#8-sigils)
-9. [`@` Has Three Meanings](#9--has-three-meanings)
-10. [Symbols Inside Patterns](#10-symbols-inside-patterns)
-11. [Arrows and Default Arguments](#11-arrows-and-default-arguments)
-12. [Names That Carry a Meaning](#12-names-that-carry-a-meaning)
-13. [Read a DSL as Calls](#13-read-a-dsl-as-calls)
-14. [Quick Reference](#14-quick-reference)
+5. [`do ... end` in Detail](#5-do--end-in-detail)
+6. [Operators Are Calls](#6-operators-are-calls)
+7. [The Five Forms Together](#7-the-five-forms-together)
+8. [Read a DSL as Calls](#8-read-a-dsl-as-calls)
+9. [The Dot](#9-the-dot)
+10. [Anonymous Functions and `&`](#10-anonymous-functions-and-)
+11. [Sigils](#11-sigils)
+12. [`@` Has Three Meanings](#12--has-three-meanings)
+13. [Symbols Inside Patterns](#13-symbols-inside-patterns)
+14. [Arrows and Default Arguments](#14-arrows-and-default-arguments)
+15. [Names That Carry a Meaning](#15-names-that-carry-a-meaning)
+16. [Read the Whole Module](#16-read-the-whole-module)
+17. [Quick Reference](#17-quick-reference)
 
 ## 1. Most Lines Are Calls
 
@@ -76,7 +79,7 @@ This tutorial calls the first line a short form, and the second line its long fo
 
 ### Why Elixir Has Short Forms
 
-Elixir has only 15 reserved words (section 3). Most other words, such as `if`, `def` and `defmodule`, are names of functions and macros. A macro is like a function, but the compiler calls it. It gets code, and returns other code. The short forms make a call of a macro look like a part of the language.
+Elixir has only 15 reserved words (section 5). Most other words, such as `if`, `def` and `defmodule`, are names of functions and macros. A macro is like a function, but the compiler calls it. It gets code, and returns other code. The short forms make a call of a macro look like a part of the language.
 
 Libraries use this too. This code is from a web application with Phoenix, the web framework of Elixir. It sends a `GET` request for the path `/` to a function `home`:
 
@@ -97,39 +100,41 @@ The long form helps you in two ways:
 - **You can find each word.** `h if` in IEx, the interactive shell of Elixir, shows the documentation of `if`. The documentation of Phoenix describes `scope` and `get`.
 - **You can count the arguments.** Elixir names a function with its number of arguments, its arity. The error `undefined function if/1` is about a call of `if` with one argument. The second argument went to another call.
 
-### See the Long Form Yourself
+### The Goal
 
-You can check that two pieces of code are the same call. Before any code runs, the parser turns your text into a tree of Elixir data: the abstract syntax tree (AST). The short forms exist only in the text. Two spellings of the same call give the same tree.
-
-`quote` returns the tree of a piece of code. If two pieces of code give equal trees, the compiler gets the same code from both. In this example, `IO.puts` prints a line of text. Lines with `iex>` and `...>` are input for IEx, and the other lines are its output:
+This is a complete Elixir module. You do not have to understand it now. Each section explains a part of it, and section 16 reads it from the first line to the last:
 
 ```elixir
-iex> short = quote do
-...>   IO.puts "hi"
-...> end
-iex> long = quote do
-...>   IO.puts("hi")
-...> end
-iex> short == long
-true
+defmodule PriceList do
+  @currencies ~w(AUD USD)
+
+  def parse(text, currency \\ "AUD") when currency in @currencies do
+    text
+    |> String.split("\n", trim: true)
+    |> Enum.map(&parse_line(&1, currency))
+  end
+
+  defp parse_line(line, currency) do
+    case String.split(line, ",") do
+      [name, price] -> {:ok, %{name: name, price: price <> " " <> currency}}
+      _ -> {:error, line}
+    end
+  end
+end
 ```
 
-`Code.string_to_quoted!/1` parses a string in the same way, and `Macro.to_string/1` turns a tree back into text:
+`PriceList.parse/2` gets a text with one product on each line, and a currency. It returns one result for each line. Here, the second line has no price:
 
 ```elixir
-iex> Code.string_to_quoted!("IO.puts \"hi\"")
-{{:., [line: 1], [{:__aliases__, [line: 1], [:IO]}, :puts]}, [line: 1], ["hi"]}
-iex> Macro.to_string(quote(do: IO.puts "hi"))
-"IO.puts(\"hi\")"
+iex> PriceList.parse("Pen,250\nInk")
+[ok: %{name: "Pen", price: "250 AUD"}, error: "Ink"]
 ```
 
-You do not have to read these trees to follow the tutorial. Each node of the tree is a call, a variable or a literal. A call is a tuple with three elements: `{name, metadata, arguments}`. In this tree, the name of the call is a call too: the node `{:., ...}` joins the module `IO` and the function name `:puts`. The metadata holds the line number and other facts for the compiler. The [tutorial on macros](../elixir-macros/index.md#2-code-is-data-quote-and-unquote) explains the tree in detail.
-
-`quote` and `Code.string_to_quoted!/1` put different metadata into the nodes, and `==` compares the metadata too. Compare two trees only when the same function made them.
+`iex>` marks the input for IEx, and the next line is the output. Even this output has a short form, and section 4 explains it.
 
 ## 2. The Five Short Forms
 
-Five short forms hide the parts of a call. Each one has a rule:
+The line of section 1 hides its parentheses, its brackets and its braces all at once. Five short forms do this, and each one has a rule:
 
 | | Short form | Long form | Rule |
 | --- | --- | --- | --- |
@@ -139,9 +144,11 @@ Five short forms hide the parts of a call. Each one has a rule:
 | 4 | `f a do 1 end` | `f(a, [do: 1])` | A `do ... end` block is a keyword list with the key `:do`. It is the last argument. |
 | 5 | `a > b` | `Kernel.>(a, b)` | An operator is a call to a function or a macro. |
 
-For short forms 1 to 4, the two columns give the same tree. Short form 5 is different. The parser writes `a > b` as a call with the name `>`, and `Kernel.>(a, b)` as a call of the function `>` in the module `Kernel`. The two trees are different, but the compiler makes the same code from them.
+`Kernel` is the module with the basic functions and macros of Elixir. Each module gets them without a prefix, so you write `if` and `>` and not `Kernel.if` and `Kernel.>`.
 
 ### One `if`, Step by Step
+
+An `if` on more than one line uses four of the five forms. This code takes them away one at a time:
 
 ```elixir
 # What you write:
@@ -164,25 +171,7 @@ if(count > 0, [do: :some, else: :none])
 if(count > 0, [{:do, :some}, {:else, :none}])
 ```
 
-All five lines give the same tree. In IEx, compare the first form and the last form:
-
-```elixir
-iex> count = 3
-iex> first = quote do
-...>   if count > 0 do
-...>     :some
-...>   else
-...>     :none
-...>   end
-...> end
-iex> last = quote do: if(count > 0, [{:do, :some}, {:else, :none}])
-iex> first == last
-true
-iex> if(count > 0, [{:do, :some}, {:else, :none}])
-:some
-```
-
-Short form 5 also applies: `count > 0` calls `Kernel.>/2`. Elixir imports the `Kernel` module into each module, so you do not write the module name:
+All five versions are the same call. Short form 5 also applies: `count > 0` calls `Kernel.>/2`. You can write this call in the long form too:
 
 ```elixir
 iex> Kernel.>(3, 0)
@@ -201,89 +190,232 @@ The same rules give the long form of these lines. The last column names the shor
 | `from p in Product, where: p.stock < 10, select: p.name` | `from(p in Product, [{:where, p.stock < 10}, {:select, p.name}])` | 1, 2, 3 |
 | `use ShopWeb, :controller` | `use(ShopWeb, :controller)` | 1 |
 
-`for` builds a list (section 11). `from` is a macro of Ecto, the database library of Elixir, and makes a query. `use` adds code to a module (section 13).
+`for` builds a list (section 14). `from` is a macro of Ecto, the database library of Elixir, and makes a query. `use` adds code to a module (section 8).
 
-### A Full Module in the Long Form
+### See the Long Form Yourself
 
-The five short forms also explain `defmodule` and `def`. These two modules compile to the same code. The first module uses the short forms, and the second module uses none:
+Elixir can show you that two pieces of code are the same call. Before any code runs, the parser turns your text into a tree of Elixir data: the abstract syntax tree (AST). The short forms exist only in the text. Two spellings of the same call give the same tree.
+
+`quote` returns the tree of a piece of code. If two pieces of code give equal trees, the compiler gets the same code from both. In this example, `IO.puts` prints a line of text. A line with `...>` continues the input of the line before it:
 
 ```elixir
-defmodule Greeter do
-  def greet(name) do
-    if name == "" do
-      "Hello!"
-    else
-      "Hello, " <> name <> "!"
-    end
+iex> short = quote do
+...>   IO.puts "hi"
+...> end
+iex> long = quote do
+...>   IO.puts("hi")
+...> end
+iex> short == long
+true
+```
+
+This is the check for the `if`. It compares the first version and the last version:
+
+```elixir
+iex> count = 3
+iex> first = quote do
+...>   if count > 0 do
+...>     :some
+...>   else
+...>     :none
+...>   end
+...> end
+iex> last = quote do: if(count > 0, [{:do, :some}, {:else, :none}])
+iex> first == last
+true
+iex> if(count > 0, [{:do, :some}, {:else, :none}])
+:some
+```
+
+For short forms 1 to 4, the short form and the long form give the same tree. Short form 5 is different. The parser writes `a > b` as a call with the name `>`, and `Kernel.>(a, b)` as a call of the function `>` in the module `Kernel`. The two trees are different, but the compiler makes the same code from them.
+
+`Code.string_to_quoted!/1` parses a string in the same way, and `Macro.to_string/1` turns a tree back into text:
+
+```elixir
+iex> Code.string_to_quoted!("IO.puts \"hi\"")
+{{:., [line: 1], [{:__aliases__, [line: 1], [:IO]}, :puts]}, [line: 1], ["hi"]}
+iex> Macro.to_string(quote(do: IO.puts "hi"))
+"IO.puts(\"hi\")"
+```
+
+You do not have to read these trees to follow the tutorial. Each node of the tree is a call, a variable or a literal. A call is a tuple with three elements: `{name, metadata, arguments}`. In this tree, the name of the call is a call too: the node `{:., ...}` joins the module `IO` and the function name `:puts`. The metadata holds the line number and other facts for the compiler. The [tutorial on macros](../elixir-macros/index.md#2-code-is-data-quote-and-unquote) explains the tree in detail.
+
+`quote` and `Code.string_to_quoted!/1` put different metadata into the nodes, and `==` compares the metadata too. Compare two trees only when the same function made them.
+
+### The Order of the Next Sections
+
+The next sections take one form at a time, and use `PriceList` of section 1. A `do` block is a keyword list, so the keyword list comes before the block:
+
+| Short form | In `PriceList` | Section |
+| --- | --- | --- |
+| 1, no parentheses | `def parse(...) do`, `case ... do` | 3 |
+| 2 and 3, keyword lists | `trim: true` | 4 |
+| 4, `do` blocks | `defmodule PriceList do` | 5 |
+| 5, operators | `\|>`, `<>`, `in` | 6 |
+
+Section 7 puts the five forms together, and section 8 reads the code of libraries with them. Sections 9 to 15 then explain the symbols that are left:
+
+| Symbol | In `PriceList` | Section |
+| --- | --- | --- |
+| The dot | `String.split(...)` | 9 |
+| `&` and `&1` | `&parse_line(&1, currency)` | 10 |
+| `~` | `~w(AUD USD)` | 11 |
+| `@` | `@currencies` | 12 |
+| Patterns | `[name, price]` | 13 |
+| `->` and `\\` | `currency \\ "AUD"` | 14 |
+| Names such as `_` | `_ -> {:error, line}` | 15 |
+
+## 3. Optional Parentheses
+
+Short form 1 is the reason that Elixir code seems to have many keywords: a call without parentheses looks like a statement. In `PriceList`, `defmodule`, `def` and `case` are such calls. This section shows when you write the parentheses, and where the arguments of a call end without them.
+
+### When to Write the Parentheses
+
+All these calls have no parentheses: `IO.puts "hi"`, `def greet(name) do`, `case value do`, and `plug :accepts, ["html"]` from Phoenix. The parser accepts each call in both forms. `mix format` decides where the parentheses go. It adds parentheses to each call, with two exceptions:
+
+1. A call with a `do ... end` block, such as `scope "/", ShopWeb do`, keeps no parentheses.
+2. A local call keeps no parentheses when its name and arity are in the list `locals_without_parens`.
+
+The formatter has its own list, with `def`, `defmodule`, `if`, `use`, `import`, `alias`, `test`, `assert`, `config` and other names of Elixir and ExUnit. A library exports more names in its `.formatter.exs`. Phoenix exports `plug`, `get`, `pipe_through` and `live`, and Ecto exports `field`, `belongs_to` and `from`. `import_deps: [:ecto, :phoenix]` in the `.formatter.exs` of your project imports these lists:
+
+```elixir
+iex> Code.format_string!("IO.puts \"hi\"") |> IO.iodata_to_binary()
+"IO.puts(\"hi\")"
+iex> Code.format_string!("plug :accepts, [\"html\"]") |> IO.iodata_to_binary()
+"plug(:accepts, [\"html\"])"
+iex> Code.format_string!("plug :accepts, [\"html\"]", locals_without_parens: [plug: 2]) |> IO.iodata_to_binary()
+"plug :accepts, [\"html\"]"
+```
+
+Write parentheses in your own calls. Leave them out only where the formatter leaves them out.
+
+A call with no arguments always needs the parentheses: `hello()`. Without them, the compiler reads `hello` as a variable, and the compile fails with `undefined variable "hello"`. A function head with no arguments is different: `def hello, do: :world` is the usual form.
+
+### A Call Without Parentheses Takes Everything to Its Right
+
+Without parentheses, the parser cannot see where the arguments of a call end. It gives the call everything to its right, up to the end of the expression. An operator after the arguments therefore goes inside the last argument.
+
+Three parts of these lines come in later sections. `<>` joins two strings. `|>`, the pipe, gives the value on its left to the call on its right, as the first argument. `fn n -> n * 2 end` is a function without a name:
+
+| You write | The parser reads | Result |
+| --- | --- | --- |
+| `IO.puts "a" <> "b"` | `IO.puts("a" <> "b")` | prints `ab` |
+| `String.upcase "abc" \|> String.reverse()` | `String.upcase("abc" \|> String.reverse())` | `"CBA"` |
+| `Enum.map [1, 2], fn n -> n * 2 end \|> Enum.sum()` | `Enum.map([1, 2], fn n -> n * 2 end \|> Enum.sum())` | raises `Protocol.UndefinedError` |
+| `Enum.map([1, 2], fn n -> n * 2 end) \|> Enum.sum()` | the same, because the parentheses close `Enum.map` | `6` |
+
+In the third line, the pipe sends the function, not the list, to `Enum.sum/1`. In the fourth line, the pipe gets the result of the map.
+
+## 4. Keyword Lists and the Two Places of the Colon
+
+In `String.split("Pen,250\nInk", "\n", trim: true)`, the last argument is a keyword list without its brackets. These are short forms 2 and 3. This section shows how to read the colons, and how a function uses such a list.
+
+### The Colon Before or After the Name
+
+The colon makes an atom: a constant whose value is its own name. The position of the colon depends on the context:
+
+| Code | Colon | Value |
+| --- | --- | --- |
+| `:ok` | before the name | the atom `:ok` |
+| `[ok: 1]` | after the name, as a key | `[{:ok, 1}]` |
+| `%{ok: 1}` | after the name, as a key | `%{:ok => 1}` |
+| `:math.pi()` | before the name of an Erlang module | a call to the Erlang module `:math` |
+
+```elixir
+iex> [ok: 1] == [{:ok, 1}]
+true
+iex> %{name: "Ann"} == %{:name => "Ann"}
+true
+iex> :math.pi()
+3.141592653589793
+```
+
+IEx also prints a list of such tuples in the short form. This is why section 1 showed `[ok: %{name: "Pen", price: "250 AUD"}, error: "Ink"]`. The value is a list of two tuples, `{:ok, %{...}}` and `{:error, "Ink"}`.
+
+The key syntax with the colon after the name works only for atom keys. Other keys use `=>`:
+
+```elixir
+iex> %{"name" => "Ann", 1 => :one}
+%{1 => :one, "name" => "Ann"}
+```
+
+### Rules for Keyword Syntax
+
+- **Keyword entries come last.** `[{:a, 1}, b: 2]` is correct. `[b: 2, {:a, 1}]` is a syntax error: `unexpected expression after keyword list. Keyword lists must always come last in lists and maps.` The same rule applies to maps: `%{"a" => 1, b: 2}` is correct, and `%{b: 2, "a" => 1}` is a syntax error.
+- **Quotes do not make a string key.** This is a trap for Python and JavaScript developers. In Python, `{"name": "Ann"}` has a string key. In Elixir, `%{"name": "Ann"}` is a map with the atom key `:name`, and the compiler warns: `found quoted keyword "name" but the quotes are not required`. Quotes are only for an atom that has spaces or other special characters, such as `["my key": 1]`.
+
+  ```elixir
+  iex> %{"name": "Ann"} == %{name: "Ann"}
+  true
+  ```
+
+- **A keyword list keeps the order and accepts the same key twice.** A map does not. `Keyword.get/2` returns the first value for a key, and `Map.new/1` keeps the last value:
+
+  ```elixir
+  iex> options = [limit: 2, limit: 1]
+  iex> Keyword.get(options, :limit)
+  2
+  iex> Keyword.get_values(options, :limit)
+  [2, 1]
+  iex> Map.new(options)
+  %{limit: 1}
+  ```
+
+### A Function Reads Its Options Itself
+
+In Python, the signature of a function names its keyword arguments, and Python checks the names at each call. Python raises a `TypeError` for a name that it does not know:
+
+```python
+def join(items, separator=", ", limit=None):
+    return separator.join(items[:limit])
+
+join(["pen"], sep="/")
+# TypeError: join() got an unexpected keyword argument 'sep'
+```
+
+In Elixir, all options are one argument: a list. The function decides which keys it reads. Nothing checks the other keys, unless the function does it. `Listing.join/2` checks its options with `Keyword.validate!/2`:
+
+```elixir
+defmodule Listing do
+  def join(items, options \\ []) do
+    options = Keyword.validate!(options, separator: ", ", limit: nil)
+
+    items
+    |> Enum.take(options[:limit] || length(items))
+    |> Enum.join(options[:separator])
   end
 end
 ```
 
 ```elixir
-defmodule(LongGreeter, [
-  {:do,
-   def(greet(name), [
-     {:do,
-      if(Kernel.==(name, ""), [
-        {:do, "Hello!"},
-        {:else, Kernel.<>("Hello, ", Kernel.<>(name, "!"))}
-      ])}
-   ])}
-])
+iex> Listing.join(["pen", "ink", "cap"], separator: " / ", limit: 2)
+"pen / ink"
+iex> Listing.join(["pen", "ink"])
+"pen, ink"
+iex> Listing.join(["pen"], sep: "/")
+** (ArgumentError) unknown keys [:sep] in [sep: "/"], the allowed keys are: [:separator, :limit]
 ```
 
-```elixir
-iex> Greeter.greet("Ann")
-"Hello, Ann!"
-iex> LongGreeter.greet("Ann")
-"Hello, Ann!"
-iex> LongGreeter.greet("")
-"Hello!"
-```
+- `options \\ []` gives the argument a default value, so a call can leave out the options (section 14).
+- `Keyword.validate!/2` adds the default values. It raises for an unknown key and for a key that appears twice.
+- `options[:limit]` reads a key with the access syntax. It returns `nil` for a key that is not in the list.
+- `options[:limit] || length(items)` is the limit, or the number of items when the limit is `nil` (section 6).
 
-- `defmodule` is a macro with two arguments: a name and a keyword list.
-- `def` is a macro with two arguments: the function head and a keyword list. The head `greet(name)` looks like a call, but `def` reads it as data. Nothing calls `greet` at this point.
-- `if` is a macro with two arguments: a condition and a keyword list with the keys `:do` and `:else`.
+Many functions read their options with `Keyword.get/3` and do not check the keys. A typo in the name of an option then has no effect, and no error tells you. C# checks named arguments when the code compiles. Go options are often functions, such as `WithTimeout(5*time.Second)`, so the Go compiler checks their names.
 
-The compiler writes the same code for `greet/1` in both modules. `mix format`, the formatter of Elixir, keeps the long module as it is. The formatter removes the brackets of a last keyword list in keyword syntax, as in `if(x, [do: 1])`. It does not change a tuple into keyword syntax.
+### Where Keyword Lists Appear
 
-<details class="deep">
-<summary><strong>Deep dive: the Erlang code of <code>greet/1</code>.</strong> What <code>if</code>, <code>==</code> and <code>&lt;&gt;</code> become after macro expansion and compilation.</summary>
+| Code | The keyword list |
+| --- | --- |
+| `String.split(text, ",", trim: true)` | the options of a function |
+| `GenServer.start_link(__MODULE__, arg, name: __MODULE__)` | the options of a function |
+| `config :shop, Shop.Repo, pool_size: 10` | the values of a configuration |
+| `from p in Product, where: p.stock < 10, select: p.name` | the clauses of an Ecto query |
+| `if x, do: 1, else: 2` | the branches of `if` |
 
-### The Erlang Code of greet/1
+## 5. `do ... end` in Detail
 
-The Elixir compiler translates the expanded code into Erlang code, and then into BEAM bytecode. The `.beam` file keeps debug information, and Elixir can make the Erlang code from it. `:beam_lib.chunks/2` reads the debug information, and `:erl_pp.form/1` prints the Erlang code. `Greeter` and `LongGreeter` give the same code:
-
-```erlang
-greet(_name@1) ->
-    case _name@1 == <<>> of
-        false ->
-            <<"Hello, ",_name@1/binary,"!">>;
-        true ->
-            <<"Hello!">>
-    end.
-```
-
-- `if` became a `case`. The macro `Kernel.if/2` returns a `case` that sends `false` and `nil` to the `else` value. The compiler knows that `==` returns only `true` or `false`, so it tests only these two values.
-- `==` became the Erlang operator `==`. No function call happens at run time.
-- The two `<>` became one binary with three parts, so the code builds the string in one step.
-- The variable `name` became the Erlang variable `_name@1`.
-
-</details>
-
-### Where Each Short Form Goes
-
-Elixir handles your code in three steps:
-
-![Four stages from left to right: the source text, the parser, macro expansion and the compiler. The parser removes short forms 1 to 4: optional parentheses, keyword syntax, optional brackets and do-end blocks. It writes each operator as a call with the operator as its name, which is short form 5. Macro expansion runs if, def, the pipe and the DSL macros of libraries. The compiler finds the function behind each call that is left, for example Kernel.> for the operator >, and writes BEAM bytecode. This tutorial is about the parser, and the tutorial on macros is about macro expansion.](images/where-short-forms-go.svg)
-
-1. The parser reads the text. It removes the optional parentheses, the keyword syntax, the optional brackets and the `do ... end` blocks (short forms 1 to 4). It writes each operator as a call with the operator as its name (short form 5).
-2. Macro expansion runs the macros. `if`, `def`, `|>` and most special words of libraries, such as `scope`, are macros. Each macro returns other code.
-3. The compiler finds the function behind each call that is left. For `>`, it finds `Kernel.>/2`, because Elixir imports `Kernel` into each module. Then it writes bytecode for the BEAM, the virtual machine of Elixir.
-
-This tutorial is about step 1: how to read the text as calls. The [tutorial on macros](../elixir-macros/index.md#3-a-macro-turns-code-into-other-code) is about step 2.
-
-## 3. `do ... end` in Detail
+You know how a keyword list loses its brackets at the end of a call. Short form 4 hides the same kind of list: a `do ... end` block is a keyword list too. This section shows what follows from that, why `if` must be a macro, and one frequent trap.
 
 ### A Block Is the Value of the `:do` Key
 
@@ -487,144 +619,223 @@ end
 def(greet(name) when is_binary(name), [{:do, "Hello, " <> name}])
 ```
 
-## 4. Keyword Lists and the Two Places of the Colon
+## 6. Operators Are Calls
 
-### The Colon Before or After the Name
+Short form 5 is the last one. An operator between two values is a call with two arguments. `PriceList` has three operators: `|>`, `<>` and `in`. This section shows how to read them, and which operators work differently from your language.
 
-The colon makes an atom: a constant whose value is its own name. The position of the colon depends on the context:
+### Operators Are Functions and Macros in `Kernel`
 
-| Code | Colon | Value |
+```elixir
+iex> Kernel.+(1, 2)
+3
+iex> Kernel.<>("a", "b")
+"ab"
+```
+
+`+`, `-`, `==`, `<`, `++`, `--`, `=~` and `not` are functions in `Kernel`. `|>`, `&&`, `||`, `!`, `and`, `or`, `in`, `<>` and `..` are macros. They run when the code compiles, and return other code. `Kernel.__info__(:functions)` and `Kernel.__info__(:macros)` give the two lists.
+
+Elixir has no operator overloading. `+` works only on numbers, and `"a" + "b"` raises `ArithmeticError`. A struct cannot give `+` a new meaning, as `__add__` does in Python or `operator +` does in C#.
+
+### The Pipe Is a Macro
+
+`x |> f(y)` becomes `f(x, y)` when the code compiles. The pipe has no cost at run time:
+
+```elixir
+iex> piped = quote do: text |> String.upcase()
+iex> Macro.to_string(Macro.expand_once(piped, __ENV__))
+"String.upcase(text)"
+```
+
+`Macro.expand_once/2` runs one macro and returns the code that it makes.
+
+The pipe puts the value on its left into the first argument. Therefore the functions of the standard library take the main data as their first argument: `String.split(text, ",")`, `Enum.map(list, fun)`, `Map.put(map, key, value)`. Python and C# chain the methods of an object, as in `text.strip().upper()`. Elixir has no methods, so the pipe does the same job with functions: `text |> String.trim() |> String.upcase()`.
+
+To pipe a value into an anonymous function, use `then/2`: `value |> then(fn x -> x * 2 end)`.
+
+### Operators That Work Differently
+
+| Operator | Meaning | Example | Python, Go or C# |
+| --- | --- | --- | --- |
+| `/` | division, always a float | `4 / 2` is `2.0` | Go and C# give an integer for two integers. Python 3 also gives a float |
+| `div/2`, `rem/2` | integer division and remainder | `div(7, 2)` is `3` | `//` and `%` in Python, `/` and `%` in Go and C# |
+| `//` | the step of a range, not a division | `1..10//3` is 1, 4, 7, 10 | Python uses `//` for integer division |
+| `\|>` | puts the left value as the first argument | `text \|> String.trim()` | a method chain in Python and C# |
+| `<>` | joins two strings | `"a" <> "b"` | `+` |
+| `++` | joins two lists | `[1] ++ [2]` | `+` in Python, `append` in Go, `Concat` in C# |
+| `--` | removes the first match of each element | `[1, 2, 3, 2] -- [2]` is `[1, 3, 2]` | none |
+| `..` | a range | `1..10` | `range(1, 11)` in Python, `Enumerable.Range(1, 10)` in C# |
+| `=~` | matches a regular expression, or contains a string | `"hello" =~ ~r/l+/` | `re.search` in Python, `Regex.IsMatch` in C# |
+| `in` | checks if a value is in a list or a range | `x in [1, 2]`, `x not in 1..9` | `in` in Python, `slices.Contains` in Go, `Contains` in C# |
+| `===` | equal, and of the same number type | `1 === 1.0` is `false` | none |
+| `and`, `or`, `not` | boolean operators. The left side must be a boolean | `x > 0 and y > 0` | `&&`, `\|\|`, `!` |
+| `&&`, `\|\|`, `!` | operators for any value. Only `nil` and `false` count as false | `name \|\| "anonymous"` | `or` in Python, `??` in C# |
+
+Elixir has no `x++`, no `+=` and no ternary operator. Write `x = x + 1`, and `if c, do: a, else: b`.
+
+```elixir
+iex> {7 / 2, div(7, 2), rem(7, 2), 4 / 2}
+{3.5, 3, 1, 2.0}
+iex> [1, 2, 3, 2] -- [2]
+[1, 3, 2]
+iex> Enum.to_list(1..10//3)
+[1, 4, 7, 10]
+iex> {1 == 1.0, 1 === 1.0}
+{true, false}
+iex> 3 in 1..9
+true
+```
+
+### Only `nil` and `false` Are False
+
+`&&`, `||` and `!` accept any value. Only `nil` and `false` count as false. `0`, `""` and `[]` count as true. This is a trap for Python developers: Python counts `0`, `""` and `[]` as false, so `x or "default"` in Python and `x || "default"` in Elixir give different results.
+
+```elixir
+iex> {0 || 5, "" || "default", nil || "default", false || "default"}
+{0, "", "default", "default"}
+iex> 0 or "default"
+** (BadBooleanError) expected a boolean on left-side of "or", got:
+...
+```
+
+`and`, `or` and `not` need a boolean on the left side, and raise `BadBooleanError` for any other value. `??` in C# returns the right side only for `null`. `||` in Elixir returns the right side for `nil` and for `false`.
+
+| The value `v` | `v \|\| "default"` in Elixir | `v or "default"` in Python |
 | --- | --- | --- |
-| `:ok` | before the name | the atom `:ok` |
-| `[ok: 1]` | after the name, as a key | `[{:ok, 1}]` |
-| `%{ok: 1}` | after the name, as a key | `%{:ok => 1}` |
-| `:math.pi()` | before the name of an Erlang module | a call to the Erlang module `:math` |
+| `nil`, or `None` in Python | `"default"` | `"default"` |
+| `false` | `"default"` | `"default"` |
+| `0` | `0` | `"default"` |
+| `""` | `""` | `"default"` |
+| `[]` | `[]` | `"default"` |
+| `"Ann"` | `"Ann"` | `"Ann"` |
+
+## 7. The Five Forms Together
+
+Until now, each section took one form. Real code uses all of them in the same lines. This section writes a whole module without any short form, and shows where each form goes when the code compiles.
+
+### A Full Module in the Long Form
+
+The words `defmodule` and `def` are calls too, so a whole module has a long form. These two modules compile to the same code. The first module uses the short forms, and the second module uses none:
 
 ```elixir
-iex> [ok: 1] == [{:ok, 1}]
-true
-iex> %{name: "Ann"} == %{:name => "Ann"}
-true
-iex> :math.pi()
-3.141592653589793
-```
-
-The key syntax with the colon after the name works only for atom keys. Other keys use `=>`:
-
-```elixir
-iex> %{"name" => "Ann", 1 => :one}
-%{1 => :one, "name" => "Ann"}
-```
-
-### Rules for Keyword Syntax
-
-- **Keyword entries come last.** `[{:a, 1}, b: 2]` is correct. `[b: 2, {:a, 1}]` is a syntax error: `unexpected expression after keyword list. Keyword lists must always come last in lists and maps.` The same rule applies to maps: `%{"a" => 1, b: 2}` is correct, and `%{b: 2, "a" => 1}` is a syntax error.
-- **Quotes do not make a string key.** This is a trap for Python and JavaScript developers. In Python, `{"name": "Ann"}` has a string key. In Elixir, `%{"name": "Ann"}` is a map with the atom key `:name`, and the compiler warns: `found quoted keyword "name" but the quotes are not required`. Quotes are only for an atom that has spaces or other special characters, such as `["my key": 1]`.
-
-  ```elixir
-  iex> %{"name": "Ann"} == %{name: "Ann"}
-  true
-  ```
-
-- **A keyword list keeps the order and accepts the same key twice.** A map does not. `Keyword.get/2` returns the first value for a key, and `Map.new/1` keeps the last value:
-
-  ```elixir
-  iex> options = [limit: 2, limit: 1]
-  iex> Keyword.get(options, :limit)
-  2
-  iex> Keyword.get_values(options, :limit)
-  [2, 1]
-  iex> Map.new(options)
-  %{limit: 1}
-  ```
-
-### A Function Reads Its Options Itself
-
-In Python, the signature of a function names its keyword arguments, and Python checks the names at each call. Python raises a `TypeError` for a name that it does not know:
-
-```python
-def join(items, separator=", ", limit=None):
-    return separator.join(items[:limit])
-
-join(["pen"], sep="/")
-# TypeError: join() got an unexpected keyword argument 'sep'
-```
-
-In Elixir, all options are one argument: a list. The function decides which keys it reads. Nothing checks the other keys, unless the function does it. `Listing.join/2` checks its options with `Keyword.validate!/2`:
-
-```elixir
-defmodule Listing do
-  def join(items, options \\ []) do
-    options = Keyword.validate!(options, separator: ", ", limit: nil)
-
-    items
-    |> Enum.take(options[:limit] || length(items))
-    |> Enum.join(options[:separator])
+defmodule Greeter do
+  def greet(name) do
+    if name == "" do
+      "Hello!"
+    else
+      "Hello, " <> name <> "!"
+    end
   end
 end
 ```
 
 ```elixir
-iex> Listing.join(["pen", "ink", "cap"], separator: " / ", limit: 2)
-"pen / ink"
-iex> Listing.join(["pen", "ink"])
-"pen, ink"
-iex> Listing.join(["pen"], sep: "/")
-** (ArgumentError) unknown keys [:sep] in [sep: "/"], the allowed keys are: [:separator, :limit]
+defmodule(LongGreeter, [
+  {:do,
+   def(greet(name), [
+     {:do,
+      if(Kernel.==(name, ""), [
+        {:do, "Hello!"},
+        {:else, Kernel.<>("Hello, ", Kernel.<>(name, "!"))}
+      ])}
+   ])}
+])
 ```
-
-- `options \\ []` gives the argument a default value, so a call can leave out the options (section 11).
-- `Keyword.validate!/2` adds the default values. It raises for an unknown key and for a key that appears twice.
-- `options[:limit]` reads a key with the access syntax. It returns `nil` for a key that is not in the list.
-
-Many functions read their options with `Keyword.get/3` and do not check the keys. A typo in the name of an option then has no effect, and no error tells you. C# checks named arguments when the code compiles. Go options are often functions, such as `WithTimeout(5*time.Second)`, so the Go compiler checks their names.
-
-### Where Keyword Lists Appear
-
-| Code | The keyword list |
-| --- | --- |
-| `String.split(text, ",", trim: true)` | the options of a function |
-| `GenServer.start_link(__MODULE__, arg, name: __MODULE__)` | the options of a function |
-| `config :shop, Shop.Repo, pool_size: 10` | the values of a configuration |
-| `from p in Product, where: p.stock < 10, select: p.name` | the clauses of an Ecto query |
-| `if x, do: 1, else: 2` | the branches of `if` |
-
-## 5. Optional Parentheses and the Dot
-
-### When to Write the Parentheses
-
-All these calls have no parentheses: `IO.puts "hi"`, `def greet(name) do`, `plug :accepts, ["html"]`, `field :name, :string`. The parser accepts each call in both forms. `mix format` decides where the parentheses go. It adds parentheses to each call, with two exceptions:
-
-1. A call with a `do ... end` block, such as `scope "/", ShopWeb do`, keeps no parentheses.
-2. A local call keeps no parentheses when its name and arity are in the list `locals_without_parens`.
-
-The formatter has its own list, with `def`, `defmodule`, `if`, `use`, `import`, `alias`, `test`, `assert`, `config` and other names of Elixir and ExUnit. A library exports more names in its `.formatter.exs`. Phoenix exports `plug`, `get`, `pipe_through` and `live`, and Ecto exports `field`, `belongs_to` and `from`. `import_deps: [:ecto, :phoenix]` in the `.formatter.exs` of your project imports these lists:
 
 ```elixir
-iex> Code.format_string!("IO.puts \"hi\"") |> IO.iodata_to_binary()
-"IO.puts(\"hi\")"
-iex> Code.format_string!("plug :accepts, [\"html\"]") |> IO.iodata_to_binary()
-"plug(:accepts, [\"html\"])"
-iex> Code.format_string!("plug :accepts, [\"html\"]", locals_without_parens: [plug: 2]) |> IO.iodata_to_binary()
-"plug :accepts, [\"html\"]"
+iex> Greeter.greet("Ann")
+"Hello, Ann!"
+iex> LongGreeter.greet("Ann")
+"Hello, Ann!"
+iex> LongGreeter.greet("")
+"Hello!"
 ```
 
-Write parentheses in your own calls. Leave them out only where the formatter leaves them out.
+- `defmodule` is a macro with two arguments: a name and a keyword list.
+- `def` is a macro with two arguments: the function head and a keyword list. The head `greet(name)` looks like a call, but `def` reads it as data. Nothing calls `greet` at this point.
+- `if` is a macro with two arguments: a condition and a keyword list with the keys `:do` and `:else`.
 
-A call with no arguments always needs the parentheses: `hello()`. Without them, the compiler reads `hello` as a variable, and the compile fails with `undefined variable "hello"`. A function head with no arguments is different: `def hello, do: :world` is the usual form.
+The compiler writes the same code for `greet/1` in both modules. `mix format`, the formatter of Elixir, keeps the long module as it is. The formatter removes the brackets of a last keyword list in keyword syntax, as in `if(x, [do: 1])`. It does not change a tuple into keyword syntax.
 
-### A Call Without Parentheses Takes Everything to Its Right
+### Where Each Short Form Goes
 
-Without parentheses, the parser cannot see where the arguments of a call end. It gives the call everything to its right, up to the end of the expression. An operator after the arguments therefore goes inside the last argument:
+The short forms are for the reader. The compiler never sees four of them. Elixir handles your code in three steps:
 
-| You write | The parser reads | Result |
+![Four stages from left to right: the source text, the parser, macro expansion and the compiler. The parser removes short forms 1 to 4: optional parentheses, keyword syntax, optional brackets and do-end blocks. It writes each operator as a call with the operator as its name, which is short form 5. Macro expansion runs if, def, the pipe and the DSL macros of libraries. The compiler finds the function behind each call that is left, for example Kernel.> for the operator >, and writes BEAM bytecode. This tutorial is about the parser, and the tutorial on macros is about macro expansion.](images/where-short-forms-go.svg)
+
+1. The parser reads the text. It removes the optional parentheses, the keyword syntax, the optional brackets and the `do ... end` blocks (short forms 1 to 4). It writes each operator as a call with the operator as its name (short form 5).
+2. Macro expansion runs the macros. `if`, `def`, `|>` and most special words of libraries, such as `scope`, are macros. Each macro returns other code.
+3. The compiler finds the function behind each call that is left. For `>`, it finds `Kernel.>/2`, because Elixir imports `Kernel` into each module. Then it writes bytecode for the BEAM, the virtual machine of Elixir.
+
+This tutorial is about step 1: how to read the text as calls. The [tutorial on macros](../elixir-macros/index.md#3-a-macro-turns-code-into-other-code) is about step 2.
+
+<details class="deep">
+<summary><strong>Deep dive: the Erlang code of <code>greet/1</code>.</strong> What <code>if</code>, <code>==</code> and <code>&lt;&gt;</code> become after macro expansion and compilation.</summary>
+
+### The Erlang Code of greet/1
+
+The Elixir compiler translates the expanded code into Erlang code, and then into BEAM bytecode. The `.beam` file keeps debug information, and Elixir can make the Erlang code from it. `:beam_lib.chunks/2` reads the debug information, and `:erl_pp.form/1` prints the Erlang code. `Greeter` and `LongGreeter` give the same code:
+
+```erlang
+greet(_name@1) ->
+    case _name@1 == <<>> of
+        false ->
+            <<"Hello, ",_name@1/binary,"!">>;
+        true ->
+            <<"Hello!">>
+    end.
+```
+
+- `if` became a `case`. The macro `Kernel.if/2` returns a `case` that sends `false` and `nil` to the `else` value. The compiler knows that `==` returns only `true` or `false`, so it tests only these two values.
+- `==` became the Erlang operator `==`. No function call happens at run time.
+- The two `<>` became one binary with three parts, so the code builds the string in one step.
+- The variable `name` became the Erlang variable `_name@1`.
+
+</details>
+
+## 8. Read a DSL as Calls
+
+The five forms are enough to read code that looks like a different language. Section 1 showed a few lines of a Phoenix router, which is a DSL. A DSL (domain-specific language) is a small language for one job, such as the routes of a web application or the columns of a table. In Elixir, a DSL is a set of macros. Each line is a call, with the short forms from section 2:
+
+| You read | The call | From |
 | --- | --- | --- |
-| `IO.puts "a" <> "b"` | `IO.puts("a" <> "b")` | prints `ab` |
-| `String.upcase "abc" \|> String.reverse()` | `String.upcase("abc" \|> String.reverse())` | `"CBA"` |
-| `Enum.map [1, 2], fn n -> n * 2 end \|> Enum.sum()` | `Enum.map([1, 2], fn n -> n * 2 end \|> Enum.sum())` | raises `Protocol.UndefinedError` |
-| `Enum.map([1, 2], fn n -> n * 2 end) \|> Enum.sum()` | the same, because the parentheses close `Enum.map` | `6` |
+| `pipeline :browser do ... end` | `pipeline(:browser, [do: ...])` | Phoenix router |
+| `plug :accepts, ["html"]` | `plug(:accepts, ["html"])` | Phoenix router |
+| `scope "/", ShopWeb do ... end` | `scope("/", ShopWeb, [do: ...])` | Phoenix router |
+| `get "/", PageController, :home` | `get("/", PageController, :home)` | Phoenix router |
+| `live "/counter", CounterLive` | `live("/counter", CounterLive)` | Phoenix LiveView router |
+| `schema "products" do ... end` | `schema("products", [do: ...])` | Ecto schema |
+| `field :price, :decimal` | `field(:price, :decimal)` | Ecto schema |
+| `belongs_to :user, User` | `belongs_to(:user, User)` | Ecto schema |
+| `describe "area" do ... end` | `describe("area", [do: ...])` | ExUnit |
+| `test "adds one" do ... end` | `test("adds one", [do: ...])` | ExUnit |
+| `config :shop, Shop.Repo, pool_size: 10` | `config(:shop, Shop.Repo, [pool_size: 10])` | `Config`, a function |
+| `use ShopWeb, :controller` | `require ShopWeb`, then `ShopWeb.__using__(:controller)` | `Kernel.use/2` |
 
-In the third line, the pipe sends the function, not the list, to `Enum.sum/1`. In the fourth line, the pipe gets the result of the map.
+In each row except the last one, the left column and the middle column give the same tree. The last row is different: the middle column shows what the macro `use` returns.
+
+![On the left, a Phoenix router as you write it: scope "/", ShopWeb do, with pipe_through :browser and get "/", PageController, :home inside the block. On the right, the same code as calls: scope("/", ShopWeb, [do: block]), where the block holds pipe_through(:browser) and get("/", PageController, :home). Arrows link each line to its call. Below, a note: each call is a macro of Phoenix.Router. The macros store the routes in a module attribute when the router compiles, and a before_compile hook writes the functions that match a request.](images/router-as-calls.svg)
+
+The macros of Phoenix run when the router compiles. Each route macro adds the route to the module attribute `@phoenix_routes`, a value that exists while the module compiles (section 12). At the end of the module, the `@before_compile` hook of `Phoenix.Router` reads the routes and writes the function `__match_route__/3`. It selects a private function for the HTTP method, and that function has one clause for each route of the method. The [tutorial on macros](../elixir-macros/index.md#6-a-dsl-collects-values-then-writes-functions) builds a small DSL with the same pattern.
+
+A Python developer knows a similar router from Flask: `@app.route("/")` above a function. The decorator runs when Python imports the module, and adds the function to a table in memory. Phoenix does this work when the code compiles. A wrong argument, such as a path that is not a string, stops the compile with `router paths must be strings`. When the program runs, a request finds its route through a function clause.
+
+`use` needs a note. `use X, options` runs `require X`, and then calls the macro `X.__using__(options)`. That macro adds code to your module: imports, aliases, attributes and default functions. To see what `use` adds, read the `__using__/1` macro of the module. In a Phoenix project, `lib/shop_web.ex` holds the `__using__/1` macro of `ShopWeb`. The [tutorial on macros](../elixir-macros/index.md#4-use-inserts-code-at-its-line) shows each step of the expansion.
+
+C# has one similar feature: LINQ query syntax. The compiler translates the query into method calls.
+
+```csharp
+// What you write
+var names = from p in products where p.Stock < 10 select p.Name;
+
+// What the compiler makes
+var names = products.Where(p => p.Stock < 10).Select(p => p.Name);
+```
+
+The idea is the same: readable syntax that becomes calls. The difference is who defines the syntax. C# fixes the query keywords in the language. In Elixir, each library can add its own syntax with macros, because the short forms make each macro call look like a keyword.
+
+## 9. The Dot
+
+You can read each line as a call now. The sections from here to section 15 are about symbols inside the calls. The first one is the dot. In `String.split(line, ",")`, it stands between a module and a function, but it has other meanings too.
 
 ### The Dot Has Five Meanings
 
@@ -633,7 +844,7 @@ In the third line, the pipe sends the function, not the list, to `Enum.sum/1`. I
 | `String.upcase("a")` | a call to a function in a module |
 | `module.upcase("a")`, with `module = String` | a call to a function in the module that a variable holds |
 | `map.key` | the value of an atom key in a map or a struct. It raises `KeyError` if the key is not present |
-| `fun.(1)` | a call to an anonymous function |
+| `fun.(1)` | a call to an anonymous function (section 10) |
 | `MyApp.Accounts.User` | one module name. The dots are part of the name |
 
 ```elixir
@@ -739,7 +950,9 @@ true
 - An Erlang module has a lowercase atom as its name, so you write the colon: `:math`, `:ets`, `:crypto`.
 - `alias MyApp.Accounts.User` lets you write `User` in the rest of the module. `__MODULE__` is the name of the current module.
 
-## 6. Anonymous Functions and `&`
+## 10. Anonymous Functions and `&`
+
+The dot in `fun.(1)` calls a function that is a value. Such a function has no name of its own, so it is an anonymous function. `Enum.map(&parse_line(&1, currency))` in `PriceList` gives one to `Enum.map/2`. `&` is the short form, and `fn` is the long form.
 
 ### `fn ... end`
 
@@ -866,96 +1079,9 @@ cannot inject attribute @f into function/macro because cannot escape #Function<0
 
 </details>
 
-## 7. Operators Are Calls
+## 11. Sigils
 
-### Operators Are Functions and Macros in `Kernel`
-
-```elixir
-iex> Kernel.+(1, 2)
-3
-iex> Kernel.<>("a", "b")
-"ab"
-```
-
-`+`, `-`, `==`, `<`, `++`, `--`, `=~` and `not` are functions in `Kernel`. `|>`, `&&`, `||`, `!`, `and`, `or`, `in`, `<>` and `..` are macros. They run when the code compiles, and return other code. `Kernel.__info__(:functions)` and `Kernel.__info__(:macros)` give the two lists.
-
-Elixir has no operator overloading. `+` works only on numbers, and `"a" + "b"` raises `ArithmeticError`. A struct cannot give `+` a new meaning, as `__add__` does in Python or `operator +` does in C#.
-
-### The Pipe Is a Macro
-
-`x |> f(y)` becomes `f(x, y)` when the code compiles. The pipe has no cost at run time:
-
-```elixir
-iex> piped = quote do: text |> String.upcase()
-iex> Macro.to_string(Macro.expand_once(piped, __ENV__))
-"String.upcase(text)"
-```
-
-`Macro.expand_once/2` runs one macro and returns the code that it makes.
-
-The pipe puts the value on its left into the first argument. Therefore the functions of the standard library take the main data as their first argument: `String.split(text, ",")`, `Enum.map(list, fun)`, `Map.put(map, key, value)`. Python and C# chain the methods of an object, as in `text.strip().upper()`. Elixir has no methods, so the pipe does the same job with functions: `text |> String.trim() |> String.upcase()`.
-
-To pipe a value into an anonymous function, use `then/2`: `value |> then(fn x -> x * 2 end)`.
-
-### Operators That Work Differently
-
-| Operator | Meaning | Example | Python, Go or C# |
-| --- | --- | --- | --- |
-| `/` | division, always a float | `4 / 2` is `2.0` | Go and C# give an integer for two integers. Python 3 also gives a float |
-| `div/2`, `rem/2` | integer division and remainder | `div(7, 2)` is `3` | `//` and `%` in Python, `/` and `%` in Go and C# |
-| `//` | the step of a range, not a division | `1..10//3` is 1, 4, 7, 10 | Python uses `//` for integer division |
-| `\|>` | puts the left value as the first argument | `text \|> String.trim()` | a method chain in Python and C# |
-| `<>` | joins two strings | `"a" <> "b"` | `+` |
-| `++` | joins two lists | `[1] ++ [2]` | `+` in Python, `append` in Go, `Concat` in C# |
-| `--` | removes the first match of each element | `[1, 2, 3, 2] -- [2]` is `[1, 3, 2]` | none |
-| `..` | a range | `1..10` | `range(1, 11)` in Python, `Enumerable.Range(1, 10)` in C# |
-| `=~` | matches a regular expression, or contains a string | `"hello" =~ ~r/l+/` | `re.search` in Python, `Regex.IsMatch` in C# |
-| `in` | checks if a value is in a list or a range | `x in [1, 2]`, `x not in 1..9` | `in` in Python, `slices.Contains` in Go, `Contains` in C# |
-| `===` | equal, and of the same number type | `1 === 1.0` is `false` | none |
-| `and`, `or`, `not` | boolean operators. The left side must be a boolean | `x > 0 and y > 0` | `&&`, `\|\|`, `!` |
-| `&&`, `\|\|`, `!` | operators for any value. Only `nil` and `false` count as false | `name \|\| "anonymous"` | `or` in Python, `??` in C# |
-
-Elixir has no `x++`, no `+=` and no ternary operator. Write `x = x + 1`, and `if c, do: a, else: b`.
-
-```elixir
-iex> {7 / 2, div(7, 2), rem(7, 2), 4 / 2}
-{3.5, 3, 1, 2.0}
-iex> [1, 2, 3, 2] -- [2]
-[1, 3, 2]
-iex> Enum.to_list(1..10//3)
-[1, 4, 7, 10]
-iex> {1 == 1.0, 1 === 1.0}
-{true, false}
-iex> 3 in 1..9
-true
-```
-
-### Only `nil` and `false` Are False
-
-`&&`, `||` and `!` accept any value. Only `nil` and `false` count as false. `0`, `""` and `[]` count as true. This is a trap for Python developers: Python counts `0`, `""` and `[]` as false, so `x or "default"` in Python and `x || "default"` in Elixir give different results.
-
-```elixir
-iex> {0 || 5, "" || "default", nil || "default", false || "default"}
-{0, "", "default", "default"}
-iex> 0 or "default"
-** (BadBooleanError) expected a boolean on left-side of "or", got:
-...
-```
-
-`and`, `or` and `not` need a boolean on the left side, and raise `BadBooleanError` for any other value. `??` in C# returns the right side only for `null`. `||` in Elixir returns the right side for `nil` and for `false`.
-
-| The value `v` | `v \|\| "default"` in Elixir | `v or "default"` in Python |
-| --- | --- | --- |
-| `nil`, or `None` in Python | `"default"` | `"default"` |
-| `false` | `"default"` | `"default"` |
-| `0` | `0` | `"default"` |
-| `""` | `""` | `"default"` |
-| `[]` | `[]` | `"default"` |
-| `"Ann"` | `"Ann"` | `"Ann"` |
-
-## 8. Sigils
-
-A sigil is `~`, a letter, a delimiter, the content, the same delimiter and optional modifiers. It makes a value from text.
+`PriceList` has the line `@currencies ~w(AUD USD)`. The part with `~` is a sigil, and the value is the list `["AUD", "USD"]`. A sigil is `~`, a letter, a delimiter, the content, the same delimiter and optional modifiers. It makes a value from text.
 
 | Sigil | Makes | Example | Result |
 | --- | --- | --- | --- |
@@ -1033,7 +1159,9 @@ Use double quotes for text. Use `~c"abc"` only for an Erlang function that needs
 | String on more than one line | `"""..."""` | `"""..."""` | `` `...` `` | `"""..."""` |
 | Interpolation | `f"{x}"` | `$"{x}"` | `fmt.Sprintf("%v", x)` | `"#{x}"` |
 
-## 9. `@` Has Three Meanings
+## 12. `@` Has Three Meanings
+
+In the same line, `@currencies` gives the list a name in the module. `@` has this meaning and two others:
 
 | Where | Code | Meaning |
 | --- | --- | --- |
@@ -1092,7 +1220,11 @@ print(first == now())
 
 The third meaning appears only inside `~H` templates and `.heex` files. The template engine of Phoenix LiveView 1.2.15 rewrites `@count` into `assigns.count`, and records that the template uses `count`. When `count` changes, LiveView sends only the parts of the page that use it. `assigns.count` uses the dot without parentheses, so a key that is not in the assigns raises `KeyError`. This `@count` is a different feature from the module attribute with the same symbol.
 
-## 10. Symbols Inside Patterns
+## 13. Symbols Inside Patterns
+
+The `case` in `PriceList` has the line `[name, price] -> ...`. The part before the arrow is a pattern: it checks the form of a value, and gives names to its parts. Patterns also stand on the left of `=` and in the head of a function.
+
+### `=` Matches
 
 `=` is not an assignment. It is the match operator: it matches the pattern on its left against the value on its right, and binds the names in the pattern. If the value does not match, it raises `MatchError`. Python unpacks with `a, b = 1, 2`, and Go declares with `:=`. In Elixir, the same `=` does both, with any pattern.
 
@@ -1105,6 +1237,8 @@ The third meaning appears only inside `~H` templates and `.heex` files. The temp
 | `<<size::8, data::binary>>` | a binary. The first byte is `size` | `size` and `data` |
 | `^expected` | the value that `expected` has now | nothing |
 | `_` and `_name` | any value | nothing. The name only documents the value |
+
+### Symbols With More Than One Meaning
 
 `|` and `::` have different meanings in different places:
 
@@ -1131,6 +1265,8 @@ iex> %{user | email: "ann@example.com"}
 ```
 
 `%{map | key: value}` changes only keys that exist. For a new key, it raises `KeyError`. Use `Map.put/3` to add a key.
+
+### `^` Keeps the Value of a Name
 
 A name in a pattern gets a new value, also when it had a value before. To match against the current value, pin the name with `^`:
 
@@ -1177,7 +1313,9 @@ end
 | `Clause.first_match(<<3, "abc">>, 1)` | `{6, 3}` | the binary starts with the byte 3, not with `"GET "` |
 | `Clause.first_match(:error, 1)` | `{7, :no_new_name}` | `_` matches each value that no other clause matched |
 
-## 11. Arrows and Default Arguments
+## 14. Arrows and Default Arguments
+
+Patterns often stand next to an arrow. `PriceList` uses `->` in its `case`, and `\\` in the head of `parse/2`. These are the arrows of Elixir, and the symbol for a default value:
 
 | Symbol | Meaning | Where |
 | --- | --- | --- |
@@ -1251,11 +1389,11 @@ iex> Defaults.__info__(:functions)
 [greet: 1, greet: 2]
 ```
 
-The compiler makes two functions, `greet/1` and `greet/2`. `greet/1` calls `greet/2` with the default value. Therefore the expression of the default value runs at each call of `greet/1` (section 9). C# copies the value of an optional parameter into each call when the code compiles. Python runs the default value one time. Go has no default arguments.
+The compiler makes two functions, `greet/1` and `greet/2`. `greet/1` calls `greet/2` with the default value. Therefore the expression of the default value runs at each call of `greet/1` (section 12). C# copies the value of an optional parameter into each call when the code compiles. Python runs the default value one time. Go has no default arguments.
 
-## 12. Names That Carry a Meaning
+## 15. Names That Carry a Meaning
 
-Some characters in a name follow a convention. The compiler does not check most of them, but the standard library and most libraries keep them:
+The last clause of the `case` starts with `_`, a name for a value that the code does not use. Other characters in a name also follow a convention. The compiler does not check most of them, but the standard library and most libraries keep them:
 
 | Name | Meaning | Example |
 | --- | --- | --- |
@@ -1278,76 +1416,109 @@ iex> ?a
 
 The pair of `name` and `name!` does the job of other forms in your language. Go returns `(value, err)` or `v, ok := m[k]`, and C# has `TryParse` beside `Parse`. In Elixir, call the version without `!` when the caller handles the error, and the version with `!` when an error is a bug.
 
-## 13. Read a DSL as Calls
+## 16. Read the Whole Module
 
-A DSL (domain-specific language) is a small language for one job, such as the routes of a web application or the columns of a table. In Elixir, a DSL is a set of macros. Each line is a call, with the short forms from section 2:
+This is the module of section 1 again. Each symbol in it was the subject of one section:
 
-| You read | The call | From |
-| --- | --- | --- |
-| `pipeline :browser do ... end` | `pipeline(:browser, [do: ...])` | Phoenix router |
-| `plug :accepts, ["html"]` | `plug(:accepts, ["html"])` | Phoenix router |
-| `scope "/", ShopWeb do ... end` | `scope("/", ShopWeb, [do: ...])` | Phoenix router |
-| `get "/", PageController, :home` | `get("/", PageController, :home)` | Phoenix router |
-| `live "/counter", CounterLive` | `live("/counter", CounterLive)` | Phoenix LiveView router |
-| `schema "products" do ... end` | `schema("products", [do: ...])` | Ecto schema |
-| `field :price, :decimal` | `field(:price, :decimal)` | Ecto schema |
-| `belongs_to :user, User` | `belongs_to(:user, User)` | Ecto schema |
-| `describe "area" do ... end` | `describe("area", [do: ...])` | ExUnit |
-| `test "adds one" do ... end` | `test("adds one", [do: ...])` | ExUnit |
-| `config :shop, Shop.Repo, pool_size: 10` | `config(:shop, Shop.Repo, [pool_size: 10])` | `Config`, a function |
-| `use ShopWeb, :controller` | `require ShopWeb`, then `ShopWeb.__using__(:controller)` | `Kernel.use/2` |
+```elixir
+defmodule PriceList do
+  @currencies ~w(AUD USD)
 
-In each row except the last one, the left column and the middle column give the same tree. The last row is different: the middle column shows what the macro `use` returns.
+  def parse(text, currency \\ "AUD") when currency in @currencies do
+    text
+    |> String.split("\n", trim: true)
+    |> Enum.map(&parse_line(&1, currency))
+  end
 
-![On the left, a Phoenix router as you write it: scope "/", ShopWeb do, with pipe_through :browser and get "/", PageController, :home inside the block. On the right, the same code as calls: scope("/", ShopWeb, [do: block]), where the block holds pipe_through(:browser) and get("/", PageController, :home). Arrows link each line to its call. Below, a note: each call is a macro of Phoenix.Router. The macros store the routes in a module attribute when the router compiles, and a before_compile hook writes the functions that match a request.](images/router-as-calls.svg)
-
-The macros of Phoenix run when the router compiles. Each route macro adds the route to the module attribute `@phoenix_routes`. At the end of the module, the `@before_compile` hook of `Phoenix.Router` reads the routes and writes the function `__match_route__/3`. It selects a private function for the HTTP method, and that function has one clause for each route of the method. The [tutorial on macros](../elixir-macros/index.md#6-a-dsl-collects-values-then-writes-functions) builds a small DSL with the same pattern.
-
-A Python developer knows a similar router from Flask: `@app.route("/")` above a function. The decorator runs when Python imports the module, and adds the function to a table in memory. Phoenix does this work when the code compiles. A wrong argument, such as a path that is not a string, stops the compile with `router paths must be strings`. When the program runs, a request finds its route through a function clause.
-
-`use` needs a note. `use X, options` runs `require X`, and then calls the macro `X.__using__(options)`. That macro adds code to your module: imports, aliases, attributes and default functions. To see what `use` adds, read the `__using__/1` macro of the module. In a Phoenix project, `lib/shop_web.ex` holds the `__using__/1` macro of `ShopWeb`. The [tutorial on macros](../elixir-macros/index.md#4-use-inserts-code-at-its-line) shows each step of the expansion.
-
-C# has one similar feature: LINQ query syntax. The compiler translates the query into method calls.
-
-```csharp
-// What you write
-var names = from p in products where p.Stock < 10 select p.Name;
-
-// What the compiler makes
-var names = products.Where(p => p.Stock < 10).Select(p => p.Name);
+  defp parse_line(line, currency) do
+    case String.split(line, ",") do
+      [name, price] -> {:ok, %{name: name, price: price <> " " <> currency}}
+      _ -> {:error, line}
+    end
+  end
+end
 ```
 
-The idea is the same: readable syntax that becomes calls. The difference is who defines the syntax. C# fixes the query keywords in the language. In Elixir, each library can add its own syntax with macros, because the short forms make each macro call look like a keyword.
+Read it from the top:
 
-## 14. Quick Reference
+| The code | What it says | Section |
+| --- | --- | --- |
+| `defmodule PriceList do` | A call of the macro `defmodule`. The block is its last argument | 3, 5 |
+| `@currencies ~w(AUD USD)` | A constant of the module. Its value is the list `["AUD", "USD"]` | 11, 12 |
+| `def parse(text, currency \\ "AUD")` | A function with a default value, so the module has `parse/1` and `parse/2` | 14 |
+| `when currency in @currencies do` | A guard. For each other currency, no clause matches, and the call raises `FunctionClauseError` | 5, 6 |
+| `text \|> String.split("\n", trim: true)` | A call of `String.split/3` with the text as its first argument and a keyword list as its last | 4, 6, 9 |
+| `\|> Enum.map(&parse_line(&1, currency))` | A call of `Enum.map/2`. Its second argument is a function that calls `parse_line/2` for one line | 6, 10 |
+| `case String.split(line, ",") do` | A call of `case` with a block of clauses | 3, 5, 14 |
+| `[name, price] ->` | A pattern for a list with exactly two elements | 13 |
+| `{:ok, %{name: name, price: ...}}` | A tuple with an atom and a map. The keys of the map are atoms | 4 |
+| `price <> " " <> currency` | Three strings in one | 6 |
+| `_ -> {:error, line}` | The clause for each other value. It returns the line as the error | 13, 15 |
+
+This module does the same work with the long forms of most lines. The `do ... end` blocks stay, because they show the structure:
+
+```elixir
+defmodule LongPriceList do
+  def parse(text), do: parse(text, "AUD")
+
+  def parse(text, currency) when currency in ["AUD", "USD"] do
+    Enum.map(
+      String.split(text, "\n", [{:trim, true}]),
+      fn line -> parse_line(line, currency) end
+    )
+  end
+
+  defp parse_line(line, currency) do
+    case String.split(line, ",") do
+      [name, price] ->
+        {:ok, %{:name => name, :price => Kernel.<>(price, Kernel.<>(" ", currency))}}
+
+      _ ->
+        {:error, line}
+    end
+  end
+end
+```
+
+```elixir
+iex> LongPriceList.parse("Pen,250\nInk") == PriceList.parse("Pen,250\nInk")
+true
+iex> PriceList.parse("Pen,250", "EUR")
+** (FunctionClauseError) no function clause matching in PriceList.parse/2
+```
+
+The first module is what you find in real projects. The second one is what you can now see behind it.
+
+## 17. Quick Reference
 
 | Symbol or form | Meaning | Section |
 | --- | --- | --- |
-| `do ... end` | a keyword list `[do: ...]`, as the last argument | 2, 3 |
-| `, do:` | the same keyword list, on one line | 3 |
+| `f a, b` | the call `f(a, b)`. The parentheses are optional | 2, 3 |
 | `name: value` | a keyword entry `{:name, value}` | 4 |
 | `:name` | an atom | 4 |
 | `%{"key": v}` | an atom key `:key`, not a string key | 4 |
-| `=>` | a map key and its value | 4, 11 |
-| `module.fun()`, `map.key`, `fun.()` | a call, a map key, a call of an anonymous function | 5 |
-| `MyApp.User`, `:math` | a module name: an atom | 5 |
-| `fn x -> ... end` | an anonymous function | 6 |
-| `&String.upcase/1`, `&(&1 * 2)` | short forms of `fn` | 6 |
-| `\|>` | the pipe. The left value becomes the first argument | 7 |
-| `<>`, `++`, `--` | join strings, join lists, remove from a list | 7 |
-| `/`, `div/2` | a division that gives a float, an integer division | 7 |
-| `..`, `//` | a range, and its step | 7 |
-| `\|\|`, `&&`, `!` | operators for any value. Only `nil` and `false` count as false | 7 |
-| `~r//`, `~w()`, `~D[]` | sigils | 8 |
-| `'abc'` | a charlist, not a string | 8 |
-| `@name` | a module attribute, or an assign in HEEx | 9 |
-| `=` | a match, not an assignment | 10 |
-| `[h \| t]`, `%{m \| k: v}` | a list cell, an update of a map | 10 |
-| `^x` | the value that `x` has now, in a pattern | 10 |
-| `_`, `_name` | a value that the code does not use | 10, 12 |
-| `<<a::8>>`, `@spec f() :: t` | a binary segment, a typespec | 10 |
-| `->`, `<-` | a clause, and a generator or a step | 11 |
-| `\\` | a default argument | 11 |
-| `x?`, `x!` | a function that returns a boolean, a function that raises | 12 |
-| `?a` | the integer code of a character (`97`) | 12 |
-| `__MODULE__` | the name of the current module | 5, 12 |
+| `=>` | a map key and its value | 4, 14 |
+| `do ... end` | a keyword list `[do: ...]`, as the last argument | 2, 5 |
+| `, do:` | the same keyword list, on one line | 5 |
+| `\|>` | the pipe. The left value becomes the first argument | 6 |
+| `<>`, `++`, `--` | join strings, join lists, remove from a list | 6 |
+| `/`, `div/2` | a division that gives a float, an integer division | 6 |
+| `..`, `//` | a range, and its step | 6 |
+| `\|\|`, `&&`, `!` | operators for any value. Only `nil` and `false` count as false | 6 |
+| `module.fun()`, `map.key`, `fun.()` | a call, a map key, a call of an anonymous function | 9 |
+| `MyApp.User`, `:math` | a module name: an atom | 9 |
+| `__MODULE__` | the name of the current module | 9, 15 |
+| `fn x -> ... end` | an anonymous function | 10 |
+| `&String.upcase/1`, `&(&1 * 2)` | short forms of `fn` | 10 |
+| `~r//`, `~w()`, `~D[]` | sigils | 11 |
+| `'abc'` | a charlist, not a string | 11 |
+| `@name` | a module attribute, or an assign in HEEx | 12 |
+| `=` | a match, not an assignment | 13 |
+| `[h \| t]`, `%{m \| k: v}` | a list cell, an update of a map | 13 |
+| `^x` | the value that `x` has now, in a pattern | 13 |
+| `_`, `_name` | a value that the code does not use | 13, 15 |
+| `<<a::8>>`, `@spec f() :: t` | a binary segment, a typespec | 13 |
+| `->`, `<-` | a clause, and a generator or a step | 14 |
+| `\\` | a default argument | 14 |
+| `x?`, `x!` | a function that returns a boolean, a function that raises | 15 |
+| `?a` | the integer code of a character (`97`) | 15 |

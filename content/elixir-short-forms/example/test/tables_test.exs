@@ -48,6 +48,17 @@ defmodule TablesTest do
     end
   end
 
+  test "the goal module has one function for each arity, and refuses an unknown currency" do
+    assert PriceList.__info__(:functions) == [parse: 1, parse: 2]
+    assert LongPriceList.__info__(:functions) == PriceList.__info__(:functions)
+
+    for text <- ["Pen,250\nInk", "Pen,250,3\n\nCap,90", ""], currency <- ["AUD", "USD"] do
+      assert LongPriceList.parse(text, currency) == PriceList.parse(text, currency)
+    end
+
+    assert PriceList.parse("Pen,250", "USD") == [{:ok, %{name: "Pen", price: "250 USD"}}]
+  end
+
   test "a call without parentheses takes the pipe into its last argument" do
     assert capture_io(fn -> eval(~S|IO.puts "a" <> "b"|) end) == "ab\n"
     assert eval(~S/String.upcase "abc" |> String.reverse()/) == "CBA"

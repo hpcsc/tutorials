@@ -1,6 +1,6 @@
 # Example for the Tutorial on Elixir Short Forms
 
-This project holds the code of `../index.md`, so that its tests can check the text. The tutorial does not refer to the project. Its modules are the code blocks of the tutorial: `Greeter` and `LongGreeter`, `Echo`, `MyIf`, `SafeParse`, `Listing`, `MySigils`, `Stamp`, `Clause` and `Defaults`.
+This project holds the code of `../index.md`, so that its tests can check the text. The tutorial does not refer to the project. Its modules are the code blocks of the tutorial. `PriceList` is the module that section 1 shows as the goal, and section 16 compares it with `LongPriceList`. The other modules each show one form: `Listing`, `Echo`, `MyIf`, `SafeParse`, `Greeter` and `LongGreeter`, `MySigils`, `Stamp`, `Clause` and `Defaults`.
 
 ## Run the Example
 

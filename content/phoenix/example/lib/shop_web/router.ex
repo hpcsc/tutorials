@@ -10,6 +10,7 @@ defmodule ShopWeb.Router do
     plug :put_root_layout, html: {ShopWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug :put_shop_name
     plug :fetch_current_scope_for_user
   end
 
@@ -79,5 +80,9 @@ defmodule ShopWeb.Router do
 
     post "/users/log-in", UserSessionController, :create
     delete "/users/log-out", UserSessionController, :delete
+  end
+
+  def put_shop_name(conn, _opts) do
+    assign(conn, :shop_name, "Green Tea Shop")
   end
 end

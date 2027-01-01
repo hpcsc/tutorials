@@ -101,8 +101,8 @@
   <text x="40" y="215.0" class="mono">scope "/", ShopWeb do</text>
   <text x="40" y="230.5" class="mono" xml:space="preserve">  pipe_through :browser</text>
   <text x="40" y="246.0" class="mono" xml:space="preserve">  get "/", PageController, :home</text>
-  <text x="40" y="261.5" class="mono" xml:space="preserve">  resources "/suppliers",</text>
-  <text x="40" y="277.0" class="mono" xml:space="preserve">    SupplierController</text>
+  <text x="40" y="261.5" class="mono" xml:space="preserve">  get "/hello/:name", ...</text>
+  <text x="40" y="277.0" class="mono" xml:space="preserve">  resources "/suppliers", ...</text>
   <text x="40" y="292.5" class="mono">end</text>
   <text x="40" y="308.0" class="mono">scope "/api", ShopWeb do</text>
   <text x="40" y="323.5" class="mono" xml:space="preserve">  pipe_through :api</text>
@@ -112,12 +112,13 @@
   <text x="417" y="216" class="s m" text-anchor="middle">hook</text>
   <rect x="440" y="76" width="492" height="166" rx="6" class="gen"/>
   <text x="456" y="98" class="b">__match_route__/3: one clause for each route, in order</text>
-  <text x="456" y="122" class="mono" xml:space="preserve">("GET", [], _)                        -&gt; PageController, :home</text>
-  <text x="456" y="139" class="mono" xml:space="preserve">("GET", ["suppliers"], _)             -&gt; :index</text>
-  <text x="456" y="156" class="mono">("GET", ["suppliers", _1, "edit"], _) -&gt; :edit</text>
-  <text x="456" y="173" class="mono" xml:space="preserve">("GET", ["suppliers", "new"], _)      -&gt; :new</text>
-  <text x="456" y="190" class="mono" xml:space="preserve">("GET", ["suppliers", _1], _)         -&gt; :show</text>
-  <text x="456" y="207" class="mono" xml:space="preserve">...  28 clauses in the test environment</text>
+  <text x="456" y="119" class="mono" xml:space="preserve">("GET", [], _)                        -&gt; PageController, :home</text>
+  <text x="456" y="134" class="mono" xml:space="preserve">("GET", ["hello", _1], _)             -&gt; HelloController, :show</text>
+  <text x="456" y="149" class="mono" xml:space="preserve">("GET", ["suppliers"], _)             -&gt; SupplierController, :index</text>
+  <text x="456" y="164" class="mono" xml:space="preserve">("GET", ["suppliers", _1, "edit"], _) -&gt; :edit</text>
+  <text x="456" y="179" class="mono" xml:space="preserve">("GET", ["suppliers", "new"], _)      -&gt; :new</text>
+  <text x="456" y="194" class="mono" xml:space="preserve">("GET", ["suppliers", _1], _)         -&gt; :show</text>
+  <text x="456" y="209" class="mono" xml:space="preserve">...  29 clauses in the test environment</text>
   <text x="456" y="224" class="mono" xml:space="preserve">(_verb, _path, _host)                 -&gt; :error</text>
   <rect x="440" y="254" width="240" height="122" rx="6" class="gen"/>
   <text x="456" y="276" class="monob">__pipe_through0__/1</text>

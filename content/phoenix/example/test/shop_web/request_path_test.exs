@@ -16,6 +16,7 @@ defmodule ShopWeb.RequestPathTest do
       assert html_response(conn, 200) =~ "Acme"
       assert conn.assigns.current_scope == nil
       assert conn.assigns.flash == %{}
+      assert conn.assigns.shop_name == "Green Tea Shop"
       assert conn.state == :sent
       assert [_request_id] = get_resp_header(conn, "x-request-id")
       assert Enum.all?(@secure_headers, &(&1 in header_names(conn)))
@@ -29,6 +30,33 @@ defmodule ShopWeb.RequestPathTest do
       assert html_response(conn, 200) =~ "Acme"
       assert conn.params["id"] == to_string(supplier.id)
       assert conn.query_params["id"] == "999999"
+    end
+  end
+
+  describe "a POST of the supplier form" do
+    test "a name without an email shows the form again with the name and the error", %{conn: conn} do
+      conn = post(conn, ~p"/suppliers", supplier: %{name: "Cord", email: ""})
+
+      html = html_response(conn, 200)
+      assert html =~ ~s(value="Cord")
+      assert html =~ "can&#39;t be blank"
+    end
+
+    test "a name and an email go to the page of the supplier, with a message", %{conn: conn} do
+      conn = post(conn, ~p"/suppliers", supplier: %{name: "Cord", email: "info@cord.test"})
+      path = redirected_to(conn)
+
+      html = conn |> get(path) |> html_response(200)
+      assert html =~ "Cord"
+      assert html =~ "Supplier created successfully."
+    end
+
+    test "a changeset without an email is not valid" do
+      changeset =
+        Shop.Inventory.Supplier.changeset(%Shop.Inventory.Supplier{}, %{"name" => "Cord"})
+
+      refute changeset.valid?
+      assert changeset.errors == [email: {"can't be blank", [validation: :required]}]
     end
   end
 

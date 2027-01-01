@@ -2,7 +2,7 @@
 
 This project holds the code blocks of `../index.md`, and its tests check the facts of the text. The published tutorial does not include the project and does not refer to it.
 
-`mix phx.new shop` and the Phoenix generators wrote most of the code. The other parts are the page `/hello/:name`, a plug for an API key, two function components, a real check in the channel, and the tests for the facts.
+`mix phx.new shop` and the Phoenix generators wrote most of the code. The text first builds a small version of the supplier pages by hand, and then replaces it with the generated version, which is here. The other parts are the page `/hello/:name`, a plug for an API key, a plug for the name of the shop, two function components, a real check in the channel, and the tests for the facts.
 
 | Part | Generator | Path |
 | --- | --- | --- |
@@ -11,14 +11,14 @@ This project holds the code blocks of `../index.md`, and its tests check the fac
 | Suppliers, HTML pages | `mix phx.gen.html Inventory Supplier suppliers name:string email:string --no-scope` | `lib/shop/inventory.ex`, `lib/shop_web/controllers/supplier_*` |
 | Orders, a JSON API | `mix phx.gen.json Orders Order orders reference:string total:decimal --no-scope` | `lib/shop/orders.ex`, `lib/shop_web/controllers/order_*` |
 | A channel | `mix phx.gen.channel Room` | `lib/shop_web/channels/` |
-| The first page of the tutorial | none | `lib/shop_web/controllers/hello_*.ex` |
+| The page of Section 2 | none | `lib/shop_web/controllers/hello_*.ex` |
 
 These tests check facts of the text:
 
 | Test | What it checks |
 | --- | --- |
 | `test/shop_web/controllers/hello_controller_test.exs` | The first page, and the fields of its conn |
-| `test/shop_web/request_path_test.exs` | The statuses, the params, the test conn and a sent response |
+| `test/shop_web/request_path_test.exs` | The statuses, the supplier form, the params, the test conn and a sent response |
 | `test/shop_web/connection_process_test.exs` | The process of each connection, and its end after an exception |
 | `test/shop_web/plugs/plug_init_mode_test.exs` | When `init/1` of a plug runs |
 | `test/shop_web/components/` | The two function components |

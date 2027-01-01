@@ -122,7 +122,7 @@
   <text x="582" y="154" class="mono" text-anchor="middle">__match_route__/3</text>
   <text x="582" y="174" class="s m" text-anchor="middle">then the pipeline</text>
   <text x="582" y="194" class="mono" text-anchor="middle">__pipe_through0__/1</text>
-  <text x="582" y="214" class="s m" text-anchor="middle">:browser, 7 plugs</text>
+  <text x="582" y="214" class="s m" text-anchor="middle">:browser, 8 plugs</text>
   <path d="M658,134 L672,134" class="edge" marker-end="url(#arrow)"/>
   <rect x="676" y="112" width="240" height="44" rx="6" class="you"/>
   <text x="796" y="139" class="monob" text-anchor="middle">SupplierController.show/2</text>

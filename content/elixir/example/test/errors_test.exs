@@ -16,26 +16,19 @@ defmodule ErrorsTest do
 
   describe "with" do
     setup do
-      %{accounts: %{"ann" => 100, "bo" => 0}}
+      %{balances: %{"ann" => 1_000, "bo" => 0}}
     end
 
-    test "all steps match", %{accounts: accounts} do
-      assert Bank.transfer(accounts, "ann", "bo", 30) == {:ok, %{"ann" => 70, "bo" => 30}}
+    test "all steps match", %{balances: balances} do
+      assert Checkout.pay(balances, "ann", 450) == {:ok, %{"ann" => 550, "bo" => 0}}
     end
 
-    test "an unknown account stops the chain at Map.fetch/2", %{accounts: accounts} do
-      assert Bank.transfer(accounts, "ann", "cy", 30) == {:error, :unknown_account}
+    test "an unknown customer stops the chain at Map.fetch/2", %{balances: balances} do
+      assert Checkout.pay(balances, "cy", 450) == {:error, :unknown_customer}
     end
 
-    test "a low balance stops the chain at check_funds/2", %{accounts: accounts} do
-      assert Bank.transfer(accounts, "bo", "ann", 30) == {:error, :insufficient_funds}
-    end
-  end
-
-  describe "a transfer to the same account" do
-    test "adds the amount, because the last value of the key wins" do
-      assert Bank.transfer(%{"ann" => 100, "bo" => 0}, "ann", "ann", 30) ==
-               {:ok, %{"ann" => 130, "bo" => 0}}
+    test "a low balance stops the chain at check_balance/2", %{balances: balances} do
+      assert Checkout.pay(balances, "bo", 450) == {:error, :insufficient_funds}
     end
   end
 

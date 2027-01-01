@@ -12,6 +12,6 @@ defmodule EmailNotifier do
   end
 end
 
-defmodule Alerts do
-  def send_alert(notifier, user), do: notifier.deliver(user.email, "Your plan changed.")
+defmodule Orders do
+  def confirm(notifier, address), do: notifier.deliver(address, "Your order is on its way.")
 end

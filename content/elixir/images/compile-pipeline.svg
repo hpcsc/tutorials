@@ -3,7 +3,7 @@
   How Elixir source code becomes machine code: four compile steps, one load step, then run time.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 312" width="956" height="312" role="img"
-     aria-label="Six boxes from left to right. Compile time, with mix compile: step 1, the parser turns lib/geometry.ex into an AST of tuples. Step 2, macro expansion turns the AST into an AST without macros. Step 3, the Elixir compiler translates it to the Erlang abstract format. Step 4, the Erlang compiler optimises the code and writes the bytecode to Elixir.Geometry.beam under _build. Load time: step 5, the loader and BeamAsm translate the bytecode of the whole module into machine code for x86-64 or ARM64. Run time: the schedulers run the machine code. Brackets mark steps 1 to 3 as the Elixir compiler and step 4 as the Erlang compiler.">
+     aria-label="Six boxes from left to right. Compile time, with mix compile: step 1, the parser turns lib/cart.ex into an AST of tuples. Step 2, macro expansion turns the AST into an AST without macros. Step 3, the Elixir compiler translates it to the Erlang abstract format. Step 4, the Erlang compiler optimises the code and writes the bytecode to Elixir.Cart.beam under _build. Load time: step 5, the loader and BeamAsm translate the bytecode of the whole module into machine code for x86-64 or ARM64. Run time: the schedulers run the machine code. Brackets mark steps 1 to 3 as the Elixir compiler and step 4 as the Erlang compiler.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -106,7 +106,7 @@
   <circle cx="88" cy="126" r="9" class="dot-ok"/>
   <text x="88" y="130" class="dot-t" text-anchor="middle">1</text>
   <text x="88" y="154" class="b" text-anchor="middle">Parser</text>
-  <text x="88" y="171" class="monos m" text-anchor="middle">lib/geometry.ex</text>
+  <text x="88" y="171" class="monos m" text-anchor="middle">lib/cart.ex</text>
   <text x="88" y="185" class="s m" text-anchor="middle">to an AST of tuples</text>
   <path d="M156,152 L176,152" class="edge" marker-end="url(#arrow)"/>
 
@@ -151,8 +151,8 @@
   <text x="88" y="236" class="s m" text-anchor="middle">quote shows the AST</text>
   <text x="244" y="218" class="s m" text-anchor="middle">macros: <tspan class="monos">if</tspan>, <tspan class="monos">def</tspan>, <tspan class="monos">|&gt;</tspan></text>
   <text x="556" y="218" class="monos" text-anchor="middle">_build/dev/lib/</text>
-  <text x="556" y="236" class="monos" text-anchor="middle">greeter/ebin/</text>
-  <text x="556" y="254" class="monos" text-anchor="middle">Elixir.Geometry.beam</text>
+  <text x="556" y="236" class="monos" text-anchor="middle">shop/ebin/</text>
+  <text x="556" y="254" class="monos" text-anchor="middle">Elixir.Cart.beam</text>
   <text x="712" y="218" class="monos" text-anchor="middle">x86-64, ARM64</text>
 
   <path d="M24,266 L24,274 L464,274 L464,266" class="bracket"/>

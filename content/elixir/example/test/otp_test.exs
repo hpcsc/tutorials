@@ -26,7 +26,9 @@ defmodule OtpTest do
 
   describe "Supervisor" do
     test "the application supervisor starts Counter" do
-      assert [{Counter, pid, :worker, [Counter]}] = Supervisor.which_children(Greeter.Supervisor)
+      children = Supervisor.which_children(Shop.Supervisor)
+
+      assert {Counter, pid, :worker, [Counter]} = List.keyfind(children, Counter, 0)
       assert pid == Process.whereis(Counter)
     end
 
@@ -55,10 +57,31 @@ defmodule OtpTest do
 
       new_pid = wait_until(fn -> new_pid(Process.whereis(Counter), old_pid) end)
 
-      assert [{Counter, ^new_pid, :worker, [Counter]}] =
-               Supervisor.which_children(Greeter.Supervisor)
+      children = Supervisor.which_children(Shop.Supervisor)
 
+      assert {Counter, ^new_pid, :worker, [Counter]} = List.keyfind(children, Counter, 0)
       assert Counter.get() == 0
+    end
+
+    test "a DynamicSupervisor starts one cart for each visitor, and a new empty cart after a crash" do
+      start = fn -> DynamicSupervisor.start_child(Shop.CartSupervisor, {Agent, fn -> [] end}) end
+      {:ok, ann} = start.()
+      {:ok, bo} = start.()
+      for pid <- [ann, bo], do: Agent.update(pid, &Cart.add(&1, {"tea", 450}))
+
+      Process.exit(bo, :kill)
+
+      pids = fn ->
+        for {_id, pid, _type, _modules} <- DynamicSupervisor.which_children(Shop.CartSupervisor),
+            is_pid(pid),
+            do: pid
+      end
+
+      new_bo = wait_until(fn -> Enum.find(pids.(), &(&1 not in [ann, bo])) end)
+
+      assert Agent.get(ann, &Cart.total/1) == 450
+      assert Agent.get(new_bo, &Cart.total/1) == 0
+      for pid <- [ann, new_bo], do: DynamicSupervisor.terminate_child(Shop.CartSupervisor, pid)
     end
 
     test "a supervisor allows 3 restarts in 5 seconds by default" do

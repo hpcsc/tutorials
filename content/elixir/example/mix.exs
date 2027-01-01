@@ -1,9 +1,9 @@
-defmodule Greeter.MixProject do
+defmodule Shop.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :greeter,
+      app: :shop,
       version: "0.1.0",
       elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
@@ -14,7 +14,7 @@ defmodule Greeter.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      mod: {Greeter.Application, []}
+      mod: {Shop.Application, []}
     ]
   end
 

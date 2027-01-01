@@ -30,7 +30,7 @@ defmodule MatchTest do
     end
 
     test "each closure of a comprehension keeps its own value" do
-      funcs = for i <- 0..2, do: fn -> i end
+      funcs = Enum.map(0..2, fn i -> fn -> i end end)
 
       assert Enum.map(funcs, fn f -> f.() end) == [0, 1, 2]
     end
@@ -69,15 +69,18 @@ defmodule MatchTest do
     end
 
     test "case selects the first clause whose pattern matches" do
-      area = fn shape ->
-        case shape do
-          %{type: :circle, radius: r} -> :math.pi() * r * r
-          %{type: :square, side: s} -> s * s
-        end
+      price_of = fn delivery ->
+        price =
+          case delivery do
+            {:letter, _grams} -> 150
+            {:parcel, grams} -> 500 + div(grams, 1_000) * 200
+          end
+
+        price
       end
 
-      assert area.(%{type: :square, side: 3}) == 9
-      assert_raise CaseClauseError, fn -> area.(Enum.random([%{type: :hexagon}])) end
+      assert price_of.({:parcel, 2_500}) == 900
+      assert_raise CaseClauseError, fn -> price_of.(Enum.random([{:drone, 200}])) end
     end
   end
 end

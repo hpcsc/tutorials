@@ -35,13 +35,13 @@
     },
     {
       "phase": "The receive",
-      "text": "The second message does not match either. No message is left to compare, so the process leaves the run queue and waits. Both messages stay.",
+      "text": "The second message does not match either. No message is left to compare, so the process waits and uses no CPU. Both messages stay.",
       "active": ["receive"],
       "lists": { "messages": ["{:log, \"start\"}", { "text": ":tick", "style": "active" }] }
     },
     {
       "phase": "The reply",
-      "text": "Another process sends the reply. The BEAM puts it at the end of the mailbox, and the receiver goes back to a run queue.",
+      "text": "Another process sends the reply. The BEAM puts it at the end of the mailbox, and the receiver wakes up.",
       "active": ["send", "sender"],
       "messages": { "send": ":reply" },
       "lists": { "messages": ["{:log, \"start\"}", ":tick", { "text": "{:reply, 42}", "style": "active" }] }

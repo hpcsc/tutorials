@@ -50,9 +50,9 @@ defmodule ControlFlowTest do
 
   describe "cond" do
     test "cond runs the first branch whose condition is true" do
-      assert Weather.describe(-5) == :freezing
-      assert Weather.describe(10) == :cold
-      assert Weather.describe(25) == :warm
+      assert Discount.percent(12_000) == 10
+      assert Discount.percent(5_000) == 5
+      assert Discount.percent(450) == 0
     end
   end
 

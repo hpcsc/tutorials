@@ -3,23 +3,24 @@ defmodule FunctionsTest do
 
   describe "clauses" do
     test "Elixir runs the first clause whose pattern matches" do
-      assert Geometry.area({:square, 3}) == 9
-      assert Geometry.area({:circle, 1}) == 3.14
+      assert Delivery.price(:pickup) == 0
+      assert Delivery.price({:letter, 80}) == 150
+      assert Delivery.price({:parcel, 2_500}) == 900
     end
 
-    test "no clause matches an unknown shape" do
+    test "no clause matches an unknown delivery" do
       error =
-        assert_raise FunctionClauseError, fn -> Geometry.area(Enum.random([{:hexagon, 1}])) end
+        assert_raise FunctionClauseError, fn -> Delivery.price(Enum.random([{:drone, 200}])) end
 
-      assert Exception.message(error) =~ "no function clause matching in Geometry.area/1"
+      assert Exception.message(error) =~ "no function clause matching in Delivery.price/1"
     end
   end
 
   describe "guards" do
     test "a guard adds a condition to a clause" do
-      assert Sign.describe(-3) == "negative"
-      assert Sign.describe(0) == "zero"
-      assert Sign.describe(5) == "positive"
+      assert Stock.label(0) == "sold out"
+      assert Stock.label(1) == "last one"
+      assert Stock.label(5) == "in stock"
     end
 
     test "an error inside a guard makes the guard fail, and Elixir tries the next clause" do
@@ -33,12 +34,12 @@ defmodule FunctionsTest do
     end
 
     test "a value that fails every guard matches no clause" do
-      assert_raise FunctionClauseError, fn -> Sign.describe(Enum.random([2.5])) end
-      assert_raise FunctionClauseError, fn -> Sign.describe(Enum.random(["7"])) end
+      assert_raise FunctionClauseError, fn -> Stock.label(Enum.random([2.5])) end
+      assert_raise FunctionClauseError, fn -> Stock.label(Enum.random(["7"])) end
     end
 
-    test "the pattern 0 does not match the float 0.0" do
-      assert_raise FunctionClauseError, fn -> Sign.describe(Enum.random([0.0])) end
+    test "the pattern 1 does not match the float 1.0" do
+      assert_raise FunctionClauseError, fn -> Stock.label(Enum.random([1.0])) end
     end
   end
 
@@ -46,12 +47,12 @@ defmodule FunctionsTest do
     test "a do-end block and do: give the same call of def" do
       strip = fn ast -> Macro.prewalk(ast, &Macro.update_meta(&1, fn _ -> [] end)) end
 
-      one_line = quote(do: def(area(shape), do: shape))
+      one_line = quote(do: def(price(delivery), do: delivery))
 
       block =
         quote do
-          def area(shape) do
-            shape
+          def price(delivery) do
+            delivery
           end
         end
 
@@ -59,15 +60,15 @@ defmodule FunctionsTest do
 
       assert strip.(block) ==
                {:def, [],
-                [{:area, [], [{:shape, [], __MODULE__}]}, [do: {:shape, [], __MODULE__}]]}
+                [{:price, [], [{:delivery, [], __MODULE__}]}, [do: {:delivery, [], __MODULE__}]]}
     end
   end
 
   describe "default arguments" do
     test "a default argument makes two functions" do
-      assert Greeter.hello("Ann") == "Hello, Ann!"
-      assert Greeter.hello("Ann", "Hi") == "Hi, Ann!"
-      assert Greeter.__info__(:functions) == [hello: 1, hello: 2]
+      assert Mail.greeting("Ann") == "Hello, Ann!"
+      assert Mail.greeting("Ann", "Hi") == "Hi, Ann!"
+      assert Mail.__info__(:functions) == [greeting: 1, greeting: 2]
     end
   end
 

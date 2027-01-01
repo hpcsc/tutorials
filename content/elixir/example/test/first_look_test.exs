@@ -26,6 +26,21 @@ defmodule FirstLookTest do
     end
   end
 
+  describe "the walk from start to end" do
+    test "an item with no price stops the total" do
+      assert_raise FunctionClauseError, fn -> Cart.total(["coffee"]) end
+    end
+
+    test "two agents keep separate carts" do
+      {:ok, ann} = Agent.start_link(fn -> [] end)
+      {:ok, bo} = Agent.start_link(fn -> [] end)
+      Agent.update(ann, fn items -> Cart.add(items, {"tea", 450}) end)
+
+      assert Agent.get(ann, fn items -> Cart.total(items) end) == 450
+      assert Agent.get(bo, fn items -> Cart.total(items) end) == 0
+    end
+  end
+
   describe "one process for each visitor" do
     setup do
       children =

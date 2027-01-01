@@ -1,0 +1,65 @@
+{
+  "id": "one-at-a-time",
+  "title": "One server and three callers",
+  "width": 880,
+  "height": 272,
+  "label": "Three callers send a message to one server at the same moment. The messages wait in the mailbox. The server works 20 ms on each message, one after the other. Caller A gets its reply after 20 ms, caller B after 40 ms, and caller C after 60 ms.",
+  "frames": [
+    { "x": 300, "y": 16, "w": 564, "h": 240, "label": "The server: one process" },
+    { "id": "mailbox", "x": 324, "y": 72, "w": 200, "h": 148, "label": "Mailbox" }
+  ],
+  "boxes": [
+    { "id": "a", "x": 16, "y": 46, "w": 170, "title": "Caller A", "sub": "", "subId": "a-sub" },
+    { "id": "b", "x": 16, "y": 122, "w": 170, "title": "Caller B", "sub": "", "subId": "b-sub" },
+    { "id": "c", "x": 16, "y": 198, "w": 170, "title": "Caller C", "sub": "", "subId": "c-sub" },
+    { "id": "work", "x": 640, "y": 122, "w": 200, "title": "handle_call/3", "sub": "no work", "subId": "work-sub" }
+  ],
+  "lists": [
+    { "id": "queue", "x": 342, "y": 124, "gap": 24, "empty": "no message" }
+  ],
+  "arrows": [
+    { "id": "send-a", "path": "M186 70 H256 V132 H324" },
+    { "id": "send-b", "path": "M186 146 H324" },
+    { "id": "send-c", "path": "M186 222 H256 V160 H324" },
+    { "id": "take", "path": "M524 146 H640" }
+  ],
+  "steps": [
+    {
+      "phase": "At 0 ms",
+      "text": "Three callers ask for an order number at the same moment. Each caller sends a message and waits. The messages wait in the mailbox in the order of their arrival.",
+      "active": ["send-a", "send-b", "send-c", "mailbox"],
+      "texts": { "a-sub": "waits", "b-sub": "waits", "c-sub": "waits" },
+      "lists": { "queue": ["1. from A", "2. from B", "3. from C"] }
+    },
+    {
+      "phase": "From 0 to 20 ms",
+      "text": "The server takes the message of A and works on it for 20 ms. During this time it handles no other message, also when the computer has free processors.",
+      "active": ["take", "work"],
+      "messages": { "take": "from A" },
+      "texts": { "work-sub": "works for A" },
+      "lists": { "queue": ["1. from B", "2. from C"] }
+    },
+    {
+      "phase": "From 20 to 40 ms",
+      "text": "A gets the number 1 and continues with its own work. The server takes the message of B. C still waits.",
+      "active": ["take", "work", "a"],
+      "messages": { "take": "from B" },
+      "texts": { "a-sub": "number 1 after 20 ms", "work-sub": "works for B" },
+      "lists": { "queue": ["1. from C"] }
+    },
+    {
+      "phase": "From 40 to 60 ms",
+      "text": "B gets the number 2. The mailbox is empty now, and the server works for C.",
+      "active": ["take", "work", "b"],
+      "messages": { "take": "from C" },
+      "texts": { "b-sub": "number 2 after 40 ms", "work-sub": "works for C" },
+      "lists": { "queue": [] }
+    },
+    {
+      "phase": "At 60 ms",
+      "text": "C gets the number 3. It waited 60 ms for 20 ms of work, because the work for A and B came first. Each later caller waits 20 ms longer than the caller before it.",
+      "active": ["c"],
+      "texts": { "c-sub": "number 3 after 60 ms", "work-sub": "no work" }
+    }
+  ]
+}

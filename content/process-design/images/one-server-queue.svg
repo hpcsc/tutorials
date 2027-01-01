@@ -90,7 +90,7 @@
   </defs>
   <rect x="0" y="0" width="956" height="470" class="bg"/>
   <text x="24" y="32" class="title">One server: each caller waits for the callers before it</text>
-  <text x="24" y="52" class="lead">500 callers send at the same moment. Each read of a plan takes the time W, here 20 ms, and the server does one read at a time. The chart is the run of the example.</text>
+  <text x="24" y="52" class="lead">500 callers send at the same moment. Each read of a plan takes the time W, here 20 ms, and the server does one read at a time. The chart shows one run.</text>
   <rect x="24" y="76" width="100" height="22" rx="4" class="you"/>
   <text x="74" y="91" class="s" text-anchor="middle">caller 1</text>
   <path d="M124,87 L226,138" class="edge-m" marker-end="url(#arrow-m)"/>

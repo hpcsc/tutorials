@@ -1,9 +1,7 @@
-Code.require_file("../tools/widget_data.exs", __DIR__)
-
 defmodule RunsTest do
   use ExUnit.Case, async: true
 
-  @runs WidgetData.runs()
+  @runs Path.expand("../tools/runs.json", __DIR__) |> File.read!() |> JSON.decode!()
   @tutorial File.read!(Path.expand("../../index.md", __DIR__))
 
   defp load(design, callers, work) do
@@ -124,6 +122,22 @@ defmodule RunsTest do
 
       assert @tutorial =~
                "| #{text(List.last(fast["replies"]))} ms | 0 | #{hd(fast["max_queue"])} |"
+
+      names = %{
+        "one_server" => "One server for all users (section 4)",
+        "slow_start" => "One process for each user, read in `init/1` (section 5)",
+        "user_process" => "One process for each user, read in `handle_continue/2` (section 7)",
+        "partitions" => "Eight partitions (section 8)",
+        "table" => "An ETS table (section 6)"
+      }
+
+      for {design, name} <- names do
+        run = load(design, 500, 40)
+        queue = if run["max_queue"] == [], do: "no queue", else: Enum.max(run["max_queue"])
+
+        assert @tutorial =~
+                 "| #{name} | #{text(List.last(run["replies"]))} ms | #{length(run["exits"])} | #{queue} | #{text(run["idle"])} ms |"
+      end
 
       parts = load("partitions", 500, 40)
       assert @tutorial =~ "reached #{Enum.max(parts["max_queue"])} messages"

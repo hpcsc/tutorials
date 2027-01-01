@@ -1,0 +1,72 @@
+{
+  "id": "process-for-a-user",
+  "title": "The process of one user starts, works and stops",
+  "width": 880,
+  "height": 300,
+  "still": 4,
+  "label": "The first request of the user bea finds no process in the Registry, so the caller asks the supervisor to start one. The new process registers its name and answers the check. The next request finds the pid in the Registry and sends its message directly. After 10 minutes without a message, the process stops, and its name goes away.",
+  "frames": [
+    { "id": "registry", "x": 300, "y": 16, "w": 250, "h": 100, "label": "UserRegistry: user and pid", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "caller", "x": 16, "y": 140, "w": 170, "title": "Caller", "sub": "first request of bea", "subId": "caller-sub" },
+    { "id": "sup", "x": 300, "y": 232, "w": 250, "title": "UserSupervisor", "sub": "a DynamicSupervisor" },
+    { "id": "user", "x": 690, "y": 140, "w": 174, "title": "UserLimit", "sub": "user bea", "subId": "user-sub" }
+  ],
+  "lists": [
+    { "id": "names", "x": 320, "y": 88, "style": "mono", "empty": "no entry for bea" }
+  ],
+  "arrows": [
+    { "id": "lookup", "path": "M101 140 V66 H300" },
+    { "id": "start", "path": "M101 188 V256 H300" },
+    { "id": "spawn", "path": "M550 256 H777 V188" },
+    { "id": "register", "path": "M777 140 V66 H550" },
+    { "id": "check", "path": "M186 164 H690" }
+  ],
+  "steps": [
+    {
+      "phase": "The first request",
+      "text": "The caller looks for bea in the Registry. This read runs in the process of the caller and sends no message. There is no entry for bea.",
+      "active": ["lookup", "caller"],
+      "messages": { "lookup": "lookup" },
+      "hidden": ["user", "spawn", "register", "check"]
+    },
+    {
+      "phase": "The first request",
+      "text": "The caller asks the supervisor to start a process for bea, and waits for the pid.",
+      "active": ["start", "sup"],
+      "messages": { "start": "start_child" }
+    },
+    {
+      "phase": "The first request",
+      "text": "The supervisor starts the process. The new process writes its name into the Registry. The Registry accepts one process for each user, so a second start for bea returns the pid of the first process.",
+      "active": ["spawn", "register", "user"],
+      "messages": { "spawn": "start_link", "register": "bea" },
+      "hidden": [],
+      "lists": { "names": [{ "text": "bea  #PID<0.210.0>", "style": "active" }] }
+    },
+    {
+      "phase": "The first request",
+      "text": "The caller has the pid and sends the check. The new process reads the plan of bea first. Then it counts the request and replies with :ok.",
+      "active": ["check", "user"],
+      "messages": { "check": ":check" },
+      "texts": { "user-sub": "bea: count 1" },
+      "lists": { "names": ["bea  #PID<0.210.0>"] }
+    },
+    {
+      "phase": "The next request",
+      "text": "The next request of bea finds the pid in the Registry. It sends the check directly, and the supervisor does nothing.",
+      "active": ["lookup", "check", "caller", "user"],
+      "messages": { "lookup": "lookup", "check": ":check" },
+      "texts": { "caller-sub": "next request of bea", "user-sub": "bea: count 2" }
+    },
+    {
+      "phase": "The stop",
+      "text": "No message comes for 10 minutes. The process stops with the reason :normal, so the supervisor does not start it again. The BEAM frees its memory, and the Registry removes the entry.",
+      "active": ["registry"],
+      "stopped": ["user"],
+      "texts": { "caller-sub": "", "user-sub": "stopped" },
+      "lists": { "names": [] }
+    }
+  ]
+}

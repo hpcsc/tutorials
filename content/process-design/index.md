@@ -8,31 +8,19 @@ weight: 8
 ---
 # When to Use a Process in Elixir, and When a Module Is Enough: Queues, Shared Tables, One Process for Each Key, and Backpressure
 
-In C#, a class gives the code its structure. In Elixir, a module does that, and a process is a different thing: a unit of run time. A process gives work at the same time as other work, a failure that stays inside it, and state with its own lifetime. It also handles one message at a time. Each process in the path of a request is a queue with one worker.
+In Elixir, a process is a piece of code that runs, with its own memory. It can work at the same time as other processes, it can fail without harm to them, and it can keep data between two calls. It also handles one message at a time. Each process in the path of a request is therefore a queue with one worker, and a new process is a decision with a cost.
 
-This tutorial shows how to decide when code needs a process, and what to use when it does not. It measures five designs of one service on the same load. The designs are one server for all users, two forms of one process for each user, eight partitions and an ETS table.
+This tutorial shows how to make this decision, and what to use when the answer is no. It starts with one small process and its queue. Then it builds one service in five ways, and measures each of them under the same load: one server for all users, two forms of one process for each user, eight partitions, and a table in memory.
 
 <!--more-->
 
-Read the [Elixir tutorial](../elixir/index.md) first. Its sections on [processes and messages](../elixir/index.md#10-processes-and-messages) and on [GenServer, Supervisor and Application](../elixir/index.md#11-otp-genserver-supervisor-and-application) explain how these tools work. This tutorial explains when to use each of them.
+To follow the text, you must be able to read simple Elixir code: modules, functions and patterns. The text explains processes from the start. The links to other tutorials give more detail, and you can skip them.
 
-The example project is in the `example/` folder beside the Markdown file of this tutorial. It is a small service with the name `Exchange`. The service converts an amount of money from one currency to another, and it limits the number of conversions of each user. Each Elixir code block comes from that project, or ran in IEx with the output shown. `mix test` in the project runs each IEx block of this file as a doctest, and checks each claim of the text.
-
-```console
-cd example
-mix test
-```
-
-| Software | Version |
-| --- | --- |
-| Elixir | 1.20.4 |
-| Erlang/OTP | 29 |
-
-The times in this tutorial come from runs on one laptop, an Apple M6 with 12 schedulers. On another computer the times are different. The tests of the example check the rules that the times follow, not the times. `mix run tools/measure.exs` runs all measurements again.
+The code runs with Elixir 1.20.4 and Erlang/OTP 29.
 
 ## Contents
 
-1. [Five Ideas That Change How You Design With Processes](#1-five-ideas-that-change-how-you-design-with-processes)
+1. [What a Process Gives and What It Costs](#1-what-a-process-gives-and-what-it-costs)
 2. [Ask Why the Code Needs a Process](#2-ask-why-the-code-needs-a-process)
 3. [A Process for Each Object Costs Time and Memory](#3-a-process-for-each-object-costs-time-and-memory)
 4. [One Server Makes All Callers Wait in One Queue](#4-one-server-makes-all-callers-wait-in-one-queue)
@@ -47,15 +35,99 @@ The times in this tutorial come from runs on one laptop, an Apple M6 with 12 sch
 13. [Quick Reference](#13-quick-reference)
 14. [Next Steps](#14-next-steps)
 
-## 1. Five Ideas That Change How You Design With Processes
+## 1. What a Process Gives and What It Costs
 
-1. **A process is a unit of run time, not a unit of code.** Modules and functions give the code its structure. A process gives concurrency, a failure that stays inside it, and state with a lifetime of its own. Code that needs none of these needs no process.
-2. **A process handles one message at a time.** Each process in the path of a request is a queue with one worker. When many callers use one process, each caller waits for the callers before it.
-3. **Data that many processes read does not go behind one process.** An ETS table, `:persistent_term` and `:atomics` let each caller read and change the data in its own process, with no message.
-4. **One process for each key keeps the keys apart.** `Registry` and `DynamicSupervisor` give each user, each game or each page its own process, its own queue and its own failure.
-5. **The supervision tree is part of the design.** The order of the children, the strategy of each supervisor and the place of each state decide what a crash removes and what stays.
+### Code That Runs, With Its Own Memory
 
-This table gives the Elixir tool for each need that you know. It compares concepts. It is not code from the example.
+All Elixir code runs in a process. A process is a part of the BEAM, the virtual machine that runs Elixir. It is not a process of the operating system, and it is much smaller: a new process uses about 2.6 KB of memory. One computer can have hundreds of thousands of them, and the BEAM divides the time of all the processors between them.
+
+Two rules separate the processes:
+
+- A process has its own memory. No other process can read or change it.
+- Processes work together with messages. A message is a copy of some data. It waits in the **mailbox** of the receiver until the receiver takes it.
+
+A module is not a process. A module is a group of functions, and a function runs in the process that calls it. When your code calls `String.upcase("a")`, no other process does anything.
+
+### A Process That Keeps a Number
+
+A shop gives each order a number: 1, 2, 3 and so on. Two orders must never get the same number. This module starts a process that keeps the next number:
+
+```elixir
+defmodule OrderNumbers do
+  use GenServer
+
+  def start_link(first), do: GenServer.start_link(__MODULE__, first)
+
+  def next(server), do: GenServer.call(server, :next)
+
+  @impl true
+  def init(first), do: {:ok, first}
+
+  @impl true
+  def handle_call(:next, _from, number), do: {:reply, number, number + 1}
+end
+```
+
+`GenServer` is the standard module for a process that keeps a state and answers messages. Such a process is a **server**, and a process that asks it for something is a **caller**. The module has functions for both:
+
+- `start_link/1` and `next/1` run in the process of the caller. `start_link/1` starts the server. `next/1` sends the message `:next` to the server and waits for the reply.
+- `init/1` and `handle_call/3` run in the server. `init/1` returns the first state. `handle_call/3` gets the message and the state, and returns the reply and the new state.
+
+```elixir
+iex> {:ok, server} = OrderNumbers.start_link(1)
+iex> OrderNumbers.next(server)
+1
+iex> OrderNumbers.next(server)
+2
+```
+
+The server handles one message at a time. Two callers therefore never get the same number, and the code needs no lock. This is a good reason for a process.
+
+### One Message at a Time Is Also the Cost
+
+The same rule makes the callers wait. Suppose that each answer takes 20 ms, for example because the server writes the number to a database. Three callers send a message at the same moment:
+
+![Three callers send a message to one server at the same moment. The messages wait in the mailbox. The server works 20 ms on each message, one after the other. Caller A gets its reply after 20 ms, caller B after 40 ms, and caller C after 60 ms.](steps/one-at-a-time.svg)
+
+With 100 callers, the last caller waits 2 seconds. A faster computer with more processors does not help, because only one process does the work.
+
+Without the server, each caller does its work in its own process, with a plain function. The callers then work at the same time, and no caller waits for another caller. For the order numbers, the queue is correct, because the numbers must come one after the other. For most other work, the queue is only a cost.
+
+### The Decision
+
+| A process gives | A process costs |
+| --- | --- |
+| Work at the same time as other work | A message and a reply in place of a function call |
+| State that stays between two calls | A queue: the process handles one message at a time |
+| A failure that stops only this process | Memory for each process, and a copy of the data in each message |
+| An action at a fixed time, with no caller | A lifetime: something must start the process, name it and stop it, and its state is gone when it stops |
+
+Start a process when you need something from the left column. In all other cases, a module of functions does the same work without the costs of the right column. The structure of the code is not a reason. Modules and functions give the code its structure, and a process is a part of the run time.
+
+### Words That Come Back in Each Section
+
+| Word | Meaning |
+| --- | --- |
+| Caller | The process that calls a function of a server, and usually waits for the reply |
+| Callback | A function in the module of a server that `GenServer` calls, in the process of the server |
+| Supervisor | A process that starts other processes, its children, and starts them again when they fail |
+| `Task` | A process that runs one function and then stops |
+| ETS table | A table in the memory of the BEAM that many processes can read and write (section 6) |
+| Node | One running copy of the BEAM |
+
+This tutorial uses these callbacks of a `GenServer`:
+
+| Callback | The server runs it |
+| --- | --- |
+| `init/1` | when it starts. The result holds the first state |
+| `handle_call/3` | for a message from `GenServer.call/3`. The caller waits for the reply |
+| `handle_cast/2` | for a message from `GenServer.cast/2`. The caller does not wait |
+| `handle_info/2` | for each other message, for example from a timer |
+| `handle_continue/2` | directly after another callback that asks for it, before the next message |
+
+### The Same Needs in C#, Go and Python
+
+This table gives the Elixir tool for each need that you know. The later sections explain each tool in the last column.
 
 | Need | C# | Go | Python | Elixir |
 | --- | --- | --- | --- | --- |
@@ -66,11 +138,22 @@ This table gives the Elixir tool for each need that you know. It compares concep
 | One worker for each key | an actor, such as an Orleans grain | a goroutine and a channel for each key | no common pattern | a process for each key, with `Registry` |
 | A limit on the work in flight | `SemaphoreSlim`, a bounded `Channel<T>` | a buffered channel | `asyncio.Semaphore` | `GenServer.call/3`, `Task.async_stream/3` with `max_concurrency` |
 
-The model at the top of the page, **Callers and the processes in their path**, shows the five designs of `Exchange` under the same load. Sections 4 to 8 explain each design. You can use the model now, or after Section 4.
-
 ## 2. Ask Why the Code Needs a Process
 
-### The Five Questions
+### The Service of This Tutorial
+
+The rest of this tutorial uses one small service, `Exchange`. It converts an amount of money from one currency to another. It also limits the conversions of each user: 100 in one minute, or 1,000 for a user with a larger plan. These modules come back in many examples:
+
+| Module | What it does |
+| --- | --- |
+| `Exchange.Limit` | Holds the rule of the limit, as functions |
+| `Exchange.Plans` | Reads the maximum of a user, 100 or 1,000. This read takes time (section 4) |
+| `Exchange.LimitTable` | Counts the conversions of each user in an ETS table (section 6) |
+| `Exchange.Money` | Multiplies an amount by a rate |
+| `Exchange.RateSource` | Stands in for the outside service that gives the rates. `fetch/1` fetches one rate, and `fetch_all/0` fetches all rates |
+| `Exchange.RateTable` | Keeps the rates in an ETS table, and fetches them again each minute (section 6) |
+
+### Questions Before You Start a Process
 
 Before you start a process, find the row of this table that applies. If no row applies, write a module of functions.
 
@@ -78,13 +161,13 @@ Before you start a process, find the row of this table that applies. If no row a
 | --- | --- | --- |
 | Must work run at the same time as other work? | a process for each unit of work, usually a `Task` | `RateSource.fetch_all/0` fetches four rates at the same time |
 | Must state stay between calls, with a lifetime of its own? | a process that holds the state, or a table that a process owns | the rates in the table of `RateTable` |
-| Must a failure stay inside one part? | a process for that part, under a supervisor | one process for each user in `UserLimit` |
+| Must a failure stay inside one part? | a process for that part, under a supervisor | one process for each user in `UserLimit` (section 7) |
 | Must something happen at a time, with no caller? | a process with a timer | `RateTable` fetches the rates again each minute |
 | Must one owner control a resource? | one process that owns it | `LimitTable` owns an ETS table. A socket, a file and a port also have one owner |
 
-![A decision diagram with five questions. Each question has a yes path to a tool and a no path to the next question. Work at the same time: a Task, or a process for each unit of work. State with its own lifetime: a GenServer that holds it, or an ETS table that a process owns. A failure that must stay inside one part: a process under a supervisor. Something that must happen at a time with no caller: a process with a timer. One owner of a resource: one process that owns it. If all five answers are no, the result is a module of functions that run in the process of the caller. Below, a note: most code of an application is in such modules, for example Exchange.Limit and Exchange.Money.](images/five-questions.svg)
+![A decision diagram with five questions. Each question has a yes path to a tool and a no path to the next question. Work at the same time: a Task, or a process for each unit of work. State with its own lifetime: a GenServer that holds it, or an ETS table that a process owns. A failure that must stay inside one part: a process under a supervisor. Something that must happen at a time with no caller: a process with a timer. One owner of a resource: one process that owns it. If all answers are no, the result is a module of functions that run in the process of the caller. Below, a note: most code of an application is in such modules, for example Exchange.Limit and Exchange.Money.](images/five-questions.svg)
 
-Most code of an Elixir application is in modules of functions: the rules, the parse of the input, the calculations. These functions run in the process of the caller. A web request in Phoenix already runs in [its own process](../phoenix/index.md#one-process-for-each-connection). The code of a request needs no extra process to run at the same time as other requests.
+Most code of an Elixir application is in modules of functions: the rules, the parse of the input, the calculations. These functions run in the process of the caller. A web request in Phoenix, the usual web framework, already runs in [its own process](../phoenix/index.md#one-process-for-each-connection). The code of a request needs no extra process to run at the same time as other requests.
 
 ### The Rules Are Functions
 
@@ -123,7 +206,7 @@ iex> limit.count
 
 The module has no process and no clock. The caller gives the time, so a test needs no wait. Each design in this tutorial uses `Exchange.Limit`. The designs differ only in where the state of each user lives, and which process runs the code.
 
-### The Processes of the Example
+### A Request Without a Message
 
 `Exchange.convert/3` is the function that a web request calls:
 
@@ -151,7 +234,7 @@ iex> Exchange.convert("ann", {"EUR", "XXX"}, 10_000)
 
 A rate is an integer in units of 1/10,000, so `10_850` is 1.085 and the code needs no floats. The call to `Exchange.convert/3` runs in the process of the caller, and it sends no message. `LimitTable.check/1` adds one to a counter in an ETS table, and `RateTable.fetch/1` reads another ETS table. The processes `LimitTable` and `RateTable` exist for two rows of the table above: each one owns a table, and each one runs a timer. Section 6 shows both modules.
 
-The example also has the other designs of the limit, so the model at the top can compare them on the same load.
+`Exchange.convert/3` uses the fastest of five designs of the limit. Sections 4 to 8 build all five, and measure them under the same load.
 
 ## 3. A Process for Each Object Costs Time and Memory
 
@@ -212,14 +295,12 @@ iex> Exchange.OfferServer.total(server)
 
 ### What the Process Costs
 
-The process gives the same answer, at a cost:
+The process gives the same answer, at a cost. The times in this tutorial come from one laptop, an Apple M6 with 12 schedulers. A scheduler is a thread of the BEAM that runs processes. On another computer the times are different.
 
-- **Time.** Each `OfferServer.total/1` is a `GenServer.call/3`: two messages, a monitor, and a switch to another process and back. The example measured about 650 ns for each call, against about 6 ns for `Offer.total/1`. That is more than 100 times slower.
-- **Copies.** A message copies its data into the heap of the receiver ([part 1](../elixir/index.md#a-message-is-a-copy)). A call that returns a list of 10,000 integers took about 34 µs. A function call returns the same list with no copy.
+- **Time.** Each `OfferServer.total/1` is a `GenServer.call/3`: two messages, a monitor, and a switch to another process and back. One call took about 650 ns, against about 6 ns for `Offer.total/1`. That is more than 100 times slower.
+- **Copies.** A message copies its data into the heap of the receiver (see the [tutorial on Elixir](../elixir/index.md#a-message-is-a-copy)). A call that returns a list of 10,000 integers took about 34 µs. A function call returns the same list with no copy.
 - **Memory.** An idle `OfferServer` uses 2,760 bytes, and the data of the offer is a small part of this. A million offers in processes use about 2.8 GB.
 - **A lifetime to manage.** A process that nobody stops stays in memory until the node stops. Each process needs a supervisor, a name or a pid that someone keeps, and code that stops it.
-
-<!-- @w-cost -->
 
 ```elixir
 iex> offer = Exchange.Offer.new({"EUR", "USD"}, 10_000, 10_850, 0)
@@ -230,7 +311,7 @@ iex> Process.info(server, :memory)
 
 ### The Data Goes Away With the Process
 
-The state of a process lives only as long as the process. A crash, a deploy and a restart of the node remove it. A supervisor starts a new process with the first state, not with the last state ([part 1](../elixir/index.md#supervisor)). For an offer that a user accepts, the database is the place of the data. A process can hold a copy for speed, or a state that is useful only for a short time.
+The state of a process lives only as long as the process. A crash, a deploy and a restart of the node remove it. A supervisor starts a new process with the first state, not with the last state. For an offer that a user accepts, the database is the place of the data. A process can hold a copy for speed, or a state that is useful only for a short time.
 
 Use a struct and a module for each concept of your domain. Start a process only for a row of the table in Section 2.
 
@@ -267,7 +348,7 @@ defmodule Exchange.LimitServer do
 end
 ```
 
-The first request of each user reads the plan of the user, which gives the maximum. In a real service, this read goes to the database. The example uses `Process.sleep/1` in its place, so each run does the same work:
+The first request of each user reads the plan of the user, which gives the maximum. In a real service, this read goes to the database. Here, `Process.sleep/1` takes its place, so that each measurement does the same work:
 
 ```elixir
 defmodule Exchange.Plans do
@@ -282,7 +363,7 @@ The read runs inside `handle_call/3`, in the process of the server. While the se
 
 ### The Wait Grows With Each Caller
 
-`Exchange.Load.run/3` in the example starts a number of caller processes. Each caller is a new user, and all callers send at the same moment. This is the load after a deploy, when no user has a state yet. The callers measured these waits for one server and a read of 20 ms:
+Each measurement starts a number of caller processes, and each caller is a new user. All callers send at the same moment, with the last send at most 0.6 ms after the first. This is the load after a deploy, when no user has a state yet. These are the waits for one server and a read of 20 ms. The last column is the time when the server had no more work:
 
 | Callers | First reply | Last reply | Callers that exited | The server finished at |
 | --- | --- | --- | --- | --- |
@@ -294,57 +375,17 @@ The read runs inside `handle_call/3`, in the process of the server. While the se
 
 The server handles one call, then the next. The caller in position *k* waits for *k* reads, so the last caller of 100 waits 100 reads: about 2.1 s. `Process.sleep(20)` waits at least 20 ms, and on this laptop about 21 ms, so the waits are a little longer than *k* × 20 ms.
 
-<details class="deep">
-<summary><strong>Deep dive: how the example measures a design.</strong> The callers, the sampler of the queues, and the time when the work ends.</summary>
-
-### How Exchange.Load Measures a Design
-
-`Exchange.Load.run/3` takes a design, a number of callers and the time of one read. It does these steps:
-
-1. It sets the time of the read in the application environment. It makes a new name of a user for each caller, so each request is the first request of its user.
-2. It spawns the callers. Each caller waits for the message `{:go, start}`, so all callers send at the same moment. The run measured the last send at most 0.6 ms after the first.
-3. Each caller calls the design and records the time of the reply. A caller that exits after 5,000 ms records `:timeout`:
-
-```elixir
-defp call(design, user) do
-  check(design, user)
-  :ok
-catch
-  :exit, {:timeout, _call} -> :timeout
-end
-```
-
-4. A sampler process reads the length of the queue of each process in the path, about every 2 ms:
-
-```elixir
-defp sample(pids, parent, samples) do
-  receive do
-    {:stop, ^parent} -> send(parent, {:samples, self(), Enum.reverse(samples)})
-  after
-    1 ->
-      lengths = Enum.map(pids, &queue_length/1)
-      sample(pids, parent, [{now_us(), lengths} | samples])
-  end
-end
-```
-
-5. After the last caller, it calls `:sys.get_state/2` on each process in the path. That call waits for each earlier message. It returns when the work of all callers is done, also the work of the callers that exited. This time is "the server finished at" in the tables.
-
-`receive ... after 1` waits at least 1 ms, so the sampler reads each queue about every 2 ms. A queue that grows and shrinks again in less time can be longer than the largest value that the sampler saw.
-
-</details>
-
 ### A Caller Exits After 5,000 ms, and the Server Continues
 
 `GenServer.call/3` waits 5,000 ms by default. Then the caller exits with the reason `{:timeout, {GenServer, :call, ...}}`. With 500 callers and a read of 20 ms, 235 callers got a reply, and 265 callers exited after 5,000 ms.
 
-The server does not know that a caller exited. The messages of the 265 callers stay in its mailbox, and the server reads each of their plans. It finished the last read at 10.6 s, more than 5 s after the last caller exited. The work for a caller that exited is lost, and the server is busy with it while new callers wait. The [deep dive on the messages of a call](../elixir/index.md#the-messages-of-genservercall3) in part 1 shows how the caller drops a reply that comes too late.
+The server does not know that a caller exited. The messages of the 265 callers stay in its mailbox, and the server reads each of their plans. It finished the last read at 10.6 s, more than 5 s after the last caller exited. The work for a caller that exited is lost, and the server is busy with it while new callers wait. The tutorial on Elixir shows [how the caller drops a reply that comes too late](../elixir/index.md#the-messages-of-genservercall3).
 
 With a read of 40 ms, 121 callers of 500 got a reply, and the server worked until 20.5 s.
 
 ### See the Queue
 
-`Process.info(pid, :message_queue_len)` gives the number of messages in the mailbox of a process. After `:sys.suspend/1`, a GenServer reads no message until `:sys.resume/1`, so this example can fill the mailbox in a known way:
+`Process.info(pid, :message_queue_len)` gives the number of messages in the mailbox of a process. After `:sys.suspend/1`, a GenServer reads no message until `:sys.resume/1`, so this example can fill the mailbox in a known way. `Exchange.AuditLog` is a GenServer that writes the entries of a log (section 9), and `add/2` sends one entry without a wait:
 
 ```elixir
 iex> {:ok, log} = Exchange.AuditLog.start_link(write_ms: 1)
@@ -357,7 +398,7 @@ iex> Exchange.AuditLog.count(log)
 10
 ```
 
-In production, a mailbox that grows is the first sign of this problem. The [part on live inspection](../inspect-running-system/index.md#6-find-the-process-that-uses-the-most) shows how to find such a process in production.
+In production, a mailbox that grows is the first sign of this problem. The [tutorial on live inspection](../inspect-running-system/index.md#6-find-the-process-that-uses-the-most) shows how to find such a process in production.
 
 ### What to Do Instead
 
@@ -390,7 +431,7 @@ def handle_call({:fetch, pair}, _from, rates) do
 end
 ```
 
-The fetch of one pair blocks the server. A caller that asks for a pair in the cache waits for the fetch of a different pair. A test in the example makes each fetch take 100 ms. During the fetch of `{"GBP", "USD"}`, a call for `{"EUR", "USD"}`, which is in the cache, waited for the rest of the fetch: more than 80 ms.
+The fetch of one pair blocks the server. A caller that asks for a pair in the cache waits for the fetch of a different pair. In one run, each fetch took 100 ms. During the fetch of `{"GBP", "USD"}`, a call for `{"EUR", "USD"}`, which is in the cache, waited for the rest of the fetch: more than 80 ms.
 
 ### Reply Later From a Task
 
@@ -426,14 +467,15 @@ def handle_info({:fetched, _pair, :error}, rates), do: {:noreply, rates}
 ![A sequence diagram with four columns: caller A, Exchange.RateServer, a task, and caller B. Caller A calls fetch for GBP to USD, which is not in the cache. The server starts a task under Exchange.TaskSupervisor and returns noreply, so it is free again. The task calls RateSource.fetch, which takes 100 ms. During that time, caller B calls fetch for EUR to USD. The server finds it in the cache and replies at once. After 100 ms, the task calls GenServer.reply with the from of caller A, so caller A gets its rate, and the task sends the message fetched to the server, which puts the rate into the cache.](images/reply-later.svg)
 
 - `from` identifies the caller and the call. Any process can reply with it.
+- `reply/1` is a small private function. It makes `{:ok, rate}` or `{:error, :unknown_pair}` from the result of the fetch.
 - Caller A still waits for its own rate. Only the server is free.
-- In the same test, the call for the pair in the cache returned in less than 10 ms.
+- In the same run with this server, the call for the pair in the cache returned in less than 10 ms.
 - The task runs under `Exchange.TaskSupervisor`, so it stops when the application stops. If the task crashes, no reply comes, and caller A exits after its timeout.
 - Two callers that miss the same pair start two fetches. A production version can keep a map from each pair to the callers that wait for it, start one task, and reply to each caller with `GenServer.reply/2`.
 
 ### Slow Work in init/1 Blocks the Supervisor
 
-A supervisor calls `start_link`, and `start_link` waits until `init/1` returns. Slow work in `init/1` therefore blocks the supervisor. Two designs of the example give each user a process. `Exchange.SlowStartUserLimit` reads the plan in `init/1`:
+A supervisor calls `start_link`, and `start_link` waits until `init/1` returns. Slow work in `init/1` therefore blocks the supervisor. Two designs of the limit give each user a process, and section 7 shows the full module. `Exchange.SlowStartUserLimit` reads the plan in `init/1`:
 
 ```elixir
 @impl true
@@ -454,7 +496,7 @@ end
 
 The process runs `handle_continue/2` before it reads its mailbox. A call that arrives during the read waits in the mailbox of the user process, so the caller still gets a correct answer.
 
-Both designs start each process with `DynamicSupervisor.start_child/2`. A `DynamicSupervisor` is one process, so it starts one child at a time. `start_child/2` also waits with the timeout `:infinity`. These are the waits of 500 new users, with a read of 40 ms:
+Both designs start each process with `DynamicSupervisor.start_child/2`. A `DynamicSupervisor` is one process, so it starts one child at a time. `start_child/2` also waits with the timeout `:infinity`. These are the waits of 500 new users, with a read of 40 ms. A separate process read the length of the queue about every 2 ms, and the table gives the largest length:
 
 | Design | Last reply | Callers that exited | Largest queue of `Exchange.UserSupervisor` |
 | --- | --- | --- | --- |
@@ -469,7 +511,7 @@ The same rule applies when the application starts. The supervisor starts its chi
 
 A GenServer that calls itself does not wait. `GenServer.call/3` sees that the pid is its own, and exits at once with the reason `{:calling_self, ...}`. The server then crashes, because the exit happens inside its callback.
 
-Two servers that call each other wait. A test in the example has two servers, `Pricing` and `Fees`. `Pricing` calls `Fees` inside `handle_call/3`, and `Fees` calls `Pricing` back:
+Two servers that call each other wait. Take two servers, `Pricing` and `Fees`. `Pricing` calls `Fees` inside `handle_call/3`, and `Fees` calls `Pricing` back:
 
 ```elixir
 def handle_call(:price, _from, state),
@@ -481,7 +523,7 @@ def handle_call(:fee, _from, state),
   do: {:reply, GenServer.call(Pricing, :base, 200) - 95, state}
 ```
 
-`Pricing` waits for `Fees`, and `Fees` waits for `Pricing`, which is busy with the first call. Neither server can continue. After the timeout, the calls exit, both servers crash, and the first caller exits with a reason that contains `:timeout`. The test uses a timeout of 200 ms. With the default timeout, the same chain takes 5 s. To remove the cycle, keep the calls in one direction, or reply later from a task.
+`Pricing` waits for `Fees`, and `Fees` waits for `Pricing`, which is busy with the first call. Neither server can continue. After the timeout, the calls exit, both servers crash, and the first caller exits with a reason that contains `:timeout`. This code uses a timeout of 200 ms. With the default timeout, the same chain takes 5 s. To remove the cycle, keep the calls in one direction, or reply later from a task.
 
 ## 6. Shared Data Without a Process in the Path
 
@@ -558,13 +600,15 @@ def increment(:lookup_insert, table, user) do
 end
 ```
 
-Two processes can both read 4, and both write 5. One increment is lost. In the example, 12 processes each did 10,000 increments on one key. The table counted 24,985 of 120,000. `:ets.update_counter/4` does the read, the add and the write as one atomic step, and it counted 120,000:
+Two processes can both read 4, and both write 5. One increment is lost:
+
+![The table holds the count 4. Processes A and B both read 4. A writes 5, and B also writes 5, so one increment is lost. With update_counter, the table does the read, the add and the write in one step for A and then for B, and the count is 6.](steps/lost-increment.svg)
+
+In one run, 12 processes each did 10,000 increments on one key. The table counted 24,985 of 120,000. `:ets.update_counter/4` does the read, the add and the write as one atomic step, and it counted 120,000:
 
 ```elixir
 def increment(:update_counter, table, user), do: :ets.update_counter(table, user, 1)
 ```
-
-<!-- @w-race -->
 
 `LimitTable.check/1` uses `:ets.update_counter/4` with a default tuple, so the first request of a window also needs no check:
 
@@ -608,7 +652,7 @@ For a change that needs more than one atomic function, send all changes to one p
 
 ### :persistent_term for Data That Almost Never Changes
 
-`:persistent_term` is a global store of terms for each node. A read copies nothing. A test in the example reads one term two times and gets the same term in memory. Two ETS lookups give two copies. In the example, a read took about 16 ns, against about 35 ns for an ETS lookup.
+`:persistent_term` is a global store of terms for each node. A read copies nothing. Two reads of one key give the same term in memory, and two ETS lookups give two copies. A read took about 16 ns, against about 35 ns for an ETS lookup.
 
 An update is expensive. The BEAM must find each process that holds the old term, and give that process its own copy. With 1,000 processes that held a list of 1,000 integers, one update added about 20 MB to the memory of the processes.
 
@@ -617,7 +661,7 @@ An update is expensive. The BEAM must find each process that holds the old term,
 
 ### What an Update of a Persistent Term Costs
 
-`Exchange.Shared.persistent_term_update/2` started 1,000 processes. Each process read a list of 1,000 integers with `:persistent_term.get/1`, and kept it. Then the function replaced the term:
+One measurement started 1,000 processes. Each process read a list of 1,000 integers with `:persistent_term.get/1`, and kept it. Then another process replaced the term:
 
 - `:persistent_term.put/2` returned in 6 µs. The caller of the update does not wait for the copies.
 - After that, the heap of each process grew from 233 words to 2,819 words, because the old list became part of the heap.
@@ -635,7 +679,7 @@ Use `:persistent_term` for data that you write when the application starts and a
 
 ### The Tools Compared
 
-| Tool | Where the code of a read runs | A read in the example | Reads at the same time | An atomic read, change and write | The data goes away when |
+| Tool | Where the code of a read runs | Time of one read | Reads at the same time | An atomic read, change and write | The data goes away when |
 | --- | --- | --- | --- | --- | --- |
 | Function and struct | the caller | about 6 ns | yes: each caller has its own copy | not shared | the caller drops it |
 | `GenServer` | the server, one message at a time | about 650 ns | no | yes: each callback | the server stops |
@@ -710,7 +754,7 @@ end
 | `restart: :transient` | The supervisor starts the process again after a crash, but not after a stop with the reason `:normal` |
 | `@idle_ms` in each return value | A GenServer timeout. If no message comes for 10 minutes, the process gets `:timeout` and stops |
 
-![Five panels, one for each design of the limit. One server: all callers send to Exchange.LimitServer, which holds a map of all users and reads each plan itself. Slow start: each caller first calls Exchange.UserSupervisor, which runs init/1 of each new user process and reads the plan there, one after the other. One process for each user: Exchange.UserSupervisor only starts the processes, and each UserLimit process reads its own plan in handle_continue/2, so the reads run at the same time. Eight partitions: a hash of the user selects one of eight LimitServer processes, so each partition holds about one eighth of the users. ETS table: no process in the path; each caller reads the plan and changes its counter in the table of Exchange.LimitTable.](images/five-designs.svg)
+![The first request of the user bea finds no process in the Registry, so the caller asks the supervisor to start one. The new process registers its name and answers the check. The next request finds the pid in the Registry and sends its message directly. After 10 minutes without a message, the process stops, and its name goes away.](steps/process-for-a-user.svg)
 
 ```elixir
 iex> Exchange.UserLimit.check("bea")
@@ -725,7 +769,7 @@ iex> Process.info(pid, :memory)
 ### Two Races at the Start and at the Stop
 
 - **At the start.** Two first requests of one user can both find no process, and both call `start_child/2`. The Registry allows one process for each key. The second start returns `{:error, {:already_started, pid}}` with the pid of the first process, and `start/1` uses that pid.
-- **At the stop.** A caller can find the pid just before the process stops after its idle time. If the process stops before the call arrives, `GenServer.call/3` exits with the reason `{:noproc, ...}`. If the call waits in the mailbox when the process stops, the call exits with `{:normal, ...}`. The tests of the example show both. Catch that exit and call `check/1` again.
+- **At the stop.** A caller can find the pid just before the process stops after its idle time. If the process stops before the call arrives, `GenServer.call/3` exits with the reason `{:noproc, ...}`. If the call waits in the mailbox when the process stops, the call exits with `{:normal, ...}`. Catch that exit and call `check/1` again.
 
 ### What One Process for Each Key Gives
 
@@ -735,7 +779,7 @@ The costs:
 
 - **Memory.** The process of `"bea"` uses 2,808 bytes after one check. A longer name of a user adds a few bytes. A million users that were active in the last 10 minutes use about 2.8 GB. The idle stop keeps this number in proportion to the active users.
 - **One supervisor for all starts.** Each new user goes through `Exchange.UserSupervisor`. In the run with 500 users, its queue reached 381 messages, but each start was short. The `PartitionSupervisor` of Section 8 can also split a `DynamicSupervisor`.
-- **A lookup for each call.** `Registry.lookup/2` reads an ETS table of the Registry in the process of the caller. A test in the example suspends the process of the Registry, and the lookup still returns the pid.
+- **A lookup for each call.** `Registry.lookup/2` reads an ETS table of the Registry in the process of the caller. The lookup works also while the process of the Registry is busy.
 
 A process for each key fits when each key needs more than a counter:
 
@@ -744,18 +788,18 @@ A process for each key fits when each key needs more than a counter:
 - a failure that must stay inside one key
 - work for one key that must run in order
 
-These parts of the series use the same pattern:
+Many libraries use the same pattern:
 
 - [Phoenix](../phoenix/index.md#one-process-for-each-connection) runs one process for each connection.
 - [LiveView](../phoenix-liveview/index.md#3-the-lifecycle-of-a-liveview) runs one process for each page.
 - [Commanded](../commanded/index.md#7-one-process-for-each-aggregate) runs one process for each aggregate, and stops it after an idle time.
 - [Ecto](../ecto/index.md#a-transaction-belongs-to-one-process) gives a database connection to one process for a transaction.
 
-For one counter for each user, the ETS table of Section 6 is simpler and faster. The model at the top shows both.
+For one counter for each user, the ETS table of Section 6 is simpler and faster.
 
 ## 8. Split One Busy Server Into Partitions
 
-`PartitionSupervisor` starts a number of copies of one child. A key always selects the same copy. The example starts eight copies of `LimitServer`:
+`PartitionSupervisor` starts a number of copies of one child. A key always selects the same copy. This child of the supervisor starts eight copies of `LimitServer`:
 
 ```elixir
 {PartitionSupervisor,
@@ -774,14 +818,36 @@ iex> Exchange.LimitServer.check({:via, PartitionSupervisor, {Exchange.LimitParti
 ```
 
 - For an integer key, the partition is `rem(abs(key), partitions)`. For any other key, it is `:erlang.phash2(key, partitions)`.
-- Without the `partitions` option, the number is `System.schedulers_online()`: 12 on this laptop. The example sets 8, so the number of partitions is the same on each computer.
+- Without the `partitions` option, the number is `System.schedulers_online()`: 12 on this laptop. This code sets 8, so the number of partitions is the same on each computer.
 - The children have no name. `LimitServer.start_link/1` registers a name only when the options have one.
 
-A hash does not split the keys into equal groups. With 500 users and 8 partitions, an equal split gives 62 or 63 users to each partition. In the run with a read of 40 ms, the queue of the busiest partition reached 75 messages. The busiest partition decides the wait of the last caller: 3,121.5 ms. The partitions finished all reads at 3.1 s, against 20.5 s for one server. That is 6.6 times faster, not 8 times.
+A hash does not split the keys into equal groups. With 500 users and 8 partitions, an equal split gives 62 or 63 users to each partition. The names `"user-1"` to `"user-500"` give a different result. The smallest partition has 45 users, and the largest one has 80:
 
-<!-- @w-partition -->
+```elixir
+iex> sizes = 1..500 |> Enum.frequencies_by(&:erlang.phash2("user-#{&1}", 8)) |> Map.values()
+iex> {Enum.min(sizes), Enum.max(sizes)}
+{45, 80}
+```
+
+In the run with a read of 40 ms, the queue of the busiest partition reached 75 messages. The busiest partition decides the wait of the last caller: 3,121.5 ms. The partitions finished all reads at 3.1 s, against 20.5 s for one server. That is 6.6 times faster, not 8 times.
 
 Partitions fit when the state of each key is small and independent, and when the work for each key is fast. They keep the order of the calls for one key, because one key always goes to one process. They do not keep keys apart: a slow read for one user still blocks the other users of its partition.
+
+### All Designs Under the Same Load
+
+This table compares the five designs of the limit. Each design got the same load: 500 new users that send at the same moment, and a read of 40 ms for the plan of each user.
+
+| Design | Last reply | Callers that exited | Largest queue | All work done at |
+| --- | --- | --- | --- | --- |
+| One server for all users (section 4) | 4,969.2 ms | 379 | 499 | 20,508.1 ms |
+| One process for each user, read in `init/1` (section 5) | 21,171.0 ms | 0 | 499 | 21,171.1 ms |
+| One process for each user, read in `handle_continue/2` (section 7) | 45.4 ms | 0 | 381 | 45.4 ms |
+| Eight partitions (section 8) | 3,121.5 ms | 0 | 75 | 3,121.7 ms |
+| An ETS table (section 6) | 40.8 ms | 0 | no queue | 41.0 ms |
+
+![Five panels, one for each design of the limit. One server: all callers send to Exchange.LimitServer, which holds a map of all users and reads each plan itself. Slow start: each caller first calls Exchange.UserSupervisor, which runs init/1 of each new user process and reads the plan there, one after the other. One process for each user: Exchange.UserSupervisor only starts the processes, and each UserLimit process reads its own plan in handle_continue/2, so the reads run at the same time. Eight partitions: a hash of the user selects one of eight LimitServer processes, so each partition holds about one eighth of the users. ETS table: no process in the path; each caller reads the plan and changes its counter in the table of Exchange.LimitTable.](images/five-designs.svg)
+
+In the first design, the last reply came just before the other 379 callers exited. The difference between the designs is the number of processes that do the slow reads. One process did all the reads in the first two designs, and eight processes did them in the fourth. In the other two designs, each user or each caller did its own read, and the last caller waited for about one read.
 
 ## 9. Backpressure: Make the Sender Wait
 
@@ -795,15 +861,13 @@ def add(server \\ __MODULE__, entry), do: GenServer.cast(server, {:add, entry})
 def add_and_wait(server \\ __MODULE__, entry), do: GenServer.call(server, {:add, entry})
 ```
 
-In the example, each write took about 2 ms. The senders added 1,000 entries in total:
+In this measurement, each write took about 2 ms. The senders added 1,000 entries in total:
 
 | Function | Senders | All entries sent at | All entries written at | Largest queue |
 | --- | --- | --- | --- | --- |
 | `add/2`, a cast | 1 | 0.2 ms | 2,000.0 ms | 1,000 |
 | `add_and_wait/2`, a call | 1 | 1,999.7 ms | 1,999.7 ms | 0 |
 | `add_and_wait/2`, a call | 10 | 1,999.7 ms | 1,999.7 ms | 9 |
-
-<!-- @w-entries -->
 
 - With the cast, the sender finished in 0.2 ms, and the log needed 2 s to write the entries. All 1,000 messages waited in the mailbox at the same time. With a sender that never stops, the mailbox grows until the node uses all its memory.
 - With the call, each sender waits for its write. The queue can hold at most one message for each sender. This is backpressure: the slow part makes the fast part wait.
@@ -847,7 +911,9 @@ For a pipeline of many stages, use the GenStage or Broadway libraries. In GenSta
 
 ## 10. The Supervision Tree Is Part of the Design
 
-### The Tree of the Example
+### The Tree of Exchange
+
+This tree starts all the designs of the limit, because the measurements need them. A real service needs only one of them:
 
 ```elixir
 children = [
@@ -864,7 +930,7 @@ children = [
 Supervisor.start_link(children, strategy: :one_for_one, name: Exchange.Supervisor)
 ```
 
-![The supervision tree of the example. Exchange.Supervisor, with the strategy one_for_one, starts seven children from left to right: Exchange.TaskSupervisor, which starts the tasks of RateServer; Exchange.RateTable, which owns the protected table of rates and fills it in init/1; Exchange.LimitTable, which owns the public table of counters; Exchange.LimitServer; Exchange.LimitPartitions, a PartitionSupervisor with eight LimitServer children; Exchange.Users; and Exchange.AuditLog. Exchange.Users has the strategy rest_for_one and two children: Exchange.UserRegistry and Exchange.UserSupervisor, which starts one UserLimit process for each user. Each UserLimit process registers in UserRegistry and has a link to it. A note says that rest_for_one stops UserSupervisor and its children after a stop of UserRegistry, and starts both again in this order.](images/supervision-tree.svg)
+![The supervision tree of Exchange. Exchange.Supervisor, with the strategy one_for_one, starts seven children from left to right: Exchange.TaskSupervisor, which starts the tasks of RateServer; Exchange.RateTable, which owns the protected table of rates and fills it in init/1; Exchange.LimitTable, which owns the public table of counters; Exchange.LimitServer; Exchange.LimitPartitions, a PartitionSupervisor with eight LimitServer children; Exchange.Users; and Exchange.AuditLog. Exchange.Users has the strategy rest_for_one and two children: Exchange.UserRegistry and Exchange.UserSupervisor, which starts one UserLimit process for each user. Each UserLimit process registers in UserRegistry and has a link to it. A note says that rest_for_one stops UserSupervisor and its children after a stop of UserRegistry, and starts both again in this order.](images/supervision-tree.svg)
 
 ### The Start Order
 
@@ -901,7 +967,7 @@ end
 
 The `DynamicSupervisor` and its children need the Registry: each `UserLimit` registers in it when it starts. `:rest_for_one` puts this dependency into the tree. If the Registry stops, the supervisor stops the `DynamicSupervisor` and its children, and then starts the Registry and the `DynamicSupervisor` again, in this order. A child after the Registry never runs without it.
 
-Each process that registers in a Registry also gets a link to a process of the Registry. The tests of the example kill that process of `Exchange.UserRegistry`:
+Each process that registers in a Registry also gets a link to a process of the Registry. When something kills that process of `Exchange.UserRegistry`, the result depends on the number of users:
 
 - With one user, the `UserLimit` process of the user stops with the reason `:killed`. Its restart is `:transient`, and `:killed` is not `:normal`, so the `DynamicSupervisor` starts it again.
 - With ten users, all ten processes stop at the same moment. Their restarts go past the limit of the `DynamicSupervisor`: 3 restarts in 5 seconds. The `DynamicSupervisor` stops, and `Exchange.Users` starts it again with no children. The next `UserLimit.check/1` of each user starts a new process.
@@ -917,11 +983,11 @@ A failure that stops many processes at the same time goes past the restart limit
 | The limit of one user | the state of a `UserLimit` process | Only that user gets a new window. |
 | An offer that a user accepted | the database | Nothing changes. |
 
-The new `RateTable` registers its name before it calls `init/1`, and `init/1` makes the table before it fetches the rates. A test in the example reads the rates just after a crash of `RateTable`. The read raises `ArgumentError`, because the table does not exist yet, or it gets `{:error, :unknown_pair}` from the empty table. When `init/1` ends, the read gets the rate again. A caller that must not fail in this time can catch the error and try again.
+The new `RateTable` registers its name before it calls `init/1`, and `init/1` makes the table before it fetches the rates. A read just after a crash of `RateTable` raises `ArgumentError`, because the table does not exist yet, or it gets `{:error, :unknown_pair}` from the empty table. When `init/1` ends, the read gets the rate again. A caller that must not fail in this time can catch the error and try again.
 
 Choose the place of each state by what a crash can lose. A cache that you can fetch again can live in a process. A count that must survive a crash needs a store outside the process: the database, or another node. The `heir` option of an ETS table gives the table to a second process when the owner stops. It protects the table against a crash of the owner, but not against a stop of the node.
 
-By default, a supervisor allows 3 restarts in 5 seconds. Part 1 [explains the restart limit](../elixir/index.md#supervisor).
+By default, a supervisor allows 3 restarts in 5 seconds. After more restarts, it stops too, and its own supervisor reacts. The tutorial on Elixir [explains this limit](../elixir/index.md#supervisor).
 
 ## 11. Tests for Code With Processes
 
@@ -961,7 +1027,7 @@ end
 use ExUnit.Case, async: false
 ```
 
-The tests of the example follow this rule. The tests of `Exchange.Limit` and of a `LimitServer` with no name run with `async: true`. The tests that kill the Registry, or that change the time of the read, run with `async: false`.
+For example, the tests of `Exchange.Limit` and of a `LimitServer` with no name run with `async: true`. Tests that stop the Registry, or that change the time of the read, run with `async: false`.
 
 ## 12. Traps for Each Background
 
@@ -1009,7 +1075,7 @@ The tests of the example follow this rule. The tests of `Exchange.Limit` and of 
 | A pipeline with demand | GenStage, Broadway |
 | A process that other children need | a child before them, and `:rest_for_one` |
 
-| Measured in the example | Value |
+| Measured in this tutorial | Value |
 | --- | --- |
 | A function call | about 6 ns |
 | `GenServer.call/3` to a local process | about 650 ns |

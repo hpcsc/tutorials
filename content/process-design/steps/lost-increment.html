@@ -1,0 +1,32 @@
+<div class="diagram-player" id="d-lost-increment" data-diagram data-title="Two processes add one to the same counter">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-lost-increment-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-lost-increment-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-lost-increment-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-lost-increment-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 188" role="img" aria-label="The table holds the count 4. Processes A and B both read 4. A writes 5, and B also writes 5, so one increment is lost. With update_counter, the table does the read, the add and the write in one step for A and then for B, and the count is 6.">
+      <defs><marker id="d-lost-increment-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-lost-increment-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-lost-increment-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-lost-increment-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-lost-increment-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-lost-increment-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-lost-increment-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <path d="M336 42 A104 10 0 0 1 544 42 V146 A104 10 0 0 1 336 146 Z" class="panel" data-id="table"/><path d="M336 42 A104 10 0 0 0 544 42" class="rim" data-id="table"/>
+      <text x="350" y="72" class="t-label" style="font-size:12px" data-id="table">ETS table</text>
+      <g class="box" data-id="a"><rect x="16" y="70" width="190" height="48" rx="8" class="shape"/><text x="26" y="90" class="box-title">Process A</text><text x="26" y="107" class="box-sub" data-id="a-sub" data-text="a-sub" data-value="a request of ann">a request of ann</text></g>
+      <g class="box" data-id="b"><rect x="674" y="70" width="190" height="48" rx="8" class="shape"/><text x="684" y="90" class="box-title">Process B</text><text x="684" y="107" class="box-sub" data-id="b-sub" data-text="b-sub" data-value="a request of ann">a request of ann</text></g>
+      <text x="440" y="120" class="t-mono" text-anchor="middle" data-id="row" data-text="row" data-value="{&quot;ann&quot;, 4}">{&quot;ann&quot;, 4}</text>
+      <g class="arrow" data-id="a-read" data-arrow data-middle="271 82"><path d="M336 82 H206" class="edge" marker-end="url(#d-lost-increment-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="a-write" data-arrow data-middle="271 106"><path d="M206 106 H336" class="edge" marker-end="url(#d-lost-increment-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="b-read" data-arrow data-middle="609 82"><path d="M544 82 H674" class="edge" marker-end="url(#d-lost-increment-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="b-write" data-arrow data-middle="609 106"><path d="M674 106 H544" class="edge" marker-end="url(#d-lost-increment-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"lookup, then insert","text":"The count of ann is 4. Two processes handle one request of ann each, at the same time. The correct count after both requests is 6.","active":["a","b"]},{"phase":"lookup, then insert","text":"A reads the count with :ets.lookup/2 and gets 4.","active":["a-read","a"],"messages":{"a-read":"4"},"texts":{"a-sub":"read 4"}},{"phase":"lookup, then insert","text":"B reads the count before A writes. B also gets 4.","active":["b-read","b"],"messages":{"b-read":"4"},"texts":{"b-sub":"read 4"}},{"phase":"lookup, then insert","text":"A adds one and writes 5 with :ets.insert/2.","active":["a-write","a"],"messages":{"a-write":"5"},"texts":{"a-sub":"wrote 5","row":"{\"ann\", 5}"}},{"phase":"One increment is lost","warning":true,"text":"B adds one to the 4 that it read, and also writes 5. Two requests came, and the count went up by one. No error shows the loss.","active":["b-write","b"],"messages":{"b-write":"5"},"texts":{"b-sub":"wrote 5"}},{"phase":"update_counter","text":"Start again with the count 4. A calls :ets.update_counter/3. The table reads 4, adds one and writes 5 in one step. No other process can write to the row during this step.","active":["a-write","a"],"messages":{"a-write":"+ 1"},"texts":{"a-sub":"gets 5","b-sub":"a request of ann","row":"{\"ann\", 5}"}},{"phase":"update_counter","text":"The step of B comes after the step of A, so it starts from 5. The count is 6, which is correct.","active":["b-write","b"],"messages":{"b-write":"+ 1"},"texts":{"b-sub":"gets 6","row":"{\"ann\", 6}"}}]</script>
+</div>

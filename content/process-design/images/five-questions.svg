@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Five questions decide whether code needs a process. Five answers of no give a module of functions.
+  The questions that decide whether code needs a process. No to all of them gives a module of functions.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 548" width="956" height="548" role="img"
-     aria-label="A decision diagram with five questions. Each question has a yes path to a tool and a no path to the next question. Work at the same time: a Task, or a process for each unit of work. State with its own lifetime: a GenServer that holds it, or an ETS table that a process owns. A failure that must stay inside one part: a process under a supervisor. Something that must happen at a time with no caller: a process with a timer. One owner of a resource: one process that owns it. If all five answers are no, the result is a module of functions that run in the process of the caller. Below, a note: most code of an application is in such modules, for example Exchange.Limit and Exchange.Money.">
+     aria-label="A decision diagram with five questions. Each question has a yes path to a tool and a no path to the next question. Work at the same time: a Task, or a process for each unit of work. State with its own lifetime: a GenServer that holds it, or an ETS table that a process owns. A failure that must stay inside one part: a process under a supervisor. Something that must happen at a time with no caller: a process with a timer. One owner of a resource: one process that owns it. If all answers are no, the result is a module of functions that run in the process of the caller. Below, a note: most code of an application is in such modules, for example Exchange.Limit and Exchange.Money.">
   <style>
     .bg { fill: #FFFFFF; }
     text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
@@ -89,8 +89,8 @@
     <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
   <rect x="0" y="0" width="956" height="548" class="bg"/>
-  <text x="24" y="32" class="title">Five questions before you start a process</text>
-  <text x="24" y="52" class="lead">Answer from the top. The first yes gives the tool. Five answers of no give a module of functions.</text>
+  <text x="24" y="32" class="title">Questions before you start a process</text>
+  <text x="24" y="52" class="lead">Answer from the top. The first yes gives the tool. No to all questions gives a module of functions.</text>
   <rect x="24" y="76" width="470" height="48" rx="6" class="you"/>
   <text x="40" y="97" class="head">Must work run at the same time as other work?</text>
   <text x="40" y="114" class="s m">Exchange: RateSource.fetch_all/0 fetches four rates at the same time</text>
@@ -142,6 +142,6 @@
   <path d="M110,428 L110,454" class="edge-m" marker-end="url(#arrow-m)"/>
   <text x="120" y="446" class="label">no</text>
   <rect x="24" y="456" width="908" height="68" rx="8" class="okbox"/>
-  <text x="40" y="482" class="head">No to all five: a module of functions</text>
+  <text x="40" y="482" class="head">No to all questions: a module of functions</text>
   <text x="40" y="502" class="s">The functions run in the process of the caller. Most code of an application is here, for example Exchange.Limit, Exchange.Money and Exchange.Offer.</text>
 </svg>

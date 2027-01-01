@@ -1,0 +1,36 @@
+<div class="diagram-player" id="d-one-at-a-time" data-diagram data-title="One server and three callers">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-one-at-a-time-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-one-at-a-time-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-one-at-a-time-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-one-at-a-time-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 272" role="img" aria-label="Three callers send a message to one server at the same moment. The messages wait in the mailbox. The server works 20 ms on each message, one after the other. Caller A gets its reply after 20 ms, caller B after 40 ms, and caller C after 60 ms.">
+      <defs><marker id="d-one-at-a-time-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-one-at-a-time-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-one-at-a-time-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-one-at-a-time-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-one-at-a-time-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-one-at-a-time-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-one-at-a-time-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="300" y="16" width="564" height="240" rx="10" class="panel"/>
+      <text x="314" y="36" class="t-label" style="font-size:12px">The server: one process</text>
+      <rect x="324" y="72" width="200" height="148" rx="10" class="panel" data-id="mailbox"/>
+      <text x="338" y="92" class="t-label" style="font-size:12px" data-id="mailbox">Mailbox</text>
+      <g class="box" data-id="a"><rect x="16" y="46" width="170" height="48" rx="8" class="shape"/><text x="26" y="66" class="box-title">Caller A</text><text x="26" y="83" class="box-sub" data-id="a-sub" data-text="a-sub" data-value=""></text></g>
+      <g class="box" data-id="b"><rect x="16" y="122" width="170" height="48" rx="8" class="shape"/><text x="26" y="142" class="box-title">Caller B</text><text x="26" y="159" class="box-sub" data-id="b-sub" data-text="b-sub" data-value=""></text></g>
+      <g class="box" data-id="c"><rect x="16" y="198" width="170" height="48" rx="8" class="shape"/><text x="26" y="218" class="box-title">Caller C</text><text x="26" y="235" class="box-sub" data-id="c-sub" data-text="c-sub" data-value=""></text></g>
+      <g class="box" data-id="work"><rect x="640" y="122" width="200" height="48" rx="8" class="shape"/><text x="650" y="142" class="box-title">handle_call/3</text><text x="650" y="159" class="box-sub" data-id="work-sub" data-text="work-sub" data-value="no work">no work</text></g>
+      <g data-id="queue" data-list="queue" data-x="342" data-y="124" data-gap="24" data-style="list" data-empty="no message"></g>
+      <g class="arrow" data-id="send-a" data-arrow data-middle="256 100"><path d="M186 70 L248 70 Q256 70 256 78 L256 124 Q256 132 264 132 L324 132" class="edge" marker-end="url(#d-one-at-a-time-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="send-b" data-arrow data-middle="255 146"><path d="M186 146 H324" class="edge" marker-end="url(#d-one-at-a-time-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="send-c" data-arrow data-middle="256 192"><path d="M186 222 L248 222 Q256 222 256 214 L256 168 Q256 160 264 160 L324 160" class="edge" marker-end="url(#d-one-at-a-time-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="take" data-arrow data-middle="582 146"><path d="M524 146 H640" class="edge" marker-end="url(#d-one-at-a-time-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"At 0 ms","text":"Three callers ask for an order number at the same moment. Each caller sends a message and waits. The messages wait in the mailbox in the order of their arrival.","active":["send-a","send-b","send-c","mailbox"],"texts":{"a-sub":"waits","b-sub":"waits","c-sub":"waits"},"lists":{"queue":["1. from A","2. from B","3. from C"]}},{"phase":"From 0 to 20 ms","text":"The server takes the message of A and works on it for 20 ms. During this time it handles no other message, also when the computer has free processors.","active":["take","work"],"messages":{"take":"from A"},"texts":{"work-sub":"works for A"},"lists":{"queue":["1. from B","2. from C"]}},{"phase":"From 20 to 40 ms","text":"A gets the number 1 and continues with its own work. The server takes the message of B. C still waits.","active":["take","work","a"],"messages":{"take":"from B"},"texts":{"a-sub":"number 1 after 20 ms","work-sub":"works for B"},"lists":{"queue":["1. from C"]}},{"phase":"From 40 to 60 ms","text":"B gets the number 2. The mailbox is empty now, and the server works for C.","active":["take","work","b"],"messages":{"take":"from C"},"texts":{"b-sub":"number 2 after 40 ms","work-sub":"works for C"},"lists":{"queue":[]}},{"phase":"At 60 ms","text":"C gets the number 3. It waited 60 ms for 20 ms of work, because the work for A and B came first. Each later caller waits 20 ms longer than the caller before it.","active":["c"],"texts":{"c-sub":"number 3 after 60 ms","work-sub":"no work"}}]</script>
+</div>

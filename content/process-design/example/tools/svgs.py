@@ -143,14 +143,14 @@ def arrow(svg, x1, y1, x2, y2, cls="edge", marker="arrow"):
     svg.path(f"M{x1},{y1} L{x2},{y2}", cls, marker)
 
 
-# 1. Five questions
+# 1. Questions
 s = Svg(
     956, 548,
-    "Five questions decide whether code needs a process. Five answers of no give a module of functions.",
-    "A decision diagram with five questions. Each question has a yes path to a tool and a no path to the next question. Work at the same time: a Task, or a process for each unit of work. State with its own lifetime: a GenServer that holds it, or an ETS table that a process owns. A failure that must stay inside one part: a process under a supervisor. Something that must happen at a time with no caller: a process with a timer. One owner of a resource: one process that owns it. If all five answers are no, the result is a module of functions that run in the process of the caller. Below, a note: most code of an application is in such modules, for example Exchange.Limit and Exchange.Money.",
+    "The questions that decide whether code needs a process. No to all of them gives a module of functions.",
+    "A decision diagram with five questions. Each question has a yes path to a tool and a no path to the next question. Work at the same time: a Task, or a process for each unit of work. State with its own lifetime: a GenServer that holds it, or an ETS table that a process owns. A failure that must stay inside one part: a process under a supervisor. Something that must happen at a time with no caller: a process with a timer. One owner of a resource: one process that owns it. If all answers are no, the result is a module of functions that run in the process of the caller. Below, a note: most code of an application is in such modules, for example Exchange.Limit and Exchange.Money.",
 )
-s.text(24, 32, "Five questions before you start a process", "title")
-s.text(24, 52, "Answer from the top. The first yes gives the tool. Five answers of no give a module of functions.", "lead")
+s.text(24, 32, "Questions before you start a process", "title")
+s.text(24, 52, "Answer from the top. The first yes gives the tool. No to all questions gives a module of functions.", "lead")
 questions = [
     ("Must work run at the same time as other work?", "Exchange: RateSource.fetch_all/0 fetches four rates at the same time",
      "Task, Task.async_stream/3", "or a process for each unit of work"),
@@ -176,7 +176,7 @@ for i, (question, example, tool, detail) in enumerate(questions):
     arrow(s, 110, y + 48, 110, y + 74, "edge-m", "arrow-m")
     s.text(120, y + 66, "no", "label")
 s.box(24, 456, 908, 68, "okbox", 8)
-s.text(40, 482, "No to all five: a module of functions", "head")
+s.text(40, 482, "No to all questions: a module of functions", "head")
 s.text(40, 502, "The functions run in the process of the caller. Most code of an application is here, for example Exchange.Limit, Exchange.Money and Exchange.Offer.", "s")
 s.write("five-questions.svg")
 
@@ -188,7 +188,7 @@ s = Svg(
     "Many callers on the left send a call to one server at the same moment. The messages wait in the mailbox of Exchange.LimitServer, which handles one message at a time. Each read of a plan takes the time W. The caller in position k waits about k times W: the first caller waits W, the second 2 W, the hundredth 100 W. A line at 5,000 ms marks the default timeout of GenServer.call/3. The callers after that line exit with a timeout, but their messages stay in the mailbox, and the server still reads their plans. The server finishes the last read at about the number of callers times W.",
 )
 s.text(24, 32, "One server: each caller waits for the callers before it", "title")
-s.text(24, 52, "500 callers send at the same moment. Each read of a plan takes the time W, here 20 ms, and the server does one read at a time. The chart is the run of the example.", "lead")
+s.text(24, 52, "500 callers send at the same moment. Each read of a plan takes the time W, here 20 ms, and the server does one read at a time. The chart shows one run.", "lead")
 callers = ["caller 1", "caller 2", "caller 3", "...", "caller 500"]
 for i, name in enumerate(callers):
     y = 76 + i * 26
@@ -350,7 +350,7 @@ s.write("five-designs.svg")
 s = Svg(
     980, 500,
     "The supervision tree of Exchange, with the tables that the processes own and the link of each user process to the Registry.",
-    "The supervision tree of the example. Exchange.Supervisor, with the strategy one_for_one, starts seven children from left to right: TaskSupervisor, which starts the tasks of RateServer; RateTable, which owns the protected table of rates and fills it in init/1; LimitTable, which owns the public table of counters; LimitServer; LimitPartitions, a PartitionSupervisor with eight LimitServer children; Users; and AuditLog. Users has the strategy rest_for_one and two children: UserRegistry and UserSupervisor, which starts one UserLimit process for each user. Each UserLimit process registers in UserRegistry and has a link to it. A note says that rest_for_one stops UserSupervisor and its children after a stop of UserRegistry, and starts both again in order.",
+    "The supervision tree of Exchange. Exchange.Supervisor, with the strategy one_for_one, starts seven children from left to right: TaskSupervisor, which starts the tasks of RateServer; RateTable, which owns the protected table of rates and fills it in init/1; LimitTable, which owns the public table of counters; LimitServer; LimitPartitions, a PartitionSupervisor with eight LimitServer children; Users; and AuditLog. Users has the strategy rest_for_one and two children: UserRegistry and UserSupervisor, which starts one UserLimit process for each user. Each UserLimit process registers in UserRegistry and has a link to it. A note says that rest_for_one stops UserSupervisor and its children after a stop of UserRegistry, and starts both again in order.",
 )
 s.text(24, 32, "The supervision tree of Exchange", "title")
 s.text(24, 52, "All names start with Exchange. A supervisor starts its children from left to right, and each start waits for init/1.", "lead")

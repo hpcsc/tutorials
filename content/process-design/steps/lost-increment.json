@@ -1,0 +1,74 @@
+{
+  "id": "lost-increment",
+  "title": "Two processes add one to the same counter",
+  "width": 880,
+  "height": 188,
+  "still": 5,
+  "label": "The table holds the count 4. Processes A and B both read 4. A writes 5, and B also writes 5, so one increment is lost. With update_counter, the table does the read, the add and the write in one step for A and then for B, and the count is 6.",
+  "frames": [
+    { "id": "table", "x": 336, "y": 32, "w": 208, "h": 124, "label": "ETS table", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "a", "x": 16, "y": 70, "w": 190, "title": "Process A", "sub": "a request of ann", "subId": "a-sub" },
+    { "id": "b", "x": 674, "y": 70, "w": 190, "title": "Process B", "sub": "a request of ann", "subId": "b-sub" }
+  ],
+  "texts": [
+    { "id": "row", "x": 440, "y": 120, "value": "{\"ann\", 4}", "style": "mono", "anchor": "middle" }
+  ],
+  "arrows": [
+    { "id": "a-read", "path": "M336 82 H206" },
+    { "id": "a-write", "path": "M206 106 H336" },
+    { "id": "b-read", "path": "M544 82 H674" },
+    { "id": "b-write", "path": "M674 106 H544" }
+  ],
+  "steps": [
+    {
+      "phase": "lookup, then insert",
+      "text": "The count of ann is 4. Two processes handle one request of ann each, at the same time. The correct count after both requests is 6.",
+      "active": ["a", "b"]
+    },
+    {
+      "phase": "lookup, then insert",
+      "text": "A reads the count with :ets.lookup/2 and gets 4.",
+      "active": ["a-read", "a"],
+      "messages": { "a-read": "4" },
+      "texts": { "a-sub": "read 4" }
+    },
+    {
+      "phase": "lookup, then insert",
+      "text": "B reads the count before A writes. B also gets 4.",
+      "active": ["b-read", "b"],
+      "messages": { "b-read": "4" },
+      "texts": { "b-sub": "read 4" }
+    },
+    {
+      "phase": "lookup, then insert",
+      "text": "A adds one and writes 5 with :ets.insert/2.",
+      "active": ["a-write", "a"],
+      "messages": { "a-write": "5" },
+      "texts": { "a-sub": "wrote 5", "row": "{\"ann\", 5}" }
+    },
+    {
+      "phase": "One increment is lost",
+      "warning": true,
+      "text": "B adds one to the 4 that it read, and also writes 5. Two requests came, and the count went up by one. No error shows the loss.",
+      "active": ["b-write", "b"],
+      "messages": { "b-write": "5" },
+      "texts": { "b-sub": "wrote 5" }
+    },
+    {
+      "phase": "update_counter",
+      "text": "Start again with the count 4. A calls :ets.update_counter/3. The table reads 4, adds one and writes 5 in one step. No other process can write to the row during this step.",
+      "active": ["a-write", "a"],
+      "messages": { "a-write": "+ 1" },
+      "texts": { "a-sub": "gets 5", "b-sub": "a request of ann", "row": "{\"ann\", 5}" }
+    },
+    {
+      "phase": "update_counter",
+      "text": "The step of B comes after the step of A, so it starts from 5. The count is 6, which is correct.",
+      "active": ["b-write", "b"],
+      "messages": { "b-write": "+ 1" },
+      "texts": { "b-sub": "gets 6", "row": "{\"ann\", 6}" }
+    }
+  ]
+}

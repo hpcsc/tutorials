@@ -1,7 +1,6 @@
 defmodule Measure do
   @callers [10, 100, 500]
   @work [5, 20, 40]
-  @buckets 150
 
   def run do
     %{
@@ -39,8 +38,7 @@ defmodule Measure do
         exits: exits |> Enum.map(&ms(&1.replied)) |> Enum.sort(),
         idle: ms(result.idle),
         watched: result.watched,
-        max_queue: max_queue(result.samples, result.watched),
-        queues: buckets(result.samples, result.idle, result.watched)
+        max_queue: max_queue(result.samples, result.watched)
       }
     end
   end
@@ -55,26 +53,6 @@ defmodule Measure do
     end
   end
 
-  defp buckets(_samples, _idle, 0), do: []
-
-  defp buckets(samples, idle, watched) do
-    size = max(2_000, div(idle, @buckets) + 1)
-    by_bucket = Enum.group_by(samples, fn {time, _lengths} -> div(time, size) end)
-
-    for bucket <- 0..div(idle, size) do
-      lengths = Map.get(by_bucket, bucket, [])
-
-      maxima =
-        for index <- 0..(watched - 1) do
-          lengths
-          |> Enum.map(fn {_time, list} -> Enum.at(list, index) end)
-          |> Enum.max(fn -> 0 end)
-        end
-
-      [ms(bucket * size), maxima]
-    end
-  end
-
   defp cost do
     for row <- Exchange.Cost.measure() do
       %{id: row.id, code: row.code, ns: Float.round(row.ns, 1)}
@@ -85,7 +63,6 @@ defmodule Measure do
     for {mode, producers} <- [{:cast, 1}, {:call, 1}, {:call, 10}] do
       IO.puts("write_entries #{mode} #{producers}")
       result = Exchange.Load.write_entries(mode, 1_000, producers)
-      samples = for {time, [length]} <- result.samples, do: {time, [length]}
 
       %{
         mode: mode,
@@ -93,8 +70,7 @@ defmodule Measure do
         messages: 1_000,
         sent: ms(result.sent),
         written: ms(result.written),
-        max_queue: hd(max_queue(samples, 1)),
-        queues: buckets(samples, result.written, 1)
+        max_queue: hd(max_queue(result.samples, 1))
       }
     end
   end

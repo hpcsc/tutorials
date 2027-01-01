@@ -1,6 +1,6 @@
 # Example for the Tutorial on Elixir Short Forms
 
-This project is the example for `../index.md`. Its modules are the code blocks of the tutorial: `Greeter` and `LongGreeter`, `Echo`, `MyIf`, `SafeParse`, `Listing`, `MySigils`, `Defaults` and `Stamp`.
+This project holds the code of `../index.md`, so that its tests can check the text. The tutorial does not refer to the project. Its modules are the code blocks of the tutorial: `Greeter` and `LongGreeter`, `Echo`, `MyIf`, `SafeParse`, `Listing`, `MySigils`, `Stamp`, `Clause` and `Defaults`.
 
 ## Run the Example
 
@@ -14,30 +14,20 @@ The project needs only Elixir. It has no dependencies and no database.
 
 | Test | What it checks |
 | --- | --- |
-| `test/tutorial_test.exs` | Runs each IEx block of `../index.md` as a doctest |
-| `test/desk_test.exs` | Parses each step of the long-form explorer and each line of the parser widgets in `../app.js`, and checks that the trees, the expansions and the readings are real |
+| `test/tutorial_test.exs` | Runs each IEx block of `../index.md` as a doctest, and checks that the text shows each module as it is in `lib/` |
 | `test/same_tree_test.exs` | Checks that the short forms and the long forms in the text give the same tree |
+| `test/tables_test.exs` | Checks the results in the tables of the text. It reads the table of `Clause.first_match/2` and the table of `\|\|` from `../index.md` |
 | `test/greeter_test.exs` | Checks that `Greeter` and `LongGreeter` compile to the same Erlang code |
 | The other tests | Check the behaviour of the modules that the text describes |
 
 The type checker of Elixir 1.20 prints some warnings while the doctests compile. A doctest is a function, so the type checker sees the literal values, and some IEx blocks raise an error on purpose. IEx does not print these warnings.
 
-## Regenerate the Widget Data and the Diagrams
+No test runs the Python blocks. To check them, run each one with Python 3.14.
 
-The scripts in `tools/` make the data block of `../app.js` and the SVG files in `../images/`. Run them from this folder:
+## The Diagrams
+
+`tools/svgs.py` writes the six diagrams into `../images/`:
 
 ```console
-mix run tools/desk.exs
-mix run tools/gen.exs
-python3 -I tools/build_data.py
 python3 -I tools/svgs.py
 ```
-
-| Script | What it does |
-| --- | --- |
-| `tools/desk.exs` | Parses each step of the long-form explorer, and writes `_build/tools/desk.json` |
-| `tools/gen.exs` | Runs the code of the widgets with Elixir, and writes `_build/tools/widgets.json` |
-| `tools/build_data.py` | Runs the Python comparisons, puts all data into `tools/app.template.js`, and writes `../app.js` |
-| `tools/svgs.py` | Writes the five diagrams into `../images/` |
-
-Change the code of the widgets in `tools/app.template.js`, not in `../app.js`. After a change, run `mix test`: `test/desk_test.exs` checks the data in `../app.js` again.

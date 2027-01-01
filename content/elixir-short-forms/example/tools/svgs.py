@@ -127,11 +127,40 @@ class Svg:
         open(f"{out_dir}/{name}", "w").write(head + style + defs + body + "\n</svg>\n")
 
 
+# 0. One line and its long form
+s = Svg(
+    956, 262,
+    "One line of Elixir above its long form: a name, a first argument and a list as the second argument.",
+    "The line if ready, do: \"go\", else: \"wait\" above its long form if(ready, [{:do, \"go\"}, {:else, \"wait\"}]). Each part of the line is above the same part of the long form. The word if is the name of the call. The word ready is argument 1. The parts do: \"go\" and else: \"wait\" are two tuples in one list, and this list is argument 2.",
+)
+s.text(24, 32, "One line, one call", "title")
+s.text(24, 52, "The short form leaves out the parentheses, the brackets and the braces. The values are the same.", "lead")
+s.text(24, 100, "Short form", "head")
+s.text(24, 176, "Long form", "head")
+parts = [
+    (130, 100, "if", "if(", "lib"),
+    (262, 130, "ready,", "ready,", "app"),
+    (424, 220, 'do: "go",', '[{:do, "go"},', "agg"),
+    (676, 256, 'else: "wait"', '{:else, "wait"}])', "agg"),
+]
+for x, w, short, long, cls in parts:
+    s.box(x, 78, w, 36, "you")
+    s.text(x + w / 2, 101, short, "monob", "middle")
+    s.path(f"M{x + w / 2},118 L{x + w / 2},150", "edge-m", "arrow-m")
+    s.box(x, 154, w, 36, cls)
+    s.text(x + w / 2, 177, long, "monob", "middle")
+for x1, x2, name, what in [(130, 230, "the name", "a macro"), (262, 392, "argument 1", "the condition"),
+                           (424, 932, "argument 2", "a list with two tuples")]:
+    s.path(f"M{x1},200 L{x1},208 L{x2},208 L{x2},200", "bracket")
+    s.text((x1 + x2) / 2, 228, name, "b", "middle")
+    s.text((x1 + x2) / 2, 246, what, "s m", "middle")
+s.write("one-call.svg")
+
 # 1. Where each short form goes
 s = Svg(
     956, 372,
     "Where each short form goes: the parser removes four of them, macros and the compiler handle the rest.",
-    "Four stages from left to right: the source text, the parser, macro expansion and the compiler. The parser removes short forms 1 to 4: optional parentheses, keyword syntax, optional brackets and do-end blocks. It writes each operator as a call with the operator as its name, which is short form 5. Macro expansion runs if, def, the pipe and the DSL macros of libraries. The compiler finds the function behind each call that is left, for example Kernel.> for the operator >, and writes BEAM bytecode. The long-form explorer shows the work of the parser, and the macros tutorial shows macro expansion.",
+    "Four stages from left to right: the source text, the parser, macro expansion and the compiler. The parser removes short forms 1 to 4: optional parentheses, keyword syntax, optional brackets and do-end blocks. It writes each operator as a call with the operator as its name, which is short form 5. Macro expansion runs if, def, the pipe and the DSL macros of libraries. The compiler finds the function behind each call that is left, for example Kernel.> for the operator >, and writes BEAM bytecode. This tutorial is about the parser, and the tutorial on macros is about macro expansion.",
 )
 s.text(24, 32, "Where each short form goes", "title")
 s.text(24, 52, "The parser removes four short forms before any macro runs. Macros and the compiler handle the calls that are left.", "lead")
@@ -140,9 +169,9 @@ w = 200
 names = [("Source text", "the code that you write", "module"), ("Parser", "text to AST", "app"),
          ("Macro expansion", "macros run: AST to AST", "lib"), ("Compiler", "AST to BEAM bytecode", "lib")]
 s.path(f"M{xs[1]},94 L{xs[1]},86 L{xs[1] + w},86 L{xs[1] + w},94", "bracket")
-s.text(xs[1] + w / 2, 78, "the long-form explorer", "b", "middle")
+s.text(xs[1] + w / 2, 78, "this tutorial", "b", "middle")
 s.path(f"M{xs[2]},94 L{xs[2]},86 L{xs[2] + w},86 L{xs[2] + w},94", "bracket")
-s.text(xs[2] + w / 2, 78, "the macros tutorial", "b", "middle")
+s.text(xs[2] + w / 2, 78, "the tutorial on macros", "b", "middle")
 for i, (x, (n, sub, cls)) in enumerate(zip(xs, names)):
     s.box(x, 104, w, 60, cls)
     s.text(x + w / 2, 130, n, "b", "middle")
@@ -171,8 +200,8 @@ comp = [("finds each function", "b"), ("> is Kernel.>/2 (imported)", "mono"), ("
         ("forms of the compiler", "s m"), ("writes .beam files", "s m")]
 for j, (line, cls) in enumerate(comp):
     s.text(xs[3] + 8, y0 + j * 19, line, cls)
-s.box(24, 336 - 14, 908, 30, "hl", 4)
-s.text(36, 342, "Short forms 1 to 4 give the same tree as their long forms. An operator stays a call node until a macro expands it or the compiler finds its function.", "s")
+s.box(24, 332, 908, 30, "hl", 4)
+s.text(36, 352, "Short forms 1 to 4 give the same tree as their long forms. An operator stays a call node until a macro expands it or the compiler finds its function.", "s")
 s.write("where-short-forms-go.svg")
 
 # 2. The block goes to the outermost call
@@ -220,7 +249,7 @@ s = Svg(
     "How Elixir reads x.name, x.name() and x.(1): the parentheses decide between a key and a call.",
     "A decision chart for the expression x.name. First question: what comes after the dot? A parenthesis directly after the dot, as in x.(1), calls an anonymous function. A name with parentheses, as in x.name(), means a call: if x holds a module, the function name/0 runs; if x holds a map, Elixir returns the value of the key and gives a deprecation warning. A name without parentheses, as in x.name, means a key: if x holds a map, Elixir returns the value of the key, or raises KeyError; if x holds a module, Elixir calls name/0 and gives a deprecation warning. Any other value raises BadMapError or an error about apply.",
 )
-s.text(24, 32, "One dot, three meanings", "title")
+s.text(24, 32, "The text after the dot decides", "title")
 s.text(24, 52, "The text after the dot selects the meaning. When the compiler does not know the type of x, the check runs when the program runs.", "lead")
 s.box(378, 70, 200, 40, "app")
 s.text(478, 95, "What follows the dot?", "b", "middle")
@@ -232,7 +261,7 @@ cols = [
     (348, "x.name()", "a call", [
         ("x holds a module", "name/0 runs", "okbox"),
         ("x holds a map", "the value, with a deprecation warning", "gen"),
-        ("any other value", "ArgumentError: apply needs a module", "badbox"),
+        ("any other value", "an error: x is not a module", "badbox"),
     ]),
     (656, "x.name", "a key", [
         ("x holds a map", "the value, or KeyError", "okbox"),

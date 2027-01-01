@@ -89,7 +89,7 @@
     <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
   </defs>
   <rect x="0" y="0" width="956" height="430" class="bg"/>
-  <text x="24" y="32" class="title">One dot, three meanings</text>
+  <text x="24" y="32" class="title">The text after the dot decides</text>
   <text x="24" y="52" class="lead">The text after the dot selects the meaning. When the compiler does not know the type of x, the check runs when the program runs.</text>
   <rect x="378" y="70" width="200" height="40" rx="6" class="app"/>
   <text x="478" y="95" class="b" text-anchor="middle">What follows the dot?</text>
@@ -120,7 +120,7 @@
   <path d="M478,328 L478,348" class="edge-m" marker-end="url(#arrow-m)"/>
   <rect x="348" y="350" width="260" height="48" rx="6" class="badbox"/>
   <text x="360" y="369" class="b">any other value</text>
-  <text x="360" y="387" class="s">ArgumentError: apply needs a module</text>
+  <text x="360" y="387" class="s">an error: x is not a module</text>
   <path d="M478,110 L786,146" class="edge" marker-end="url(#arrow)"/>
   <rect x="656" y="150" width="260" height="46" rx="6" class="lib"/>
   <text x="786" y="170" class="monob" text-anchor="middle">x.name</text>

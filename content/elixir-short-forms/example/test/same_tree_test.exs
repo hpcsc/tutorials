@@ -2,6 +2,31 @@ defmodule SameTreeTest do
   use ExUnit.Case, async: true
 
   @pairs [
+    {"if ready, do: \"go\", else: \"wait\"", "if(ready, [{:do, \"go\"}, {:else, \"wait\"}])"},
+    {"if count > 0 do\n  :some\nelse\n  :none\nend", "if count > 0, do: :some, else: :none"},
+    {"if count > 0 do\n  :some\nelse\n  :none\nend", "if count > 0, [do: :some, else: :none]"},
+    {"if count > 0 do\n  :some\nelse\n  :none\nend", "if(count > 0, [do: :some, else: :none])"},
+    {"if count > 0 do\n  :some\nelse\n  :none\nend",
+     "if(count > 0, [{:do, :some}, {:else, :none}])"},
+    {"String.split(text, \",\", trim: true)", "String.split(text, \",\", [{:trim, true}])"},
+    {"def double(x), do: x * 2", "def(double(x), [{:do, x * 2}])"},
+    {"for {name, stock} <- products, stock > 0, do: name",
+     "for({name, stock} <- products, stock > 0, [{:do, name}])"},
+    {"from p in Product, where: p.stock < 10, select: p.name",
+     "from(p in Product, [{:where, p.stock < 10}, {:select, p.name}])"},
+    {"def greet(name) when is_binary(name) do\n  \"Hello, \" <> name\nend",
+     "def(greet(name) when is_binary(name), [{:do, \"Hello, \" <> name}])"},
+    {"if x, do: 2", "if(x, [do: 2])"},
+    {"if x do 2 end", "if(x, [do: 2])"},
+    {"if x do: 2", "if(x([do: 2]))"},
+    {"IO.inspect if x do 2 end", "IO.inspect(if(x), [do: 2])"},
+    {"IO.inspect(if x do 2 end)", "IO.inspect(if(x, [do: 2]))"},
+    {"IO.inspect if(x, do: 2)", "IO.inspect(if(x, [do: 2]))"},
+    {"IO.inspect if true do\n  :a\nend", "IO.inspect(if(true), [do: :a])"},
+    {"IO.puts \"a\" <> \"b\"", "IO.puts(\"a\" <> \"b\")"},
+    {"String.upcase \"abc\" |> String.reverse()", "String.upcase(\"abc\" |> String.reverse())"},
+    {"Enum.map [1, 2], fn n -> n * 2 end |> Enum.sum()",
+     "Enum.map([1, 2], fn n -> n * 2 end |> Enum.sum())"},
     {"try do\n  risky()\nrescue\n  error -> {:error, error}\nafter\n  cleanup()\nend",
      "try([do: risky(), rescue: (error -> {:error, error}), after: cleanup()])"},
     {"def add(a, b), do: a + b", "def add(a, b) do\n  a + b\nend"},
@@ -27,6 +52,11 @@ defmodule SameTreeTest do
     test "#{inspect(short)} gives the same tree as #{inspect(long)}" do
       assert tree(unquote(short)) == tree(unquote(long))
     end
+  end
+
+  test "when is the first argument of def, with the head and the guard as its arguments" do
+    assert {:def, _, [{:when, _, [{:greet, _, _}, {:is_binary, _, _}]}, [do: _]]} =
+             Code.string_to_quoted!("def greet(name) when is_binary(name), do: name")
   end
 
   test "use returns a require and a call of __using__/1" do

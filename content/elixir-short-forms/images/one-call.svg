@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  One line of Elixir above its long form: a name, a first argument and a list as the second argument.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 262" width="956" height="262" role="img"
+     aria-label="The line if ready, do: &quot;go&quot;, else: &quot;wait&quot; above its long form if(ready, [{:do, &quot;go&quot;}, {:else, &quot;wait&quot;}]). Each part of the line is above the same part of the long form. The word if is the name of the call. The word ready is argument 1. The parts do: &quot;go&quot; and else: &quot;wait&quot; are two tuples in one list, and this list is argument 2.">
+  <style>
+    .bg { fill: #FFFFFF; }
+    text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #16201B; }
+    .title { font-size: 17px; font-weight: 600; }
+    .lead { font-size: 12px; fill: #5A6861; }
+    .head { font-size: 12.5px; font-weight: 600; }
+    .b { font-weight: 600; }
+    .m { fill: #5A6861; }
+    .s { font-size: 11px; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
+    .monob { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .ok { fill: #14705A; font-weight: 600; }
+    .bad { fill: #A33A2A; font-weight: 600; }
+    .label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 5px; stroke-linejoin: round; }
+
+    .you { fill: #FFFFFF; stroke: #16201B; stroke-width: 1.3; }
+    .gen { fill: #EEF1F5; stroke: #5A6577; stroke-width: 1.3; stroke-dasharray: 5 3; }
+    .lib { fill: #E6EAF0; stroke: #3B4656; stroke-width: 1.3; }
+    .module { fill: #ECEFED; stroke: #5A6861; stroke-width: 1.3; }
+    .app { fill: #DDEBF7; stroke: #2F5E8C; stroke-width: 1.6; }
+    .agg { fill: #FFF4C2; stroke: #9A7B00; stroke-width: 1.3; }
+    .pm { fill: #F1ECF7; stroke: #7A5A9A; stroke-width: 1.3; }
+    .rm { fill: #DBF1E2; stroke: #2E8753; stroke-width: 1.3; }
+    .event { fill: #FFE0C0; stroke: #B44E12; stroke-width: 1.3; }
+    .okbox { fill: #E3F4EA; stroke: #2E8753; stroke-width: 1.3; }
+    .badbox { fill: #FBE5E5; stroke: #BF3434; stroke-width: 1.3; }
+    .off { fill: none; stroke: #93A199; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .frame { fill: none; stroke: #5A6577; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .window { fill: #FBE5E5; stroke: none; }
+    .dot-ok { fill: #2E8753; }
+    .dot-bad { fill: #BF3434; }
+    .dot-t { font-size: 11px; font-weight: 600; fill: #FFFFFF; }
+    .tree { stroke: #93A199; stroke-width: 1.3; fill: none; }
+
+    .edge { stroke: #16201B; stroke-width: 1.5; fill: none; }
+    .edge-m { stroke: #5A6861; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+    .edge-bad { stroke: #A33A2A; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .ah { fill: #16201B; }
+    .ah-m { fill: #5A6861; }
+    .ah-bad { fill: #A33A2A; }
+
+    .hl { fill: #FFF1C2; }
+    .divider { stroke: #93A199; stroke-width: 1.3; stroke-dasharray: 6 4; }
+    .bracket { stroke: #5A6861; stroke-width: 1.3; fill: none; }
+
+    @media (prefers-color-scheme: dark) {
+      .hl { fill: #3A3416; }
+      .bracket { stroke: #93A199; }
+      .bg { fill: #151C19; }
+      text { fill: #E2E9E5; }
+      .lead, .m { fill: #93A199; }
+      .ok { fill: #53C3A1; }
+      .bad { fill: #E88C78; }
+      .label { stroke: #151C19; }
+      .you { fill: #151C19; stroke: #E2E9E5; }
+      .gen { fill: #1E2530; stroke: #93A1B4; }
+      .lib { fill: #232B36; stroke: #A9B4C4; }
+      .module { fill: #1E2723; stroke: #93A199; }
+      .app { fill: #172636; stroke: #7FB0DE; }
+      .agg { fill: #332B0A; stroke: #E0C356; }
+      .pm { fill: #2A2233; stroke: #B79BD6; }
+      .rm { fill: #13261E; stroke: #6FC3A0; }
+      .event { fill: #40260F; stroke: #F2A868; }
+      .okbox { fill: #13261E; stroke: #6FC3A0; }
+      .badbox { fill: #3A1A16; stroke: #E88C78; }
+      .off { stroke: #5A6861; }
+      .frame { stroke: #93A1B4; }
+      .window { fill: #3A1A16; }
+      .dot-ok { fill: #3E9C7C; }
+      .dot-bad { fill: #C4574A; }
+      .tree { stroke: #5A6861; }
+      .edge { stroke: #E2E9E5; }
+      .edge-m { stroke: #93A199; }
+      .edge-bad { stroke: #E88C78; }
+      .ah { fill: #E2E9E5; }
+      .ah-m { fill: #93A199; }
+      .ah-bad { fill: #E88C78; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+  </defs>
+  <rect x="0" y="0" width="956" height="262" class="bg"/>
+  <text x="24" y="32" class="title">One line, one call</text>
+  <text x="24" y="52" class="lead">The short form leaves out the parentheses, the brackets and the braces. The values are the same.</text>
+  <text x="24" y="100" class="head">Short form</text>
+  <text x="24" y="176" class="head">Long form</text>
+  <rect x="130" y="78" width="100" height="36" rx="6" class="you"/>
+  <text x="180.0" y="101" class="monob" text-anchor="middle">if</text>
+  <path d="M180.0,118 L180.0,150" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="130" y="154" width="100" height="36" rx="6" class="lib"/>
+  <text x="180.0" y="177" class="monob" text-anchor="middle">if(</text>
+  <rect x="262" y="78" width="130" height="36" rx="6" class="you"/>
+  <text x="327.0" y="101" class="monob" text-anchor="middle">ready,</text>
+  <path d="M327.0,118 L327.0,150" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="262" y="154" width="130" height="36" rx="6" class="app"/>
+  <text x="327.0" y="177" class="monob" text-anchor="middle">ready,</text>
+  <rect x="424" y="78" width="220" height="36" rx="6" class="you"/>
+  <text x="534.0" y="101" class="monob" text-anchor="middle">do: "go",</text>
+  <path d="M534.0,118 L534.0,150" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="424" y="154" width="220" height="36" rx="6" class="agg"/>
+  <text x="534.0" y="177" class="monob" text-anchor="middle">[{:do, "go"},</text>
+  <rect x="676" y="78" width="256" height="36" rx="6" class="you"/>
+  <text x="804.0" y="101" class="monob" text-anchor="middle">else: "wait"</text>
+  <path d="M804.0,118 L804.0,150" class="edge-m" marker-end="url(#arrow-m)"/>
+  <rect x="676" y="154" width="256" height="36" rx="6" class="agg"/>
+  <text x="804.0" y="177" class="monob" text-anchor="middle">{:else, "wait"}])</text>
+  <path d="M130,200 L130,208 L230,208 L230,200" class="bracket"/>
+  <text x="180.0" y="228" class="b" text-anchor="middle">the name</text>
+  <text x="180.0" y="246" class="s m" text-anchor="middle">a macro</text>
+  <path d="M262,200 L262,208 L392,208 L392,200" class="bracket"/>
+  <text x="327.0" y="228" class="b" text-anchor="middle">argument 1</text>
+  <text x="327.0" y="246" class="s m" text-anchor="middle">the condition</text>
+  <path d="M424,200 L424,208 L932,208 L932,200" class="bracket"/>
+  <text x="678.0" y="228" class="b" text-anchor="middle">argument 2</text>
+  <text x="678.0" y="246" class="s m" text-anchor="middle">a list with two tuples</text>
+</svg>

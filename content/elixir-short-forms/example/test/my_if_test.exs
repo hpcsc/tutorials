@@ -40,4 +40,23 @@ defmodule MyIfTest do
 
     assert output == "else branch ran\n"
   end
+
+  test "with a true condition, the macro and the if of Kernel run only the first branch" do
+    for call <- ["MyIf.macro_if", "if"] do
+      code = """
+      require MyIf
+
+      #{call} true do
+        IO.puts("then branch ran")
+        :then
+      else
+        IO.puts("else branch ran")
+        :else
+      end
+      """
+
+      assert capture_io(fn -> assert {:then, _} = Code.eval_string(code) end) ==
+               "then branch ran\n"
+    end
+  end
 end

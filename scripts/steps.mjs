@@ -15,6 +15,24 @@ const { check } = load('./src/build');
 const { figureHtml, diagramCss, runtime } = load('./src/markup');
 const { stepSvg } = load('./src/svg');
 const { COLORS } = load('./src/theme');
+const { stepStates, partState } = load('./src/steps');
+const { pathPoints } = load('./src/geometry');
+
+const TOUCH = 4;
+
+function arrowsToHiddenParts(diagram) {
+  const parts = [...(diagram.boxes || []), ...(diagram.frames || [])].filter(part => part.id);
+  const touches = ([x, y], part) => x >= part.x - TOUCH && x <= part.x + part.w + TOUCH && y >= part.y - TOUCH && y <= part.y + (part.h ?? 48) + TOUCH;
+  return stepStates(diagram.steps).flatMap((state, i) => {
+    const hiddenParts = parts.filter(part => state.hidden.includes(part.id));
+    return (diagram.arrows || []).filter(arrow => !partState(state, arrow.id, arrow.optional).hidden).flatMap(arrow => {
+      const points = pathPoints(arrow.path);
+      return hiddenParts
+        .filter(part => touches(points[0], part) || touches(points.at(-1), part))
+        .map(part => `step ${i + 1}: the arrow "${arrow.id}" touches the hidden part "${part.id}". Hide the arrow too.`);
+    });
+  });
+}
 
 const wanted = process.argv.slice(2);
 const tutorials = readdirSync(join(root, 'content')).filter(name => existsSync(join(root, 'content', name, 'steps')));
@@ -31,7 +49,7 @@ for (const tutorial of wanted.length ? wanted : tutorials) {
     const path = join(folder, file);
     const name = basename(file, '.json');
     const { still, ...diagram } = JSON.parse(readFileSync(path, 'utf8'));
-    const problems = check(diagram, { dir: folder });
+    const problems = [...check(diagram, { dir: folder }), ...arrowsToHiddenParts(diagram)];
     if (diagram.id !== name) problems.push(`the id "${diagram.id}" must be the name of the file, "${name}"`);
     for (const problem of problems) console.error(`${tutorial}/steps/${file}: ${problem}`);
     if (problems.length) {

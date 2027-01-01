@@ -1,0 +1,86 @@
+{
+  "id": "one-product",
+  "title": "One product in, and one product out",
+  "width": 880,
+  "height": 290,
+  "label": "A web form sends the data of a product. A changeset converts and checks the data. The Repo sends the changeset to PostgreSQL as an INSERT, and your code gets a struct. Then your code builds a query, which only describes the products to find. The Repo sends the query as a SELECT and returns a list of structs.",
+  "frames": [
+    { "id": "db", "x": 612, "y": 40, "w": 252, "h": 150, "label": "PostgreSQL: table products", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "form", "x": 16, "y": 50, "w": 170, "title": "Web form", "sub": "\"price\" => \"1.50\"" },
+    { "id": "changeset", "x": 226, "y": 50, "w": 170, "title": "Changeset", "sub": "checks the data", "subId": "changeset-sub" },
+    { "id": "query", "x": 226, "y": 146, "w": 170, "title": "Query", "sub": "says what to find", "subId": "query-sub" },
+    { "id": "repo", "x": 436, "y": 98, "w": 110, "title": "Repo", "sub": "sends SQL" },
+    { "id": "result", "x": 226, "y": 226, "w": 170, "title": "Your code", "sub": "waits for the result", "subId": "result-sub" }
+  ],
+  "tables": [
+    {
+      "id": "rows", "x": 632, "y": 104, "empty": "no rows",
+      "columns": [
+        { "title": "id", "width": 40 },
+        { "title": "name", "width": 90 },
+        { "title": "price", "width": 80 }
+      ]
+    }
+  ],
+  "arrows": [
+    { "id": "cast", "path": "M186 74 H226" },
+    { "id": "insert", "path": "M396 74 H491 V98" },
+    { "id": "select", "path": "M396 170 H460 V146" },
+    { "id": "sql", "path": "M546 112 H612" },
+    { "id": "rows-back", "path": "M612 134 H546" },
+    { "id": "answer", "path": "M510 146 V250 H396" }
+  ],
+  "steps": [
+    {
+      "phase": "One product in",
+      "text": "A web form sends a new product. Each value is a string, and nobody checked it yet.",
+      "active": ["form"],
+      "hidden": ["query", "select", "result", "answer"]
+    },
+    {
+      "phase": "One product in",
+      "text": "Your code puts the data into a changeset. The changeset turns \"1.50\" into a decimal number and checks the rules. The database does not know about it yet.",
+      "active": ["cast", "changeset"],
+      "texts": { "changeset-sub": "price: 1.50, valid" }
+    },
+    {
+      "phase": "One product in",
+      "text": "Your code calls Repo.insert/2 with the changeset. The Repo writes the SQL text and sends it to PostgreSQL. PostgreSQL saves the row.",
+      "active": ["insert", "sql", "repo"],
+      "messages": { "sql": "INSERT" },
+      "tables": { "rows": [[{ "text": "1", "style": "active" }, { "text": "Pen", "style": "active" }, { "text": "1.50", "style": "active" }]] }
+    },
+    {
+      "phase": "One product in",
+      "text": "PostgreSQL returns the id of the new row. Your code gets {:ok, product}. The product is a struct: plain data with named fields.",
+      "active": ["rows-back", "answer", "result"],
+      "messages": { "rows-back": "id 1" },
+      "hidden": ["query", "select"],
+      "texts": { "result-sub": "{:ok, product}" },
+      "tables": { "rows": [["1", "Pen", "1.50"]] }
+    },
+    {
+      "phase": "One product out",
+      "text": "Later, your code needs each product that costs less than 5. It builds a query. The query only describes the rows. No SQL goes out.",
+      "active": ["query"],
+      "hidden": ["result", "answer"],
+      "texts": { "query-sub": "price < 5" }
+    },
+    {
+      "phase": "One product out",
+      "text": "Your code calls Repo.all/1 with the query. The Repo turns the query into SQL text and sends it.",
+      "active": ["select", "sql", "repo"],
+      "messages": { "sql": "SELECT" }
+    },
+    {
+      "phase": "One product out",
+      "text": "PostgreSQL returns the rows that match. The Repo turns each row into a struct, and your code gets a list of products.",
+      "active": ["rows-back", "answer", "result"],
+      "messages": { "rows-back": "1 row" },
+      "hidden": [],
+      "texts": { "result-sub": "[product]" }
+    }
+  ]
+}

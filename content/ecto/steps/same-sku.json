@@ -1,0 +1,93 @@
+{
+  "id": "same-sku",
+  "title": "Two requests insert the same SKU",
+  "width": 880,
+  "height": 330,
+  "label": "Two requests insert a product with the same SKU at the same time. Both changesets are valid. PostgreSQL saves the row of request A and refuses the row of request B, because the unique index already has the SKU. The Repo of request B finds the name of the index in the changeset, adds an error to the field sku, and returns the error tuple with the changeset.",
+  "frames": [
+    { "id": "req-a", "x": 16, "y": 16, "w": 480, "h": 136, "label": "The process of request A" },
+    { "id": "req-b", "x": 16, "y": 178, "w": 480, "h": 136, "label": "The process of request B" },
+    { "id": "db", "x": 606, "y": 56, "w": 258, "h": 218, "label": "PostgreSQL: table products", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "cs-a", "x": 32, "y": 64, "w": 232, "title": "Changeset", "sub": "sku: \"PEN-0001\"", "subId": "cs-a-sub" },
+    { "id": "ins-a", "x": 330, "y": 64, "w": 150, "title": "Repo.insert/2", "sub": "not called yet", "subId": "ins-a-sub" },
+    { "id": "cs-b", "x": 32, "y": 226, "w": 232, "title": "Changeset", "sub": "sku: \"PEN-0001\"", "subId": "cs-b-sub" },
+    { "id": "ins-b", "x": 330, "y": 226, "w": 150, "title": "Repo.insert/2", "sub": "not called yet", "subId": "ins-b-sub" }
+  ],
+  "texts": [
+    { "x": 626, "y": 216, "value": "Unique index", "style": "label" },
+    { "id": "index", "x": 626, "y": 240, "value": "products_sku_index", "style": "mono-small" }
+  ],
+  "tables": [
+    {
+      "id": "rows", "x": 626, "y": 122, "empty": "no rows",
+      "columns": [
+        { "title": "id", "width": 40 },
+        { "title": "name", "width": 80 },
+        { "title": "sku", "width": 90 }
+      ]
+    }
+  ],
+  "arrows": [
+    { "id": "a-call", "path": "M264 78 H330" },
+    { "id": "a-sql", "path": "M480 78 H606" },
+    { "id": "a-back", "path": "M606 102 H480" },
+    { "id": "b-call", "path": "M264 240 H330" },
+    { "id": "b-sql", "path": "M480 240 H606" },
+    { "id": "b-back", "path": "M606 264 H480" },
+    { "id": "b-error", "path": "M330 264 H264" }
+  ],
+  "steps": [
+    {
+      "phase": "Two valid changesets",
+      "text": "Two requests arrive at the same time. Both want to save a product with the SKU PEN-0001. Each request runs in its own process, with its own changeset.",
+      "active": ["cs-a", "cs-b"]
+    },
+    {
+      "phase": "Two valid changesets",
+      "text": "The validations pass in both changesets. A validation sees only its own data. It cannot know about the other request.",
+      "active": ["cs-a", "cs-b"],
+      "texts": { "cs-a-sub": "valid?: true", "cs-b-sub": "valid?: true" }
+    },
+    {
+      "phase": "The database decides",
+      "text": "The INSERT of request A arrives first. PostgreSQL saves the row, and the unique index now has the SKU.",
+      "active": ["a-call", "a-sql", "ins-a"],
+      "messages": { "a-sql": "INSERT" },
+      "texts": { "ins-a-sub": "sends the SQL" },
+      "tables": { "rows": [[{ "text": "1", "style": "active" }, { "text": "Pen", "style": "active" }, { "text": "PEN-0001", "style": "active" }]] }
+    },
+    {
+      "phase": "The database decides",
+      "text": "Request A gets {:ok, product}. Its work is complete.",
+      "active": ["a-back", "ins-a"],
+      "messages": { "a-back": "id 1" },
+      "texts": { "ins-a-sub": "{:ok, product}" },
+      "tables": { "rows": [["1", "Pen", "PEN-0001"]] }
+    },
+    {
+      "phase": "The database decides",
+      "warning": true,
+      "text": "The INSERT of request B arrives. The unique index already has PEN-0001, so PostgreSQL refuses the row.",
+      "active": ["b-call", "b-sql", "ins-b"],
+      "messages": { "b-sql": "INSERT" },
+      "texts": { "ins-b-sub": "sends the SQL" },
+      "failed": ["index"]
+    },
+    {
+      "phase": "The error comes back",
+      "text": "PostgreSQL sends an error with the name of the index. The Repo looks for this name in the changeset. The function unique_constraint(:sku) put it there.",
+      "active": ["b-back", "ins-b"],
+      "messages": { "b-back": "unique error" },
+      "texts": { "ins-b-sub": "finds the name" }
+    },
+    {
+      "phase": "The error comes back",
+      "text": "The Repo adds an error to the field sku and returns {:error, changeset}. The form shows it in the same way as an error from a validation.",
+      "active": ["b-error"],
+      "failed": ["cs-b"],
+      "texts": { "cs-b-sub": "sku: has already been taken", "ins-b-sub": "{:error, changeset}" }
+    }
+  ]
+}

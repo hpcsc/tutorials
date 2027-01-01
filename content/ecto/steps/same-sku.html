@@ -1,0 +1,43 @@
+<div class="diagram-player" id="d-same-sku" data-diagram data-title="Two requests insert the same SKU">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-same-sku-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-same-sku-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-same-sku-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-same-sku-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 330" role="img" aria-label="Two requests insert a product with the same SKU at the same time. Both changesets are valid. PostgreSQL saves the row of request A and refuses the row of request B, because the unique index already has the SKU. The Repo of request B finds the name of the index in the changeset, adds an error to the field sku, and returns the error tuple with the changeset.">
+      <defs><marker id="d-same-sku-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-same-sku-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-same-sku-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-same-sku-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-same-sku-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-same-sku-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-same-sku-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="16" y="16" width="480" height="136" rx="10" class="panel" data-id="req-a"/>
+      <text x="30" y="36" class="t-label" style="font-size:12px" data-id="req-a">The process of request A</text>
+      <rect x="16" y="178" width="480" height="136" rx="10" class="panel" data-id="req-b"/>
+      <text x="30" y="198" class="t-label" style="font-size:12px" data-id="req-b">The process of request B</text>
+      <path d="M606 66 A129 10 0 0 1 864 66 V264 A129 10 0 0 1 606 264 Z" class="panel" data-id="db"/><path d="M606 66 A129 10 0 0 0 864 66" class="rim" data-id="db"/>
+      <text x="620" y="96" class="t-label" style="font-size:12px" data-id="db">PostgreSQL: table products</text>
+      <g class="box" data-id="cs-a"><rect x="32" y="64" width="232" height="48" rx="8" class="shape"/><text x="42" y="84" class="box-title">Changeset</text><text x="42" y="101" class="box-sub" data-id="cs-a-sub" data-text="cs-a-sub" data-value="sku: &quot;PEN-0001&quot;">sku: &quot;PEN-0001&quot;</text></g>
+      <g class="box" data-id="ins-a"><rect x="330" y="64" width="150" height="48" rx="8" class="shape"/><text x="340" y="84" class="box-title">Repo.insert/2</text><text x="340" y="101" class="box-sub" data-id="ins-a-sub" data-text="ins-a-sub" data-value="not called yet">not called yet</text></g>
+      <g class="box" data-id="cs-b"><rect x="32" y="226" width="232" height="48" rx="8" class="shape"/><text x="42" y="246" class="box-title">Changeset</text><text x="42" y="263" class="box-sub" data-id="cs-b-sub" data-text="cs-b-sub" data-value="sku: &quot;PEN-0001&quot;">sku: &quot;PEN-0001&quot;</text></g>
+      <g class="box" data-id="ins-b"><rect x="330" y="226" width="150" height="48" rx="8" class="shape"/><text x="340" y="246" class="box-title">Repo.insert/2</text><text x="340" y="263" class="box-sub" data-id="ins-b-sub" data-text="ins-b-sub" data-value="not called yet">not called yet</text></g>
+      <text x="626" y="216" class="t-label">Unique index</text>
+      <text x="626" y="240" class="t-mono-small" data-id="index" data-text="index" data-value="products_sku_index">products_sku_index</text>
+      <g data-id="rows"><text x="626" y="122" class="t-head">id</text><text x="666" y="122" class="t-head">name</text><text x="746" y="122" class="t-head">sku</text><g data-table="rows" data-layout="{&quot;x&quot;:626,&quot;y&quot;:122,&quot;gap&quot;:22,&quot;columns&quot;:[{&quot;x&quot;:626,&quot;style&quot;:&quot;list&quot;},{&quot;x&quot;:666,&quot;style&quot;:&quot;list&quot;},{&quot;x&quot;:746,&quot;style&quot;:&quot;list&quot;}],&quot;empty&quot;:&quot;no rows&quot;}"></g></g>
+      <g class="arrow" data-id="a-call" data-arrow data-middle="297 78"><path d="M264 78 H330" class="edge" marker-end="url(#d-same-sku-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="a-sql" data-arrow data-middle="543 78"><path d="M480 78 H606" class="edge" marker-end="url(#d-same-sku-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="a-back" data-arrow data-middle="543 102"><path d="M606 102 H480" class="edge" marker-end="url(#d-same-sku-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="b-call" data-arrow data-middle="297 240"><path d="M264 240 H330" class="edge" marker-end="url(#d-same-sku-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="b-sql" data-arrow data-middle="543 240"><path d="M480 240 H606" class="edge" marker-end="url(#d-same-sku-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="b-back" data-arrow data-middle="543 264"><path d="M606 264 H480" class="edge" marker-end="url(#d-same-sku-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="b-error" data-arrow data-middle="297 264"><path d="M330 264 H264" class="edge" marker-end="url(#d-same-sku-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Two valid changesets","text":"Two requests arrive at the same time. Both want to save a product with the SKU PEN-0001. Each request runs in its own process, with its own changeset.","active":["cs-a","cs-b"]},{"phase":"Two valid changesets","text":"The validations pass in both changesets. A validation sees only its own data. It cannot know about the other request.","active":["cs-a","cs-b"],"texts":{"cs-a-sub":"valid?: true","cs-b-sub":"valid?: true"}},{"phase":"The database decides","text":"The INSERT of request A arrives first. PostgreSQL saves the row, and the unique index now has the SKU.","active":["a-call","a-sql","ins-a"],"messages":{"a-sql":"INSERT"},"texts":{"ins-a-sub":"sends the SQL"},"tables":{"rows":[[{"text":"1","style":"active"},{"text":"Pen","style":"active"},{"text":"PEN-0001","style":"active"}]]}},{"phase":"The database decides","text":"Request A gets {:ok, product}. Its work is complete.","active":["a-back","ins-a"],"messages":{"a-back":"id 1"},"texts":{"ins-a-sub":"{:ok, product}"},"tables":{"rows":[["1","Pen","PEN-0001"]]}},{"phase":"The database decides","warning":true,"text":"The INSERT of request B arrives. The unique index already has PEN-0001, so PostgreSQL refuses the row.","active":["b-call","b-sql","ins-b"],"messages":{"b-sql":"INSERT"},"texts":{"ins-b-sub":"sends the SQL"},"failed":["index"]},{"phase":"The error comes back","text":"PostgreSQL sends an error with the name of the index. The Repo looks for this name in the changeset. The function unique_constraint(:sku) put it there.","active":["b-back","ins-b"],"messages":{"b-back":"unique error"},"texts":{"ins-b-sub":"finds the name"}},{"phase":"The error comes back","text":"The Repo adds an error to the field sku and returns {:error, changeset}. The form shows it in the same way as an error from a validation.","active":["b-error"],"failed":["cs-b"],"texts":{"cs-b-sub":"sku: has already been taken","ins-b-sub":"{:error, changeset}"}}]</script>
+</div>

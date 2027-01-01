@@ -1,0 +1,45 @@
+<div class="diagram-player" id="d-busy-pool" data-diagram data-title="Four callers and two connections">
+  <div class="player">
+    <div class="player-top">
+      <span class="player-step" data-control="step"></span>
+      <span class="player-phase" data-control="phase"></span>
+      <span class="player-space"></span>
+      <div class="player-buttons">
+        <button type="button" id="d-busy-pool-restart" data-control="restart">Restart</button>
+        <button type="button" id="d-busy-pool-previous" data-control="previous">Previous</button>
+        <button type="button" id="d-busy-pool-play" data-control="play" class="primary">Play</button>
+        <button type="button" id="d-busy-pool-next" data-control="next">Next</button>
+      </div>
+    </div>
+    <p class="player-text" data-control="text" aria-live="polite"></p>
+    <p class="player-status" data-control="status"></p>
+  </div>
+  <div class="scroll">
+    <svg class="diagram" viewBox="0 0 880 330" role="img" aria-label="A pool has two connections. Callers A and B take them. Caller C waits in the queue and gets the connection of A when A ends. Caller D also waits, but no connection comes back. The pool checks its queue each two seconds, and drops D after 5.5 seconds with a DBConnection.ConnectionError.">
+      <defs><marker id="d-busy-pool-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker><marker id="d-busy-pool-head-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-slate"/></marker><marker id="d-busy-pool-head-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-red"/></marker><marker id="d-busy-pool-head-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-green"/></marker><marker id="d-busy-pool-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-amber"/></marker><marker id="d-busy-pool-head-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-violet"/></marker><marker id="d-busy-pool-head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-grey"/></marker></defs>
+      <rect x="250" y="16" width="400" height="298" rx="10" class="panel" data-id="pool"/>
+      <text x="264" y="36" class="t-label" style="font-size:12px" data-id="pool">The pool: pool_size 2</text>
+      <path d="M730 70 A67 10 0 0 1 864 70 V166 A67 10 0 0 1 730 166 Z" class="panel" data-id="db"/><path d="M730 70 A67 10 0 0 0 864 70" class="rim" data-id="db"/>
+      <text x="744" y="100" class="t-label" style="font-size:12px" data-id="db">PostgreSQL</text>
+      <g class="box" data-id="a"><rect x="16" y="52" width="150" height="48" rx="8" class="shape"/><text x="26" y="72" class="box-title">Caller A</text><text x="26" y="89" class="box-sub" data-id="a-sub" data-text="a-sub" data-value="works for 1 s">works for 1 s</text></g>
+      <g class="box" data-id="b"><rect x="16" y="120" width="150" height="48" rx="8" class="shape"/><text x="26" y="140" class="box-title">Caller B</text><text x="26" y="157" class="box-sub" data-id="b-sub" data-text="b-sub" data-value="works for 9 s">works for 9 s</text></g>
+      <g class="box" data-id="c"><rect x="16" y="188" width="150" height="48" rx="8" class="shape"/><text x="26" y="208" class="box-title">Caller C</text><text x="26" y="225" class="box-sub" data-id="c-sub" data-text="c-sub" data-value="works for 9 s">works for 9 s</text></g>
+      <g class="box" data-id="d"><rect x="16" y="256" width="150" height="48" rx="8" class="shape"/><text x="26" y="276" class="box-title">Caller D</text><text x="26" y="293" class="box-sub" data-id="d-sub" data-text="d-sub" data-value="one short query">one short query</text></g>
+      <g class="box" data-id="one"><rect x="430" y="62" width="200" height="48" rx="8" class="shape"/><text x="440" y="82" class="box-title">Connection 1</text><text x="440" y="99" class="box-sub" data-id="one-sub" data-text="one-sub" data-value="free">free</text></g>
+      <g class="box" data-id="two"><rect x="430" y="124" width="200" height="48" rx="8" class="shape"/><text x="440" y="144" class="box-title">Connection 2</text><text x="440" y="161" class="box-sub" data-id="two-sub" data-text="two-sub" data-value="free">free</text></g>
+      <text x="274" y="214" class="t-label">Queue</text>
+      <text x="430" y="214" class="t-label" data-id="clock" data-text="clock" data-value="Time: 0 s">Time: 0 s</text>
+      <g data-id="queue" data-list="queue" data-x="274" data-y="240" data-gap="20" data-style="list" data-empty="nobody waits"></g>
+      <g data-id="check" data-list="check" data-x="430" data-y="240" data-gap="20" data-style="list" data-empty=""></g>
+      <g class="arrow" data-id="a-one" data-arrow data-middle="298 76"><path d="M166 76 H430" class="edge" marker-end="url(#d-busy-pool-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="b-two" data-arrow data-middle="298 144"><path d="M166 144 H430" class="edge" marker-end="url(#d-busy-pool-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="c-queue" data-arrow data-middle="208 212"><path d="M166 212 H250" class="edge" marker-end="url(#d-busy-pool-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="d-queue" data-arrow data-middle="208 270"><path d="M166 270 H250" class="edge" marker-end="url(#d-busy-pool-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="d-error" data-arrow data-middle="208 294" data-optional="true" hidden><path d="M250 294 H166" class="edge" marker-end="url(#d-busy-pool-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="c-one" data-arrow data-middle="241 98"><path d="M166 212 L200 212 Q208 212 208 204 L208 106 Q208 98 216 98 L430 98" class="edge" marker-end="url(#d-busy-pool-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="one-db" data-arrow data-middle="680 86"><path d="M630 86 H730" class="edge" marker-end="url(#d-busy-pool-head)"/><g class="dots"></g></g>
+      <g class="arrow" data-id="two-db" data-arrow data-middle="680 148"><path d="M630 148 H730" class="edge" marker-end="url(#d-busy-pool-head)"/><g class="dots"></g></g>
+    </svg>
+  </div>
+  <script type="application/json">[{"phase":"Free connections","text":"Caller A asks the pool for a connection. Connection 1 is free, so A gets it at once and starts its work.","active":["a-one","one-db","a"],"filled":["one"],"hidden":["b","c","d","b-two","c-queue","d-queue","c-one"],"texts":{"one-sub":"used by A"}},{"phase":"Free connections","text":"Caller B gets connection 2. The pool has no free connection now.","active":["b-two","two-db","b"],"filled":["one","two"],"hidden":["c","d","c-queue","d-queue","c-one"],"texts":{"two-sub":"used by B","clock":"Time: 0.05 s"}},{"phase":"The queue","text":"Caller C asks for a connection. No connection is free. C gets no error: it waits in the queue.","active":["c-queue","c"],"hidden":["d","d-queue","c-one"],"texts":{"clock":"Time: 0.1 s"},"lists":{"queue":[{"text":"C","style":"active"}]}},{"phase":"The queue","text":"A ends its work and gives connection 1 back. The pool gives it to C, the first caller in the queue. C waited 0.9 seconds.","active":["c-one","one-db","c"],"stopped":["a"],"hidden":["d","d-queue","a-one","c-queue"],"texts":{"a-sub":"done","one-sub":"used by C","clock":"Time: 1 s"},"lists":{"queue":[]}},{"phase":"No connection comes back","text":"Caller D asks for a connection. B and C still work, so D waits in the queue.","active":["d-queue","d"],"hidden":["a-one","c-queue"],"texts":{"clock":"Time: 1.5 s"},"lists":{"queue":[{"text":"D","style":"active"}]}},{"phase":"No connection comes back","text":"The pool looks at its queue each 2 seconds. At 5 seconds, D still waits. The pool records the wait of D: 3.5 seconds. Its target is a wait of 50 milliseconds.","active":["pool"],"texts":{"clock":"Time: 5 s"},"lists":{"queue":["D waits for 3.5 s"],"check":["shortest wait: 3.5 s","target: 50 ms"]}},{"phase":"The pool drops a caller","warning":true,"text":"At 7 seconds, still no connection came back, and the shortest wait is above the target. The pool drops D. The call of D raises DBConnection.ConnectionError after 5.5 seconds.","active":["d-error"],"messages":{"d-error":"error"},"failed":["d"],"texts":{"clock":"Time: 7 s","d-sub":"ConnectionError"},"lists":{"queue":[{"text":"D dropped after 5.5 s","style":"failed"}],"check":["slow mode starts"]}}]</script>
+</div>

@@ -32,6 +32,24 @@ defmodule Shop.ConcurrencyTest do
     end
   end
 
+  describe "unique indexes" do
+    test "two inserts of one sku at the same time give one success and one changeset error" do
+      results =
+        ["Pen", "Pen 2"]
+        |> Enum.map(fn name ->
+          Task.async(fn ->
+            Catalog.create_product(%{name: name, sku: "PEN-0001", price: "1.50"})
+          end)
+        end)
+        |> Task.await_many()
+
+      assert [{:ok, %Product{}}] = Enum.filter(results, &match?({:ok, _}, &1))
+      assert [{:error, changeset}] = Enum.filter(results, &match?({:error, _}, &1))
+      assert {"has already been taken", details} = changeset.errors[:sku]
+      assert details == [constraint: :unique, constraint_name: "products_sku_index"]
+    end
+  end
+
   describe "transactions and processes" do
     test "a task inside a transaction uses another connection and does not see the new row" do
       result =

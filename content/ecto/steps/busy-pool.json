@@ -1,0 +1,97 @@
+{
+  "id": "busy-pool",
+  "title": "Four callers and two connections",
+  "width": 880,
+  "height": 330,
+  "label": "A pool has two connections. Callers A and B take them. Caller C waits in the queue and gets the connection of A when A ends. Caller D also waits, but no connection comes back. The pool checks its queue each two seconds, and drops D after 5.5 seconds with a DBConnection.ConnectionError.",
+  "frames": [
+    { "id": "pool", "x": 250, "y": 16, "w": 400, "h": 298, "label": "The pool: pool_size 2" },
+    { "id": "db", "x": 730, "y": 60, "w": 134, "h": 116, "label": "PostgreSQL", "shape": "cylinder" }
+  ],
+  "boxes": [
+    { "id": "a", "x": 16, "y": 52, "w": 150, "title": "Caller A", "sub": "works for 1 s", "subId": "a-sub" },
+    { "id": "b", "x": 16, "y": 120, "w": 150, "title": "Caller B", "sub": "works for 9 s", "subId": "b-sub" },
+    { "id": "c", "x": 16, "y": 188, "w": 150, "title": "Caller C", "sub": "works for 9 s", "subId": "c-sub" },
+    { "id": "d", "x": 16, "y": 256, "w": 150, "title": "Caller D", "sub": "one short query", "subId": "d-sub" },
+    { "id": "one", "x": 430, "y": 62, "w": 200, "title": "Connection 1", "sub": "free", "subId": "one-sub" },
+    { "id": "two", "x": 430, "y": 124, "w": 200, "title": "Connection 2", "sub": "free", "subId": "two-sub" }
+  ],
+  "texts": [
+    { "x": 274, "y": 214, "value": "Queue", "style": "label" },
+    { "id": "clock", "x": 430, "y": 214, "value": "Time: 0 s", "style": "label" }
+  ],
+  "lists": [
+    { "id": "queue", "x": 274, "y": 240, "gap": 20, "style": "list", "empty": "nobody waits" },
+    { "id": "check", "x": 430, "y": 240, "gap": 20, "style": "list", "empty": "" }
+  ],
+  "arrows": [
+    { "id": "a-one", "path": "M166 76 H430" },
+    { "id": "b-two", "path": "M166 144 H430" },
+    { "id": "c-queue", "path": "M166 212 H250" },
+    { "id": "d-queue", "path": "M166 270 H250" },
+    { "id": "d-error", "path": "M250 294 H166", "optional": true },
+    { "id": "c-one", "path": "M166 212 H208 V98 H430" },
+    { "id": "one-db", "path": "M630 86 H730" },
+    { "id": "two-db", "path": "M630 148 H730" }
+  ],
+  "steps": [
+    {
+      "phase": "Free connections",
+      "text": "Caller A asks the pool for a connection. Connection 1 is free, so A gets it at once and starts its work.",
+      "active": ["a-one", "one-db", "a"],
+      "filled": ["one"],
+      "hidden": ["b", "c", "d", "b-two", "c-queue", "d-queue", "c-one"],
+      "texts": { "one-sub": "used by A" }
+    },
+    {
+      "phase": "Free connections",
+      "text": "Caller B gets connection 2. The pool has no free connection now.",
+      "active": ["b-two", "two-db", "b"],
+      "filled": ["one", "two"],
+      "hidden": ["c", "d", "c-queue", "d-queue", "c-one"],
+      "texts": { "two-sub": "used by B", "clock": "Time: 0.05 s" }
+    },
+    {
+      "phase": "The queue",
+      "text": "Caller C asks for a connection. No connection is free. C gets no error: it waits in the queue.",
+      "active": ["c-queue", "c"],
+      "hidden": ["d", "d-queue", "c-one"],
+      "texts": { "clock": "Time: 0.1 s" },
+      "lists": { "queue": [{ "text": "C", "style": "active" }] }
+    },
+    {
+      "phase": "The queue",
+      "text": "A ends its work and gives connection 1 back. The pool gives it to C, the first caller in the queue. C waited 0.9 seconds.",
+      "active": ["c-one", "one-db", "c"],
+      "stopped": ["a"],
+      "hidden": ["d", "d-queue", "a-one", "c-queue"],
+      "texts": { "a-sub": "done", "one-sub": "used by C", "clock": "Time: 1 s" },
+      "lists": { "queue": [] }
+    },
+    {
+      "phase": "No connection comes back",
+      "text": "Caller D asks for a connection. B and C still work, so D waits in the queue.",
+      "active": ["d-queue", "d"],
+      "hidden": ["a-one", "c-queue"],
+      "texts": { "clock": "Time: 1.5 s" },
+      "lists": { "queue": [{ "text": "D", "style": "active" }] }
+    },
+    {
+      "phase": "No connection comes back",
+      "text": "The pool looks at its queue each 2 seconds. At 5 seconds, D still waits. The pool records the wait of D: 3.5 seconds. Its target is a wait of 50 milliseconds.",
+      "active": ["pool"],
+      "texts": { "clock": "Time: 5 s" },
+      "lists": { "queue": ["D waits for 3.5 s"], "check": ["shortest wait: 3.5 s", "target: 50 ms"] }
+    },
+    {
+      "phase": "The pool drops a caller",
+      "warning": true,
+      "text": "At 7 seconds, still no connection came back, and the shortest wait is above the target. The pool drops D. The call of D raises DBConnection.ConnectionError after 5.5 seconds.",
+      "active": ["d-error"],
+      "messages": { "d-error": "error" },
+      "failed": ["d"],
+      "texts": { "clock": "Time: 7 s", "d-sub": "ConnectionError" },
+      "lists": { "queue": [{ "text": "D dropped after 5.5 s", "style": "failed" }], "check": ["slow mode starts"] }
+    }
+  ]
+}

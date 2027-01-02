@@ -25,11 +25,14 @@ defmodule RecordedRun do
     ~s|File.exists?("#{@missing_rates}")|
   ]
 
+  @dirty_io "before = :scheduler.sample_all(); Process.sleep(1000); :scheduler.utilization(before) |> Enum.filter(&(elem(&1, 0) == :io)) |> Enum.max_by(&elem(&1, 2))"
+
   @extra [
     ":erlang.memory() |> Keyword.take([:total, :processes, :binary, :code, :ets])",
     ":erlang.statistics(:total_run_queue_lengths)",
     "(for pid <- Process.list(), {:memory, bytes} <- [Process.info(pid, :memory)], do: {bytes, pid}) |> Enum.sort(:desc) |> Enum.take(3)",
     ":scheduler.utilization(1) |> Enum.take(4)",
+    @dirty_io,
     "Supervisor.which_children(Depot.Supervisor)",
     "Registry.count(Depot.Parcels)",
     ":sys.get_status(Depot.Quotes)",
@@ -310,6 +313,7 @@ defmodule RecordedRun do
     [queue_step, info_step, state_step, trace_step] = runs_of.(@late)
     [memory_step, size_step, keys_step] = runs_of.(@memory)
     [window_step, stack_step, rates_step, file_step] = runs_of.(@cpu)
+    [dirty_io_step] = runs_of.([@dirty_io])
     [busy, quotes, emails] = trace.rates
 
     %{
@@ -330,8 +334,7 @@ defmodule RecordedRun do
       email_time_at_least_20_ms: email_times(trace_step.printed) |> Enum.all?(&(&1 >= 20_000)),
       memory_top: memory_step |> value() |> top_name(),
       cache_size_between_3000_and_4500: (size_step |> value()) in 3_000..4_500,
-      keys_differ_only_in_at:
-        keys_step |> value() |> Enum.map(&Map.delete(&1, :at)) |> Enum.uniq() |> length() == 2,
+      keys_have_different_times: keys_step |> value() |> Enum.uniq_by(& &1.at) |> length() == 2,
       window_top: window_step |> value() |> Enum.take(2) |> Enum.map(&top_name([&1])),
       rates_stack:
         stack_step
@@ -344,6 +347,7 @@ defmodule RecordedRun do
         |> value()
         |> then(&%{loaded_at: &1.loaded_at, failures_over_100_000: &1.failures > 100_000}),
       file_exists: value(file_step),
+      dirty_io_over_5_percent: dirty_io_step |> value() |> elem(2) > 0.05,
       parcels_alive: count_parcels(rows) in 150..250,
       sort_tops: Map.new([:memory, :reductions, :queue], &{&1, top_by(rows, &1)}),
       busy_function_over_10_000_per_second: busy.per_second > 10_000,

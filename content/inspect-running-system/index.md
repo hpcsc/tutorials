@@ -16,6 +16,8 @@ This tutorial starts with one small process and one shell that looks into it. Th
 
 To follow the text, you must be able to read simple Elixir code, and you must know how to start `iex`, the Elixir shell. The links to other tutorials give more detail, but you can skip them.
 
+The text does not cover metrics and alerts that run all the time, profilers such as `fprof` and `eprof`, or a crash in C code that the node loads.
+
 The outputs come from Elixir 1.20.4, Erlang/OTP 29.1 and `recon` 2.5.6, a library for nodes in production.
 
 ## Contents
@@ -201,7 +203,9 @@ iex(depot@127.0.0.1)3> :recon_trace.calls({Depot.MailServer, :send_email, :retur
 Recon tracer rate limit tripped.
 ```
 
-The output uses the syntax of Erlang: `<<"P1697">>` is the string `"P1697"`, and `'Elixir.Depot.MailServer'` is the module `Depot.MailServer`. Look at the times. The Mailer sent the email for parcel `P1697` and got `ok` after 21 ms. Then it started with parcel `P1698`, which also took 21 ms.
+The `1` is the number of functions that match. The last line says that the trace reached its limit of 4 messages and stopped. The output uses the syntax of Erlang: `<<"P1697">>` is the string `"P1697"`, and `'Elixir.Depot.MailServer'` is the module `Depot.MailServer`.
+
+Look at the times. The Mailer sent the email for parcel `P1697` and got `ok` after 21 ms. Then it started with parcel `P1698`, which also took 21 ms.
 
 The Mailer does not hang. It sends one email after the other, about 50 each second. But the depot ships 100 parcels each second. Each second, about 50 more messages stay in the mailbox. An email that enters the mailbox now waits behind 1,647 others, and that takes about 35 seconds. This time grows with each second. This is the cause of the late emails.
 
@@ -281,6 +285,8 @@ Each command of this search ran in the node that serves the customers. These thr
 
 Sections 10 to 12 show breakpoints, tools with a window, and what stays after a crash. Section 13 collects the rules for production.
 
+The depot has more processes than the two modules of this section. You can read the examples that use them, but you cannot run them on your own node. The commands work on each node: use the names and the pids of your own processes.
+
 ## 3. Connect a Shell to a Live Node
 
 In step 1, one command opened the shell. When it fails on your server, you must know what the two nodes need. This section shows that first, then the same connection for a release, and then how to leave without damage to the node.
@@ -307,7 +313,7 @@ From Elixir, `:erl_epmd.names/1` returns the same list. When the cookie is diffe
 16:49:11.496 [error] ** Connection attempt from node :"ops@127.0.0.1" rejected. Invalid challenge reply. **
 ```
 
-**Trap:** the cookie gives full access, and it does not encrypt the data. A node with the cookie can run any code on the node. Distribution sends its data over plain TCP, unless you configure TLS with `-proto_dist inet_tls`. Keep the cookie secret, and do not open the distribution ports to the internet.
+**Trap:** the cookie gives full access, and it does not encrypt the data. A node with the cookie can run any code on the node. The connection between two nodes is the **distribution** of Erlang. It sends its data over plain TCP, unless you configure TLS with `-proto_dist inet_tls`. Keep the cookie secret, and do not open the distribution ports to the internet.
 
 <details class="deep">
 <summary><strong>Deep dive: why the nodes use 127.0.0.1.</strong> Short host names, DNS, and a name that works on one computer with no network setup.</summary>
@@ -330,9 +336,11 @@ iex --name ops@127.0.0.1 --cookie depot --remsh depot@127.0.0.1
 
 The command starts a second node, `ops@127.0.0.1`, on your computer. That node connects to the target, `depot@127.0.0.1`, and starts an IEx shell process there. The prompt shows the name of the target, `iex(depot@127.0.0.1)1>`.
 
+Each line that you type runs on the target. The output goes back to the group leader of the shell, which is on your node. The **group leader** is the process that reads the input and prints the output for other processes:
+
 ![A remote shell: your node reads the lines, the target node runs them. Two computers. On the left, your computer runs the node ops@127.0.0.1 from the command iex --name ops@127.0.0.1 --cookie COOKIE --remsh depot@127.0.0.1. Its group leader reads the keys and prints each result in your terminal. On the right, the server runs epmd on port 4369 and the node depot@127.0.0.1 with the IEx shell process and the application. Step 1: ops asks epmd for the port of the name depot. Step 2: ops opens a TCP connection to that port, and both nodes check that they have the same cookie. Step 3: ops starts an IEx shell process on depot. Step 4: each line that you type goes to that shell process, and depot runs it. Step 5: each result and each IO.puts goes back to the group leader on ops. The shell process runs inside depot, so System.halt/0 in the shell stops depot, and the end of the input of the shell stops depot too.](images/remote-shell.svg)
 
-Each line that you type runs on the target. The output goes back to the group leader of the shell, which is on your node. The group leader is the process that reads the input and prints the output for other processes. This session ran on a target with the name `depot_remsh@127.0.0.1`:
+This session ran on a target with the name `depot_remsh@127.0.0.1`:
 
 ```console
 iex(depot_remsh@127.0.0.1)1> node()
@@ -359,10 +367,10 @@ A release is a folder with the compiled application and the BEAM. `mix release` 
 ```console
 $ _build/prod/rel/depot/bin/depot daemon
 $ _build/prod/rel/depot/bin/depot pid
-5020
-$ _build/prod/rel/depot/bin/depot rpc "Registry.count(Depot.Parcels)"
-$ _build/prod/rel/depot/bin/depot rpc "IO.inspect(Registry.count(Depot.Parcels))"
-201
+53690
+$ _build/prod/rel/depot/bin/depot rpc "Process.info(Process.whereis(Depot.Mailer), :message_queue_len)"
+$ _build/prod/rel/depot/bin/depot rpc "IO.inspect(Process.info(Process.whereis(Depot.Mailer), :message_queue_len))"
+{:message_queue_len, 278}
 $ _build/prod/rel/depot/bin/depot eval "IO.inspect({node(), Process.whereis(Depot.Mailer)})"
 {:nonode@nohost, nil}
 $ _build/prod/rel/depot/bin/depot stop
@@ -376,7 +384,7 @@ $ _build/prod/rel/depot/bin/depot stop
 | `bin/depot rpc "EXPR"` | Runs one expression on the node. It shows only what the expression prints, so the first `rpc` above showed nothing. |
 | `bin/depot eval "EXPR"` | Starts a new node without the application, and runs the expression there. It cannot see the node that you started. |
 | `bin/depot pid` | Prints the ID of the operating system process of the node |
-| `bin/depot stop` | Stops the node, and the supervision tree stops each process in order |
+| `bin/depot stop` | Stops the node. First, the processes of the application stop, one after the other |
 
 The release reads the cookie from `RELEASE_COOKIE`, or from the file `releases/COOKIE`, which `mix release` writes with a random value. By default, a release uses a short name: `RELEASE_DISTRIBUTION` and `RELEASE_NODE` change that. The [tutorial on Phoenix](../phoenix/index.md#run-a-release) builds a release of a web application.
 
@@ -385,14 +393,14 @@ The release reads the cookie from `RELEASE_COOKIE`, or from the file `releases/C
 The shell process runs inside the target. Therefore some commands in a remote shell stop production:
 
 - `System.halt/0`, `System.stop/0` and `:init.stop/0` stop the target node, not your node.
-- **The end of the input stops the target node.** This happens when a script sends lines through a pipe to `iex --remsh`. When the pipe ends, the shell prints `*** ERROR: Shell process terminated! Read EOF ***`, and the target node stops. `bin/depot remote` of a release does the same. A remote shell of `erl -remsh` does not stop the target at the end of its input.
+- **The end of the input stops the target node.** This happens when a script sends lines through a pipe to `iex --remsh`. When the pipe ends, the shell prints `*** ERROR: Shell process terminated! Read EOF ***`, and the target node stops. `bin/depot remote` of a release does the same. A remote shell of `erl -remsh` does not stop the target at the end of its input. Ctrl+D in the terminal is not the end of the input: the shell and the target node continue to run.
 
 To leave a remote shell, press Ctrl+G, type `q` and press Enter. Ctrl+G opens the menu of the shell on your node, and `q` stops your node. Ctrl+C also acts on your node: it opens the break menu of your BEAM, and `a` and Enter stop your node. The target also continues to run when the process of the remote shell gets `kill -TERM` or `kill -9`.
 
 For one command from a script, use `bin/depot rpc` or `elixir --rpc-eval`. They run the expression, and the node continues to run:
 
 ```console
-elixir --name rpc@127.0.0.1 --cookie depot --rpc-eval depot@127.0.0.1 "IO.puts(Registry.count(Depot.Parcels))"
+elixir --name rpc@127.0.0.1 --cookie depot --rpc-eval depot@127.0.0.1 "IO.inspect(Process.info(Process.whereis(Depot.Mailer), :message_queue_len))"
 ```
 
 ## 4. Find a Process
@@ -453,6 +461,8 @@ iex(depot@127.0.0.1)1> Supervisor.which_children(Depot.Supervisor)
 | `Depot.ParcelSupervisor` | Starts one `Depot.Parcel` process for each parcel. Each one stops after 2 seconds, so about 200 run at a time |
 | `Depot.Parcels` | A `Registry`: a table that gives the pid for a key, here the ID of a parcel |
 
+The diagram shows how they work together. It also has `:file_server_2`, a process of Erlang that reads files for other processes. `one_for_one` means that the supervisor starts only the child again that crashed:
+
 ![The supervision tree of the depot. Depot.Supervisor, with the strategy one_for_one, has six children: the Registry Depot.Parcels, the DynamicSupervisor Depot.ParcelSupervisor with about 200 Depot.Parcel processes under it, Depot.RateTable, Depot.Quotes, Depot.Mailer and Depot.Traffic. Every 10 ms, Depot.Traffic starts a parcel, calls Depot.Quotes for a price and casts a message to Depot.Mailer. Depot.Mailer calls Depot.MailServer.send_email/2, which takes 20 ms for each email. Depot.RateTable reads the rates file through :file_server_2. It owns the ETS table :depot_rates, and Depot.Quotes reads the rates from it.](images/depot-tree.svg)
 
 ### One of Many Processes
@@ -472,7 +482,7 @@ iex> Registry.lookup(Depot.Parcels, "P7") == [{pid, nil}]
 true
 ```
 
-Sometimes you have only a pid, and no supervisor or registry that you know. A process that `proc_lib` starts, such as a GenServer, a supervisor or a task, keeps two keys in its process dictionary. `$initial_call` is the function that started it. `$ancestors` lists the process that started it, then the process that started that one, up to the application master. They tell you where an unknown pid comes from:
+Sometimes you have only a pid, and no supervisor or registry that you know. A process that `proc_lib` starts, such as a GenServer, a supervisor or a task, keeps two keys in its process dictionary, a small store of keys and values inside each process. `$initial_call` is the function that started it. `$ancestors` lists the process that started it, then the process that started that one, up to the application master. The application master is the process of Erlang that starts an application. The two keys tell you where an unknown pid comes from:
 
 ```elixir
 iex> {:ok, pid} = Depot.Parcel.start("P8")
@@ -511,7 +521,7 @@ Step 3 read three facts about the Mailer, and the Mailer did not stop. This sect
 | `:current_function` | The function that the process runs now |
 | `:current_stacktrace` | The stack of calls, the current call first |
 | `:reductions` | The work of the process since it started |
-| `:links`, `:monitors` | The linked processes and the monitors of the process |
+| `:links`, `:monitors` | The processes that this one is linked to, and the processes that it monitors. Both tell a process that another one stopped |
 | `:dictionary` | The process dictionary, with `$ancestors` and `$initial_call` |
 | `:registered_name` | The name, or `[]` |
 | `:binary` | The large binaries that the process refers to |
@@ -554,7 +564,7 @@ The exit ends only the wait of your shell. The Mailer continues to work, and it 
 
 ### What Else an OTP Process Answers
 
-A GenServer, a supervisor and the other OTP processes answer all requests of the module `:sys`:
+OTP is the set of libraries that comes with Erlang. It has the code for the common kinds of processes, such as a GenServer or a supervisor. Each process of this kind answers all requests of the module `:sys`:
 
 | Function | What it does |
 | --- | --- |
@@ -606,7 +616,7 @@ iex(depot@127.0.0.1)1> :erlang.memory() |> Keyword.take([:total, :processes, :bi
 | `:code` | The loaded modules |
 | `:ets` | The ETS tables |
 
-Run the command two times, some minutes apart, and compare. When `:processes` grows, look for one large process or for too many processes. When `:ets` grows, look at the tables. When `:binary` grows, look for large binaries, as the end of this section shows. On this node, `:processes` grows.
+Run the command two times, some minutes apart, and compare. When `:processes` grows, look for one large process or for too many processes. When `:ets` grows, look at the tables. When `:binary` grows, look for large binaries, as the end of this section shows. On this node, `:processes` grows. In one run, it was 17 MB after 30 seconds, and 22 MB one minute later.
 
 ### Which Process Is Large
 
@@ -742,7 +752,7 @@ The third problem of the depot: the operating system shows the node at about 100
 
 ### The CPU of the Whole Node
 
-A **scheduler** is a thread of the BEAM that runs processes. `:scheduler.utilization/1` measures the part of the time that each scheduler runs code, during the given number of seconds:
+A **scheduler** is a thread of the BEAM that runs processes. `:scheduler.utilization/1` measures the part of the time that each scheduler runs code, during the given number of seconds. If your node does not know this function, the end of this section shows how to add it:
 
 ```console
 iex(depot@127.0.0.1)1> :scheduler.utilization(1) |> Enum.take(4)
@@ -754,9 +764,25 @@ iex(depot@127.0.0.1)1> :scheduler.utilization(1) |> Enum.take(4)
 ]
 ```
 
-The node has 12 schedulers, and only scheduler 1 is busy. This number does not show the whole cost of the problem. The operating system showed the node at 108% CPU, and `:scheduler.utilization(1)` showed 0.7% in total.
+The node has 12 normal schedulers, and only scheduler 1 is busy. This number does not show the whole cost of the problem. The operating system showed the node at 108% CPU, and `:scheduler.utilization(1)` showed 0.7% in total. Two things are not in its result.
 
-`:scheduler.utilization/1` counts only the normal schedulers. The BEAM also has dirty schedulers, which are other threads for long work such as file reads. With a sample from `:scheduler.sample_all/0`, which includes them, a dirty I/O scheduler showed 30%. So something on this node reads or writes files all the time. To find the process, use another measure.
+The first one is the work of the **dirty I/O schedulers**. They are other threads of the BEAM, for long work such as file reads. `:scheduler.sample_all/0` takes a sample that includes them. This line shows the busiest one in one second:
+
+```console
+iex(depot@127.0.0.1)2> before = :scheduler.sample_all(); Process.sleep(1000); :scheduler.utilization(before) |> Enum.filter(&(elem(&1, 0) == :io)) |> Enum.max_by(&elem(&1, 2))
+{:io, 27, 0.16595512719528369, ~c"16.6%"}
+```
+
+The second one is the wait of a thread that has no work. Such a thread runs in a loop for a short time before it sleeps, so that it can start new work fast. The operating system counts this loop as CPU time, and `:scheduler` does not. The flags `+sbwt none +sbwtdcpu none +sbwtdio none` of the BEAM turn the loop off. These numbers come from three runs for each row, and 100% is one core:
+
+| | The operating system | All threads of the BEAM together |
+| --- | --- | --- |
+| With the loop | 96% to 100% | 31% to 34% |
+| Without the loop | 72% to 88% | 56% to 67% |
+
+So the loop is a large part of the difference, but not all of it.
+
+The dirty I/O scheduler gives the clue: something on this node reads or writes files all the time. To find the process, use another measure.
 
 ### Which Process Works Now
 
@@ -879,7 +905,7 @@ In step 4, a trace showed that each email takes 21 ms. This section shows how a 
 
 A trace tells the BEAM to send a message for each event of interest. An event is a call of a function, a return, or a message that a process sends or receives. The BEAM sends each trace message to a tracer process, and the tracer prints it. Your code does not change.
 
-A trace needs two settings. A **flag** selects the processes, and a **pattern** selects the functions. This is a trace of the busy `Depot.RateTable`:
+A trace needs two settings. A **flag** selects the processes, and a **pattern** selects the functions. This diagram shows a trace of the busy `Depot.RateTable` with two tools. `:dbg`, the trace tool of OTP, has no limit, and `:recon_trace` has one. The next two parts explain them:
 
 ![A trace sends a message for each call. A trace needs two settings: a trace flag on the processes, with :dbg.p/2, and a trace pattern on the function, with :dbg.tp/4. Then, for each call of Depot.RateTable.handle_info/2 by Depot.RateTable, the BEAM sends a trace message to the tracer process. The function got about 50,000 calls in one second. Top lane, :dbg with no limit: the tracer formats each message and writes a line to your shell, about 21,000 lines in one second, until :dbg.stop/0. Bottom lane, :recon_trace.calls/2 with a limit of 10: the tracer counts the messages, prints 10 lines and turns the trace off.](images/trace-path.svg)
 
@@ -895,7 +921,13 @@ A trace needs two settings. A **flag** selects the processes, and a **pattern** 
 - The command first printed `1`, the number of functions that match the pattern.
 - At the limit, the trace stopped, and recon printed `Recon tracer rate limit tripped.`
 
-The limit can also be a rate: `{100, 1000}` allows 100 trace messages in each 1,000 ms, and stops the trace above that rate. The option `[{:args, :arity}]` prints the arity in place of the arguments. Use it for a function with large arguments, such as `Depot.Quotes.handle_call/3`, whose third argument is the whole cache. `:recon_trace.clear()` stops all traces of `recon`.
+The limit can also be a rate: `{100, 1000}` allows 100 trace messages in each 1,000 ms, and stops the trace above that rate. The option `[{:args, :arity}]` prints the arity in place of the arguments. Use it for a function with large arguments, such as `Depot.Quotes.handle_call/3`, whose third argument is the whole cache:
+
+```text
+:recon_trace.calls({Depot.Quotes, :handle_call, 3}, 10, [{:args, :arity}])
+```
+
+`:recon_trace.clear()` stops all traces of `recon`.
 
 The tracer of `recon` prints to the group leader of the process that called `calls/2`. In a remote shell, that is your terminal.
 
@@ -910,11 +942,16 @@ The tracer of `recon` prints to the group leader of the process that called `cal
 | 3 | `:dbg.tp(Module, :function, arity, spec)` | Sets the pattern on a function. `:dbg.tpl/4` also catches local calls. |
 | 4 | `:dbg.stop()` | Removes all trace flags and trace patterns, and stops the tracer |
 
-The last argument of `tp/4` is a match specification: a list of `{head, guards, actions}`. The head matches the list of arguments. This specification traces only the prices for Perth, and also prints each return value. A call with another city gives no trace message:
+The last argument of `tp/4` is a match specification: a list of `{head, guards, actions}`. The head matches the list of arguments. The specification in this trace matches only the prices for Perth, and also prints each return value. A call with another city gives no trace message:
 
 ```text
+:dbg.tracer()
+:dbg.p(Process.whereis(Depot.Quotes), [:c])
 :dbg.tp(Depot.Rates, :price, 1, [{[%{to: "PER"}], [], [{:return_trace}]}])
+:dbg.stop()
 ```
+
+Until you type the last line, the shell prints each call with its argument, and then a line such as `returned from 'Elixir.Depot.Rates':price/1 -> 1200`.
 
 Where the lines go depends on where you start the tracer. In a remote shell, `:dbg.tracer/0` prints to the group leader of the shell, so your terminal shows the lines. From other code, it prints to `user`, the standard output of the node. The function `dhandler_default_out/0` in `dbg.erl` of OTP 29 makes this choice.
 
@@ -1024,9 +1061,11 @@ The memory of the old cache goes away at the next garbage collection of the proc
 
 The BEAM keeps two versions of each module: the current version and the old version. When it loads a new version, the current version becomes old. A process that runs code of the old version continues in it, until it makes a call with the name of the module.
 
+There is no place for a third version. Before the BEAM loads one, it removes the old version, and kills each process that still runs it. In this diagram, a process waits in version 1 of the module `Depot.Waiter`:
+
 ![Two versions of one module. Three stages from left to right. Stage 1, load version 1 of Depot.Waiter: the current version is 1, and there is no old version. A process calls Depot.Waiter.wait/0 and waits in receive, in version 1. Stage 2, load version 2: version 2 is current, and version 1 is old. The process still runs version 1, because it waits inside a function of version 1. :erlang.check_process_code/2 returns true, and :code.soft_purge/1 returns false. Stage 3, load version 3: before the load, the BEAM purges version 1, and it kills each process that still runs it. The process stops with the reason :killed. Version 3 is current, and version 2 is old. A call with the module name runs the current version, and a local call stays in its version. A GenServer calls its callbacks with the module name, so it moves to the new version at its next message.](images/two-versions.svg)
 
-In production, two quick loads of one module can therefore kill processes. `:code.soft_purge/1` returns `false` while a process runs the old version, and removes the old version only when no process runs it.
+In production, the node starts with version 1 of each module, and your first load makes version 2. A second load can therefore kill a process that still runs version 1. Call `:code.soft_purge/1` before the second load. It returns `false` while a process runs the old version, and removes the old version only when no process runs it.
 
 Large Erlang systems can upgrade a whole release on a live node, with `appup` and `relup` files. Most Elixir teams start new nodes with the new release and stop the old nodes, as the [tutorial on Phoenix](../phoenix/index.md#clusters) says.
 
@@ -1094,7 +1133,7 @@ Do not set a breakpoint on a production node. A remote shell can do it, and the 
 
 ### `dbg/2` and `iex --dbg pry`
 
-`dbg/2` prints the code, the value of each step of a pipe, and the result. It returns the value, so you can add it to the end of a pipe. With `iex --dbg pry -S mix`, each `dbg/2` call in the code stops the process as a breakpoint does.
+`dbg/2` is a macro of Elixir, and not a part of the trace tool `:dbg`. It prints the code, the value of each step of a pipe, and the result. It returns the value, so you can add it to the end of a pipe. With `iex --dbg pry -S mix`, each `dbg/2` call in the code stops the process as a breakpoint does.
 
 ## 11. Tools With a Window
 
@@ -1165,7 +1204,7 @@ This table collects the cost of each command:
 | `:dbg` with no limit | No | Prints one line for each call: 21,266 lines in one second for `Depot.RateTable.handle_info/2` |
 | `:recon_trace.calls/2` with a limit | Safe | Stops the trace at the limit |
 | `IEx.break!/4`, `IEx.pry/0` | No | Stops a process, and its callers reach their timeouts |
-| A loaded module | With care | Lasts until the next restart. A third quick load kills the processes in the oldest version. |
+| A loaded module | With care | Lasts until the next restart. A second load kills each process that still runs the version from before the first load. |
 | `System.halt/0`, `:init.stop/0` | No | Stops the target node, not your node |
 | The end of the input of `iex --remsh` | No | Stops the target node. Use `bin/depot rpc` from a script. |
 

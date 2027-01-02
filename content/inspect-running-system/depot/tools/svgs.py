@@ -373,7 +373,7 @@ s = Svg(
     "Three stages from left to right. Stage 1, load version 1 of Depot.Waiter: the current version is 1, and there is no old version. A process calls Depot.Waiter.wait/0 and waits in receive, in version 1. Stage 2, load version 2: version 2 is current, and version 1 is old. The process still runs version 1, because it waits inside a function of version 1. :erlang.check_process_code/2 returns true, and :code.soft_purge/1 returns false. A call with the module name, such as Depot.Waiter.version(), runs version 2. Stage 3, load version 3: before the load, the BEAM purges version 1, and it kills each process that still runs it. The process stops with the reason :killed. Version 3 is current, and version 2 is old. A GenServer calls its callbacks with the module name, so it moves to the new version at its next message.",
 )
 s.text(24, 32, "Two versions of one module", "title")
-s.text(24, 52, "A test of the example loads Depot.Waiter three times while a process waits inside version 1.", "lead")
+s.text(24, 52, "The node loads Depot.Waiter three times while a process waits inside version 1.", "lead")
 stages = [
     ("1  Load version 1", "1", "none", "waits in version 1", "you"),
     ("2  Load version 2", "2", "1", "still runs version 1", "gen"),

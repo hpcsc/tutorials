@@ -41,7 +41,7 @@ The tests start other nodes on `127.0.0.1` with Erlang distribution, so they nee
 
 ## Record a New Run, and Write the Diagrams
 
-`tools/recorded_run.json` holds the outputs of one run of the node. The sessions in `../index.md` and the numbers in two of the diagrams come from it. Run the scripts from this folder:
+`tools/recorded_run.json` holds the outputs of one run of the node. Only the session for the dirty I/O scheduler comes from another run. The sessions in `../index.md` and the numbers in two of the diagrams come from it. Run the scripts from this folder:
 
 ```console
 mix run --no-start tools/record.exs

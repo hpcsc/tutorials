@@ -85,10 +85,10 @@ defmodule RemoteTest do
           Atom.to_string(Node.get_cookie()),
           "--rpc-eval",
           Atom.to_string(node),
-          "IO.puts(Registry.count(Depot.Parcels))"
+          "IO.inspect(Process.info(Process.whereis(Depot.Mailer), :message_queue_len))"
         ])
 
-      assert output == "0\n"
+      assert output == "{:message_queue_len, 0}\n"
       assert Node.ping(node) == :pong
       LiveNode.stop(peer)
     end

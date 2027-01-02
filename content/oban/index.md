@@ -49,7 +49,7 @@ A new member signs up on a web page. The application saves the account and sends
 - The member waits until the mail server answers.
 - When the mail server is down, the email is lost, or the whole request fails.
 
-A background job solves both problems. The request does not send the email. It saves a note that says "send a welcome email to this member", and answers at once. Another process reads the note later and sends the email. When the email fails, the note is still there, so the process can try again.
+A background job solves both problems. The request does not send the email. Instead, it saves a note that says "send a welcome email to this member", so it can answer at once. Another process reads the note later and sends the email. When the email fails, the note is still there, so the process can try again.
 
 With Oban, the note is a row in the table `oban_jobs`. The row has a state, which changes from `available` to `executing` and then to `completed`. In this diagram, `SendWelcome` is the module that sends the email, and `perform/1` is its function that does the work:
 
@@ -67,11 +67,13 @@ With Oban, the note is a row in the table `oban_jobs`. The row has a state, whic
 
 ### Why the Job Is a Row in Your Database
 
-Many job libraries use a second system for the jobs. Celery for Python sends each job to Redis or RabbitMQ, and asynq for Go sends it to Redis. Oban uses the database that the application already has. One transaction can therefore save the data and the job together. Section 5 shows why this matters.
+Many job libraries use a second system for the jobs. Celery for Python sends each job to Redis or RabbitMQ, and asynq for Go sends it to Redis. But Oban uses the database that the application already has. One transaction can therefore save the data and the job together (section 5).
+
+A row is only data, so it sends no email. The application still needs the code that sends the email, the code that writes the row, and a process that runs the job.
 
 ## 2. One Job From Start to End
 
-This section builds the welcome email of the diagram. It has five steps, and it shows the row of the job after each one.
+This section builds all three for the welcome email. It has five steps, and it shows the row of the job after each one.
 
 ### Step 1: Install Oban
 
@@ -131,7 +133,7 @@ defmodule Studio.Workers.SendWelcome do
 end
 ```
 
-`queue: :mailers` names the queue of its jobs. Oban calls `perform/1` and gives it the job. The `args` of the job are its data, here the email address. `Studio.Mailer.deliver/2` is a function of the application that sends one email. It returns `{:ok, email}`, or `{:error, reason}`.
+`queue: :mailers` names the queue of its jobs. When the queue runs a job, Oban calls `perform/1` with this job. The `args` of the job are its data, here the email address, so `perform/1` knows where the email must go. It gives the address to `Studio.Mailer.deliver/2`, a function of the application that sends one email and returns `{:ok, email}` or `{:error, reason}`.
 
 The line `use Oban.Worker` also adds the function `new/2` to the module. It prepares a job of this worker from the args, and step 3 uses it.
 
@@ -158,7 +160,7 @@ The table `oban_jobs` has a new row now:
 | `attempt` | 0 | No attempt started yet |
 | `max_attempts` | 20 | Oban tries the job at most 20 times |
 
-The request is done with the email. It sends its page to the browser, and does not wait.
+The request is done with the email, so it sends its page to the browser and does not wait.
 
 ### Step 4: Oban Runs the Job
 
@@ -182,7 +184,7 @@ On a laptop, all this took about 20 ms, without the time that a real mail server
 
 ### Step 5: An Attempt Fails
 
-Now the mail server is down when another member signs up. `perform/1` returns `{:error, :mail_server_down}`. Oban keeps the row, writes the error into it, and sets a time for the next attempt:
+Now the mail server is down when another member signs up. `perform/1` cannot send the email, so it returns `{:error, :mail_server_down}`. But the work is not lost. Oban keeps the row, writes the error into it, and sets a time for the next attempt:
 
 | Moment | `state` | `attempt` | What the row holds |
 | --- | --- | --- | --- |
@@ -208,9 +210,11 @@ This was the whole way of a job. Each of the next sections takes one part of it:
 
 Sections 9 to 11 add unique jobs, schedules and limits. Sections 12 and 13 show tests and production.
 
+One part of the code above looks like an error. Step 3 gives the args with the key `email:`, an atom, but `perform/1` matches the key `"email"`, a string. The job works only because the args change on their way through the row.
+
 ## 3. The Worker and Its Args
 
-Steps 2 and 3 used the shortest form of a worker and of an insert. This section shows what else a job can hold.
+This section follows the args from `new/2` into the row, and back to `perform/1`. It also shows what else a job can hold, because steps 2 and 3 used the shortest form of a worker and of an insert.
 
 ### `new/2` Builds a Changeset, Not a Job
 
@@ -240,7 +244,7 @@ You can set the queue, the maximum number of attempts, the time to run (section 
 
 ### The Args Come Back With String Keys
 
-The code of step 3 gave the key `email:`, an atom. But the pattern in `perform/1` has the key `"email"`, a string. The reason is the row: it holds the args as JSON, and JSON has no atoms. The job that `Oban.insert/2` returns still has the args of your code. `perform/1` gets the args from the row:
+The row holds the args as JSON, and JSON has no atoms. So the key `email:` becomes the string `"email"`. The job that `Oban.insert/2` returns still has the args of your code. `perform/1` gets the args from the row:
 
 ```elixir
 iex> args = %{email: "ana@example.com", joined_at: ~U[2027-01-10 18:00:00Z], plan: :yearly, address: %{city: "Perth"}}
@@ -282,9 +286,11 @@ Give the job only ids and plain values. The worker then reads the current data f
 
 It also checks the options when the module compiles. A queue that is not an atom or a string, or a priority outside 0 to 9, stops the compile.
 
+The job now has its code, its args and its queue. One problem is left when the application runs on more than one server. Each server has a process for the queue `mailers`, and two of them can look at the table at the same moment. Both see the same `available` row, and the member must not get two emails.
+
 ## 4. How the Queue Runs the Job
 
-Step 4 said that a queue process takes the row and starts a process for the job. This section shows how. Four names are necessary for it:
+Step 4 said that a queue process takes the row and starts a process for the job. This section shows how, and why only one server gets each row. Four names are necessary for it:
 
 - Oban calls the queue process a **producer**.
 - A **node** is one running copy of your application. An application on three servers has three nodes. Each node has its own producer for each queue, and all producers read the same table.
@@ -378,9 +384,11 @@ The producer monitors each task. When a task process stops before point 5, for e
 
 The worker is a string in the row, not a module. Oban finds the module when the job runs, maybe days after the insert. If you rename a worker module, the rows with the old name fail with `unknown worker`, and they retry until they reach `max_attempts`. The same applies to a change of the args: a row from before a deploy has the old args. Keep the old name and the old args until no row uses them.
 
+All this starts only when the row exists. In step 3, the request saved the account, and then it inserted the job. If the server stops between the two, the member has an account but never gets the email.
+
 ## 5. The Job and the Data in One Transaction
 
-In step 3, the request saved the account, and then it inserted the job. If the server stops between the two, the member has an account but never gets the email. One transaction for both writes solves this. This section shows it with a larger example, which the rest of the tutorial uses.
+The account and its job belong in one transaction: then both rows exist, or none of them. This section shows it with a larger example, which the rest of the tutorial uses.
 
 ### A Booking Needs Two Jobs
 
@@ -479,9 +487,11 @@ end)
 | `Oban.insert/4` | One job as a step of an `Ecto.Multi` |
 | `Oban.insert_all/2` | Many jobs at a time, without the unique check |
 
+After `book/1`, the job `ChargeCard` is in the table, but it has no code yet. Its work is harder than an email, because a payment can end in more than two ways. For example, the bank declines the card, or the payment service asks the application to come back later.
+
 ## 6. The Return Value Decides the Next State
 
-`SendWelcome` had two results: the email went out, or it did not. A payment has more. This section builds `ChargeCard` one result at a time.
+`SendWelcome` had two results: the email went out, or it did not. This section builds `ChargeCard` one result at a time.
 
 ### The Worker That Charges a Card
 
@@ -678,6 +688,8 @@ This diagram puts the parts together. It shows one booking with the four answers
 
 ![The flow of one booking. Studio.Bookings.book/1 runs one transaction. The transaction inserts a row in bookings, a ChargeCard job in the queue payments, and a SendReminder job in the queue mailers, scheduled two hours before the class. After the commit, the producer of the queue payments fetches the ChargeCard job, and the job calls Studio.Gateway.charge/3 with the idempotency key booking-ID. When the gateway pays, Studio.Bookings.mark_paid/2 runs one more transaction: it sets the booking to paid and inserts a SendReceipt job. When the card is declined, the job sets the booking to declined and returns cancel. After a timeout, the job returns an error and runs again after the backoff. When the gateway is busy, the job returns a snooze of 30 seconds. At the scheduled time, the SendReminder job checks the status of the booking and sends the email, or cancels itself for a cancelled booking.](images/booking-flow.svg)
 
+After a timeout, `ChargeCard` returns only `{:error, :gateway_timeout}`. This value does not say when the next attempt runs. An attempt in the same second probably fails again, because the payment service is still down.
+
 ## 7. Retries and Backoff
 
 Step 5 waited 17 to 18 seconds for the second attempt. This section shows where that number comes from, and how to change it.
@@ -750,11 +762,11 @@ iex> Studio.Bookings.get!(booking.id).status
 "paid"
 ```
 
-The gateway timed out two times, and the third attempt paid.
+The gateway timed out two times, and the third attempt paid. In this test, the gateway takes no money when it times out. A real payment service can take the money, and then only its answer gets lost. The next attempt does not know this, so it must not simply charge the card again.
 
 ## 8. A Job Can Run More Than One Time
 
-A server can stop at any line of `perform/1`. Oban then runs the job again, from its first line. It cannot know how far the last attempt came. This section shows how `ChargeCard` stays correct, and then how Oban finds a job whose server stopped.
+A server that stops in the middle of `perform/1` gives the same problem. Oban runs the job again from its first line, and it cannot know how far the last attempt came. This section shows how `ChargeCard` stays correct, and then how Oban finds a job whose server stopped.
 
 ### What Each Stop Leaves Behind
 
@@ -772,12 +784,16 @@ In each case, the member pays one time, and the table gets one job for the recei
 
 ### The Key Makes the Charge Safe
 
-Two parts of the worker give this property:
+The first part of this property is the check of the status: `perform/1` returns `:ok` for a booking that is `"paid"`, and does nothing. This check looks like enough, but it is not. In the third line of the table, the booking is still `pending`, so the worker calls the gateway again. `Studio.Gateway.Charge` is the table of the charges, and two calls without a key take the money two times:
 
-- **The check of the status.** `perform/1` returns `:ok` for a booking that is `"paid"`, and does nothing.
-- **The idempotency key.** `charge/1` sends the key `"booking-ID"`, the same in each attempt. The gateway keeps one charge for each key.
+```elixir
+iex> {:ok, _charge} = Studio.Gateway.charge("card_ok", 2500, nil)
+iex> {:ok, _charge} = Studio.Gateway.charge("card_ok", 2500, nil)
+iex> Studio.Repo.aggregate(Studio.Gateway.Charge, :count)
+2
+```
 
-The check alone is not enough. In the third line of the table, the booking is still `pending`, so the worker calls the gateway again. The key makes that call safe. `Studio.Gateway.Charge` is the table of the charges:
+The second part is therefore the **idempotency key**. `charge/1` sends the key `"booking-ID"`, the same in each attempt. The gateway keeps one charge for each key, so the second call returns the charge of the first one:
 
 ```elixir
 iex> {:ok, first} = Studio.Gateway.charge("card_ok", 2500, "booking-41")
@@ -786,15 +802,6 @@ iex> first == second
 true
 iex> Studio.Repo.aggregate(Studio.Gateway.Charge, :count)
 1
-```
-
-Without a key, the same two calls take the money two times:
-
-```elixir
-iex> {:ok, _charge} = Studio.Gateway.charge("card_ok", 2500, nil)
-iex> {:ok, _charge} = Studio.Gateway.charge("card_ok", 2500, nil)
-iex> Studio.Repo.aggregate(Studio.Gateway.Charge, :count)
-2
 ```
 
 Stripe, Adyen and most other payment services accept such a key. For your own tables, a unique index or an upsert does the same work. Some services have no key, for example most email services. A reminder can then go out two times, and you must decide if that is acceptable.
@@ -880,13 +887,35 @@ Set `rescue_after` longer than the longest time that any job can run. A `timeout
 
 When an old attempt ends after a rescue, its last `UPDATE` has the condition `attempted_at = <its own start time>`. The new attempt has a new `attempted_at`, so the old attempt does not change the row. The work of the old attempt, such as an email or a charge, still happened.
 
+All these attempts belong to one row, and an idempotent job is safe for them. A second row for the same work is another problem, because each row runs by itself.
+
 ## 9. A Unique Job Is a Check at the Insert
 
-Idempotent jobs are safe to run two times. A different problem is a second job for the same work. The option `unique` helps with that one.
+The receipt of a booking can get such a second row. This section shows how that happens, and how the option `unique` stops it at the insert.
 
 ### The Receipt Goes Out One Time
 
-`mark_paid/2` inserts one receipt for each booking. Another part of the application, such as an admin page, can insert the same job again. The option `unique` of `SendReceipt` tells `Oban.insert/2` to look for an equal job before it inserts a new one:
+`mark_paid/2` inserts one receipt for each booking. An admin page of the application can insert the same job again. Oban does not compare the two jobs, unless the worker asks for it. `SendReceipt` asks for it, so `unique: false` turns this off here to show what happens without it:
+
+```elixir
+iex> {:ok, booking} =
+...>   Studio.Bookings.book(%{
+...>     email: "ana@example.com",
+...>     class_name: "Yoga",
+...>     starts_at: ~U[2027-01-10 18:00:00Z],
+...>     amount_cents: 2500,
+...>     card: "card_ok"
+...>   })
+iex> receipt = Studio.Workers.SendReceipt.new(%{booking_id: booking.id}, unique: false)
+iex> {:ok, _from_mark_paid} = Oban.insert(receipt)
+iex> {:ok, _from_admin_page} = Oban.insert(receipt)
+iex> Oban.drain_queue(queue: :mailers)
+%{cancelled: 0, discard: 0, failure: 0, snoozed: 0, success: 2}
+```
+
+Both jobs completed, so the member gets two receipts. Each job ran only one time, so no retry caused this.
+
+The option `unique` of `SendReceipt` tells `Oban.insert/2` to look for an equal job before it inserts a new one:
 
 ```elixir
 use Oban.Worker, queue: :mailers, unique: [keys: [:booking_id], period: :infinity]
@@ -949,9 +978,11 @@ iex> length(jobs)
 
 A unique job also does not stop two runs at the same time. It only stops a second insert. For an effect that must happen one time, use the techniques of section 8, or a unique index in your own table.
 
+The charge and the receipt run as soon as their queue has a free place. For the reminder, this is too early: the member needs it two hours before the class, and not at the time of the booking.
+
 ## 10. Scheduled Jobs and Cron
 
-Most jobs until now could run at once. The reminder of section 5 was different: its state was `scheduled`. This section shows how a job waits for its time, and how a job comes back each day.
+In section 5, the reminder had the state `scheduled`, and not `available`. This section shows how a job waits for its time, and how a job comes back each day.
 
 ### A Job for a Later Time
 
@@ -1039,9 +1070,11 @@ cron: [crontab: [{"0 6 * * *", Studio.Workers.DailyReport}]]
 
 Celery beat is one extra process, and you must run exactly one beat. With Oban, each node runs `Oban.Cron`, and the election in `oban_peers`, a second table of Oban, gives one leader. The leader can change when a node stops, and the next leader continues at the next minute.
 
+`DailyReport` is a slower job than the ones before it, because it reads many rows. In the queue `mailers`, jobs like this one take the places of the emails, and a reminder can come too late.
+
 ## 11. Queues, Limits and the Database Pool
 
-`Studio` has three queues now: `payments`, `mailers` and `reports`. This section shows what a queue can hold, and how to choose its limit.
+For this reason, `DailyReport` has a queue of its own, and `Studio` has three queues now: `payments`, `mailers` and `reports`. This section shows what a queue can hold, and how to choose its limit.
 
 ### One Queue Runs Many Workers
 

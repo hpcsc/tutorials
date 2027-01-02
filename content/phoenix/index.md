@@ -52,16 +52,16 @@ A web application answers requests. This section shows one request on its way fr
 
 ### From a Request to a Page
 
-A browser opens the address `http://localhost:4000/hello/ann`. It sends an HTTP request to a server: "GET the page `/hello/ann`". A program on the server must answer with HTML. For each request, this program does the same work:
+A browser opens the address `http://localhost:4000/hello/ann`. To get the page, it sends an HTTP request to a server: "GET the page `/hello/ann`". A program on the server must then answer with HTML, and it does the same work for each request:
 
 1. It reads the request from the network.
 2. It looks at the path, and finds the code for this page.
 3. It runs that code. The code often reads a database.
 4. It puts the result into HTML, and sends the HTML to the browser.
 
-Phoenix does the parts that are the same in each application. You write the list of paths, the code for each page, and the HTML.
+Phoenix does the parts that are the same in each application, so you write only the rest: the list of paths, the code for each page, and the HTML.
 
-Each part of this work has its own module in your application. The request goes through the modules one after the other. They share the **conn**, which holds the data of the request and of the response. The `assigns` of the conn are the values that the controller gives to the template:
+Each part of this work has its own module in your application, and the request goes through the modules one after the other. They share the **conn**, which holds the data of the request and of the response. The `assigns` of the conn are the values that the controller gives to the template:
 
 ![A browser sends GET /hello/ann. The request goes through the endpoint, the router, the controller and the template of one Phoenix application. Each part reads or adds data in the conn, and the HTML page goes back to the browser with the status 200.](steps/first-request.svg)
 
@@ -77,9 +77,11 @@ Each part of this work has its own module in your application. The request goes 
 
 If you know another web framework, Section 20 gives the name of each part in Phoenix.
 
+Phoenix makes the endpoint and the conn for you. For each new page, you write the other three parts: a route, a controller and a template. They go into a project, and you have none yet.
+
 ## 2. Build Two Pages
 
-This section makes a new project and adds two pages to it. The first page is `/hello/ann` from the diagram. The second page shows a list from the database. You see a result after each step.
+This section makes the project, and then adds two pages to it. The first page is `/hello/ann` from the diagram, and it needs no database. The second page shows a list from the database, so it needs a table first. You see a result after each step.
 
 ### Step 1: Make the Project
 
@@ -98,19 +100,19 @@ iex -S mix phx.server
 - `mix setup` gets the dependencies, creates the database, and builds the CSS and the JavaScript.
 - `iex -S mix phx.server` starts the server inside the interactive shell of Elixir.
 
-Open <http://localhost:4000>. You see the start page of Phoenix. Keep the server on, and use a second terminal for the next commands.
+Now open <http://localhost:4000>, and you see the start page of Phoenix. The server must stay on, so use a second terminal for the next commands.
 
 ### Step 2: Add a Page
 
-The page `/hello/ann` needs three pieces of code. The first piece is a **route**. Open `lib/shop_web/router.ex`, find the line `get "/", PageController, :home`, and add this line below it:
+The start page came with the project, but the page `/hello/ann` needs three pieces of code from you. The first piece is a **route**, because the router must know which code to call. Open `lib/shop_web/router.ex`, find the line `get "/", PageController, :home`, and add this line below it:
 
 ```elixir
 get "/hello/:name", HelloController, :show
 ```
 
-The line means: for a GET request to `/hello/` and a name, call the action `show` of `HelloController`. The part `:name` matches any text in that place of the path.
+The line means: for a GET request to `/hello/` and a name, call the action `show` of `HelloController`. The part `:name` matches any text in that place of the path, so the same route also works for `/hello/ben`.
 
-The second piece is the controller. Put it into the new file `lib/shop_web/controllers/hello_controller.ex`:
+`HelloController` does not exist yet, so the second piece is this controller. Put it into the new file `lib/shop_web/controllers/hello_controller.ex`:
 
 ```elixir
 defmodule ShopWeb.HelloController do
@@ -122,11 +124,11 @@ defmodule ShopWeb.HelloController do
 end
 ```
 
-The action gets two arguments. The first one is the conn. The second one is a map with the parameters, and the pattern takes the name `"ann"` from it. `render` finds the template with the name `show`, and gives it the name.
+The action gets two arguments: the conn, and a map with the parameters. The pattern takes the name `"ann"` from this map. Then `render` finds the template with the name `show`, and gives it the value `"ann"` as `name`.
 
-The line `use ShopWeb, :controller` gives the module the functions that a controller needs, such as `render`. `mix phx.new` wrote the list of these functions into `lib/shop_web.ex`. `use ShopWeb, :html` does the same for a module with templates.
+You did not write `render` yourself. The line `use ShopWeb, :controller` gives the module this function, and the others that a controller needs. `mix phx.new` wrote the list of these functions into `lib/shop_web.ex`.
 
-The third piece is the template. Put it into `lib/shop_web/controllers/hello_html.ex`:
+`render` needs a template, and this is the third piece. Put it into `lib/shop_web/controllers/hello_html.ex`:
 
 ```elixir
 defmodule ShopWeb.HelloHTML do
@@ -140,11 +142,11 @@ defmodule ShopWeb.HelloHTML do
 end
 ```
 
-`~H` marks HTML inside Elixir code. Phoenix puts the value of `name` in the place of `{@name}`.
+The line `use ShopWeb, :html` gives the module the functions for templates. One of them is `~H`, which marks HTML inside Elixir code. When the template renders, Phoenix puts the value of `name` in the place of `{@name}`.
 
-Nothing in the controller names the module `HelloHTML`. Phoenix finds it by its name: it replaces `Controller` in `HelloController` with `HTML`. Use the same rule for the names of your own modules.
+Nothing in the controller names the module `HelloHTML`, because Phoenix finds it by its name: it replaces `Controller` in `HelloController` with `HTML`. So use the same rule for the names of your own modules.
 
-Open <http://localhost:4000/hello/ann>. The page says "Hello, ann!". You did not start the server again: in development, Phoenix compiles the changed files at the next request. The terminal of the server shows what happened:
+All three pieces are there now. Open <http://localhost:4000/hello/ann>, and the page says "Hello, ann!". You did not start the server again, because in development Phoenix compiles the changed files at the next request. The terminal of the server shows what happened:
 
 ```text
 [info] GET /hello/ann
@@ -154,11 +156,11 @@ Open <http://localhost:4000/hello/ann>. The page says "Hello, ann!". You did not
 [info] Sent 200 in 19ms
 ```
 
-This is the way of the diagram. The router found the action and took the name from the path, and the answer went out with the status 200. The line `Pipelines` names a group of steps that ran before the controller. Section 7 explains it, and you can ignore it until then.
+This is the way of the diagram. The router found the action and took the name from the path. Then the controller and the template made the page, and the answer went out with the status 200. The line `Pipelines` names a group of steps that ran before the controller. You can ignore it until Section 7, which explains it.
 
 ### Step 3: Make a Table in the Database
 
-The page of step 2 needs no data. But a shop buys its products from suppliers, and the next page shows them. First, the suppliers need a table. Phoenix uses the library **Ecto** for the database, and Ecto changes the tables with **migrations**. This command writes an empty migration into `priv/repo/migrations/`:
+The page of step 2 needs no database, because the name is in the path. But a shop buys its products from suppliers, and the next page shows them. The suppliers must still be there when the server starts again, so they need a table in the database. Phoenix uses the library **Ecto** for the database, and Ecto changes the tables with **migrations**. This command writes an empty migration into `priv/repo/migrations/`:
 
 ```console
 mix ecto.gen.migration create_suppliers
@@ -177,13 +179,13 @@ def change do
 end
 ```
 
-`mix ecto.migrate` runs the migration:
+The file only describes the table. `mix ecto.migrate` runs the migration, and then the table exists:
 
 ```console
 mix ecto.migrate
 ```
 
-The table exists now. A **schema** tells Ecto which Elixir struct belongs to it. Put this module into `lib/shop/inventory/supplier.ex`:
+Your Elixir code does not know this table yet. A **schema** tells Ecto which struct belongs to it, so put this module into `lib/shop/inventory/supplier.ex`:
 
 ```elixir
 defmodule Shop.Inventory.Supplier do
@@ -198,7 +200,7 @@ defmodule Shop.Inventory.Supplier do
 end
 ```
 
-The table needs two rows. The terminal of the server is also an Elixir shell, so you can insert them there. `recompile()` loads the new module, and `Shop.Repo` is the module of the project that talks to the database:
+The table is still empty, and the page needs something to show. The terminal of the server is also an Elixir shell, so you can insert two rows there. First, `recompile()` loads the new module. Then `Shop.Repo`, the module of the project that talks to the database, inserts the rows:
 
 ```elixir
 iex> recompile()
@@ -208,7 +210,7 @@ iex> Shop.Repo.insert!(%Shop.Inventory.Supplier{name: "Bolt", email: "hello@bolt
 
 ### Step 4: Show the Suppliers
 
-The page needs a function that reads the suppliers. Put it into a new module, `lib/shop/inventory.ex`:
+The rows are in the table, but no code reads them yet. Put a function for this into a new module, `lib/shop/inventory.ex`:
 
 ```elixir
 defmodule Shop.Inventory do
@@ -227,7 +229,7 @@ The rest is the same work as in step 2: a route, a controller and a template. Th
 get "/suppliers", SupplierController, :index
 ```
 
-The controller is in `lib/shop_web/controllers/supplier_controller.ex`:
+The controller calls the new function, and then gives the suppliers to the template. Put it into `lib/shop_web/controllers/supplier_controller.ex`:
 
 ```elixir
 defmodule ShopWeb.SupplierController do
@@ -242,7 +244,7 @@ defmodule ShopWeb.SupplierController do
 end
 ```
 
-The template is in `lib/shop_web/controllers/supplier_html.ex`. `:for` repeats the element for each supplier:
+The template gets a list, so it must write one `<li>` for each supplier. `:for` repeats the element for this. Put the template into `lib/shop_web/controllers/supplier_html.ex`:
 
 ```elixir
 defmodule ShopWeb.SupplierHTML do
@@ -259,7 +261,7 @@ defmodule ShopWeb.SupplierHTML do
 end
 ```
 
-Open <http://localhost:4000/suppliers>. The page shows the two suppliers:
+Open <http://localhost:4000/suppliers>, and the page shows the two suppliers:
 
 ```text
 Suppliers
@@ -277,11 +279,11 @@ The request for the second page went this way:
 4. The action gave the list to the template, and the template made one `<li>` for each supplier.
 5. Phoenix sent the HTML to the browser.
 
-The code has two layers, in two folders. `lib/shop_web` holds the web layer: the router, the controllers and the templates. `lib/shop` holds the business layer. The controller does not know that the suppliers are in a database, and `Shop.Inventory` does not know about HTTP. Phoenix calls a module such as `Shop.Inventory` a **context**.
+The code is in two folders, because it has two layers. `lib/shop_web` holds the web layer: the router, the controllers and the templates. `lib/shop` holds the business layer. So the controller does not know that the suppliers are in a database, and `Shop.Inventory` does not know about HTTP. Phoenix calls a module such as `Shop.Inventory` a **context**.
 
 ### Where Each Section Goes Deeper
 
-This was the whole way of a request. Each of the next sections takes one part of it:
+This was the whole way of a request, and each of the next sections takes one part of it:
 
 | Part of the way | The question | Where |
 | --- | --- | --- |
@@ -294,9 +296,11 @@ This was the whole way of a request. Each of the next sections takes one part of
 
 Section 8 sends JSON in place of HTML. Sections 9 and 10 add users and their own data. Sections 11 and 12 show pages that change without a reload. Sections 14 to 19 are about the compiler, configuration, tests and deployment.
 
+The shop shows its suppliers now, but only as a list. Nobody can open the page of one supplier, or add a new one.
+
 ## 3. Routes
 
-Steps 2 and 4 added two lines to the router. This section shows what a route can match, and how the router selects one.
+Each of these new pages starts with a route, as the two pages of Section 2 did. This section shows what a route can match, and how the router selects one.
 
 ### The Parts of a Route
 
@@ -316,7 +320,7 @@ A request that matches no route gets the status 404. For example, `/hello` with 
 
 ### The First Route That Matches Wins
 
-The shop needs two more pages: a form for a new supplier, and the page of one supplier. These are their routes, and the next part adds them with one line:
+The two new pages are a form for a new supplier, and the page of one supplier. These are their routes, and the next part adds them with one line:
 
 ```elixir
 get "/suppliers/new", SupplierController, :new
@@ -372,9 +376,11 @@ warning: no route path for ShopWeb.Router matches "/supplier/7"
 
 `~p` is the sigil `sigil_p/2`, a macro. The [macros tutorial](../elixir-macros/index.md#syntax-that-calls-a-function-by-its-name) shows how a sigil calls a macro.
 
+The check of `~p` looks only at the routes. `/suppliers/1` matches a route now, so the compiler prints no warning for it. The action `show` behind this route still does not exist.
+
 ## 4. Controllers
 
-The router now sends `/suppliers/1` to the action `show`, but this action does not exist. This section writes it, and shows what else an action can do with a request.
+This section writes `show`, the action for the page of one supplier. It also shows what else an action can do with a request.
 
 ### The Parameters of a Request
 
@@ -440,9 +446,11 @@ conn
 
 But a send is a side effect. `render/3`, `redirect/2` and `send_resp/3` give the response to the web server. After that, `put_resp_header/3` and `put_status/2` raise `Plug.Conn.AlreadySentError`. The last call of an action sends the response, and the action returns the conn.
 
+`put_flash/3` stores a message for the next page, and no page of the shop has a place for this message. The pages that you wrote also have no navigation bar.
+
 ## 5. Templates and Components
 
-Your templates are small functions until now. This section shows the rest of the template language, and how pages share their parts.
+Each page needs these two parts, so the pages must share them. This section first shows the rest of the template language, and then how pages share their parts.
 
 ### The Syntax of HEEx
 
@@ -519,13 +527,31 @@ end
 
 A large template is easier to read in its own file. The line `embed_templates "supplier_html/*"` in `ShopWeb.SupplierHTML` compiles each file in that folder into a function with the name of the file. `show.html.heex` becomes `show/1`. The file holds only the HEEx, without `def` and `~H`.
 
+The pages of the shop only read until now. Each supplier in the table still comes from the Elixir shell.
+
 ## 6. Forms and the Database
 
-The suppliers came from the Elixir shell. Now a user adds one on a page. The application must check the input, save the supplier, and show an error when a field is empty.
+In this section, a user adds a supplier on a page. The application must then check the input, save the supplier, and show an error when a field is empty.
 
 ### A Changeset Checks the Input
 
-Ecto does not write the input of a user directly into a table. It uses a **changeset**: a struct with the new values and the errors. The schema module gets a function that builds one:
+Look at the simple way first, but do not add it to the shop. This function writes the input of the form into the table as it arrives:
+
+```elixir
+def create_supplier(attrs) do
+  Repo.insert(%Supplier{name: attrs["name"], email: attrs["email"]})
+end
+```
+
+But a user can send the form with an empty email, and the function saves this supplier too:
+
+```elixir
+iex> {:ok, supplier} = Shop.Inventory.create_supplier(%{"name" => "Cord", "email" => ""})
+iex> supplier.email
+""
+```
+
+The user sees no error, and the shop has no address for its orders to this supplier. So the input needs a check before the insert, and the check must keep the errors for the page. Ecto has a struct for both, the **changeset**: it holds the new values and the errors. The schema module gets a function that builds one:
 
 ```elixir
 defmodule Shop.Inventory.Supplier do
@@ -698,9 +724,11 @@ end
 | `Phoenix.Ecto.CheckRepoStatus` | In development, a page with the status 503 and a button, when the database does not exist or a migration has not run |
 | `Phoenix.Ecto.SQL.Sandbox` | Lets a test with a real browser use the database transaction of that test |
 
+The form works now, and the next page shows its message. None of your actions gives `@flash` to the layout, because a step before the controller does this. Section 5 named this step, but you did not see it yet.
+
 ## 7. Plugs and Pipelines
 
-The log of step 2 had the line `Pipelines: [:browser]`. So code ran before your controller. This section shows that code, and how you add your own.
+The log of step 2 had the line `Pipelines: [:browser]`. This is the group of steps that ran before your controller. This section shows them, and how you add your own.
 
 ### A Plug Is a Function From Conn to Conn
 
@@ -771,9 +799,11 @@ conn.params
 
 `params`, `query_params`, `body_params` and `req_cookies` hold a `%Plug.Conn.Unfetched{}` struct until a plug fetches them. In the shop, two plugs of the endpoint fetch them before the router runs. `Phoenix.LiveDashboard.RequestLogger` fetches the query parameters and the cookies, and `Plug.Parsers` reads the body. Section 13 shows all plugs of the endpoint.
 
+The pipeline `:browser` is for a browser. It refuses a request that accepts no HTML, and a POST without the token of a form. Not each client of the shop can work in this way.
+
 ## 8. A JSON API
 
-A partner of the shop sends its orders from a program, not from a browser. The program sends JSON and expects JSON back. The way of the request stays the same, but the template, the errors and the check of the sender are different.
+A partner of the shop sends its orders from a program. This program has no form: it sends JSON and expects JSON back. So the way of the request stays the same, but the template, the errors and the check of the sender are different.
 
 ### Make the API
 
@@ -989,9 +1019,11 @@ Not each request reaches the template or the JSON module. This table shows where
 | `POST /suppliers` from a form without the CSRF token | `protect_from_forgery` in the `:browser` pipeline raises | 403 |
 | `GET /api/orders/new` with the key | The routes have no `:new`, so the path matches `/api/orders/:id` with the ID `"new"`. Ecto raises `Ecto.Query.CastError` | 400 |
 
+The key tells the shop which program sent an order. A page has no key, so the shop does not know who opens it.
+
 ## 9. Authentication
 
-The API has a key, but the pages do not know who the visitor is. Section 10 adds products, and each product belongs to one user. The shop therefore needs users who log in. `mix phx.gen.auth` writes a full authentication system into the project:
+This becomes a problem when the shop gets products, because each product belongs to one user. The shop therefore needs users who log in. `mix phx.gen.auth` writes a full authentication system into the project:
 
 ```console
 mix phx.gen.auth Accounts User users --live
@@ -1060,13 +1092,28 @@ The suppliers stay open to each visitor in this tutorial. To protect them too, m
 
 The code is in your project, not in a library. To change the log-in, you edit it. For a security fix, read the release notes of `phx.gen.auth` and change your copy.
 
+`require_authenticated_user` gives the same answer for each user with an account. It does not check whose data a page shows.
+
 ## 10. Scopes: Data That Belongs to a User
 
-All users see the same suppliers. The products of the shop are different: each product belongs to the user who made it, and no other user can see or change it. Each query for products must therefore know the user. Phoenix 1.8 has a standard way for this, the **scope**.
+All users see the same suppliers, so this was no problem until now. But each product belongs to the user who made it, and no other user can see or change it. Ann adds a lamp, and Ben adds a desk. The simple way to read one product is the function that you know from the suppliers:
+
+```elixir
+def get_product!(id), do: Repo.get!(Product, id)
+```
+
+Ann has the page of the lamp open. In the address, Ann changes the ID of the lamp to the ID of the desk. The function then gets this ID:
+
+```elixir
+iex> Shop.Catalog.get_product!(desk.id).name
+"Desk"
+```
+
+Ann now sees the product of Ben. The log-in does not stop this, because Ann is logged in. The query does not stop it either, because it gets only the ID and not the user. So each query for products must know the user, and Phoenix 1.8 has a standard way for this, the **scope**.
 
 ### The Scope Goes Into Each Context Function
 
-It has the same name as the block of the router, but it is a struct that describes the caller. You know it already: `fetch_current_scope_for_user` puts one into `current_scope`. It has one field, `user`, and `mix phx.gen.auth` wrote it into `lib/shop/accounts/scope.ex`. The generator also registered it in `config/config.exs`:
+This scope has the same name as the block of the router, but it is a struct that describes the caller. You know it already: `fetch_current_scope_for_user` puts one into `current_scope`. It has one field, `user`, and `mix phx.gen.auth` wrote it into `lib/shop/accounts/scope.ex`. The generator also registered it in `config/config.exs`:
 
 ```elixir
 config :shop, :scopes,
@@ -1092,7 +1139,15 @@ mix ecto.migrate
 
 The generator prints four lines for the router. Put them into the block `live_session :require_authenticated_user`, which `mix phx.gen.auth` wrote. Section 11 explains this block and the pages.
 
-Because of `default: true` in the configuration, each function of the new context takes the scope as its first argument:
+Because of `default: true` in the configuration, each function of the new context takes the scope as its first argument. `get_product!/2` looks for the ID and the user together, so the ID of the desk finds no row for Ann:
+
+```elixir
+def get_product!(%Scope{} = scope, id) do
+  Repo.get_by!(Product, id: id, user_id: scope.user.id)
+end
+```
+
+The list and the update use the scope too:
 
 ```elixir
 def list_products(%Scope{} = scope) do
@@ -1118,7 +1173,7 @@ end
 
 ### What the Scope Protects
 
-For example, Ann owns a lamp and Ben owns a desk. Each call uses the scope of Ann:
+These calls use the lamp of Ann and the desk of Ben again. Each call has the scope of Ann:
 
 | Call | Result |
 | --- | --- |
@@ -1161,9 +1216,11 @@ end
 
 `user_id` is not in the list of `cast/3`. A form therefore cannot set the owner of a product.
 
+The context protects the products now, and the same command wrote their pages. But it wrote no controller, so no action answers a request for `/products`.
+
 ## 11. LiveView in a Phoenix Application
 
-Section 10 generated pages for the products, but no controller. These pages are **LiveViews**. After a page of a controller is in the browser, the work of the server is done. A LiveView stays connected to the server, and it changes without a reload.
+The pages of the products are **LiveViews**. After a page of a controller is in the browser, the work of the server is done. A LiveView stays connected to the server, so it can change without a reload.
 
 The state of such a page lives in a **process** on the server. A process is the unit that runs code in Elixir. It is much smaller than a thread of the operating system, it has its own memory, and it can wait for messages. The first request is a normal HTTP GET, and the server sends a full HTML page. Then the JavaScript client of the page opens a WebSocket, and the server starts a process for the page. Each browser event goes to that process, and the process sends back only the dynamic values of the template that changed.
 
@@ -1190,7 +1247,7 @@ end
 
 ### Two Connections, Two Checks of the User
 
-The two calls come from two requests, and the requests take different ways through the application:
+In Section 9, one plug in the router protected a page. For a LiveView, this is not enough, because the two calls of `mount/3` come from two requests. The requests take different ways through the application:
 
 - `socket "/live", Phoenix.LiveView.Socket` in the endpoint accepts the WebSocket. The `connect_info: [session: @session_options]` option gives the LiveView the session cookie.
 - A `live` route is a GET route to `Phoenix.LiveView.Plug`. `mix phx.routes` shows it as a GET line, and `route_info/4` returns `plug: Phoenix.LiveView.Plug` for `/products`.
@@ -1233,9 +1290,11 @@ This code block is a part of the router. A `<.link navigate={...}>` between two 
 | `lib/shop/catalog.ex` and `lib/shop/catalog/product.ex` | The context and the schema (Sections 6 and 10) |
 | `test/shop_web/live/product_live_test.exs` | Tests with `Phoenix.LiveViewTest` (Section 16) |
 
+Each open page has its own process. Suppose that Ann has the list of products open on a laptop and on a phone, and deletes a product on the laptop. The event goes only to the process of the laptop page. The process of the phone page does not know about it.
+
 ## 12. PubSub, Channels, and Presence
 
-The list of products called `Catalog.subscribe_products/1` in `mount/3`, and the context called `broadcast_product/2` after each change. This section shows how the two work together, and what Phoenix has for clients that are not LiveView pages.
+The context must therefore tell both processes. It calls `broadcast_product/2` after each change, and each page called `Catalog.subscribe_products/1` in `mount/3`. This section shows how the two work together, and what Phoenix has for clients that are not LiveView pages.
 
 ### PubSub
 
@@ -1269,7 +1328,7 @@ def handle_info({type, %Shop.Catalog.Product{}}, socket)
 end
 ```
 
-This diagram shows a user who has the list of products open on two devices:
+This diagram shows the way from the click of Ann on the laptop to the change on the phone:
 
 ![Ann has the product list open on a laptop and on a phone, and each page has a LiveView process that subscribes to the topic user:1:products. Ann deletes a product on the laptop. The Catalog context deletes the row and broadcasts a message. PubSub sends it to both processes, and each process sends the change to its browser.](steps/product-change.svg)
 
@@ -1360,6 +1419,8 @@ Then remove the `//` before `import "./user_socket.js"` in `assets/js/app.js`, a
 ### Presence
 
 `Phoenix.Presence` tracks which users are on a topic, for example "who is online". The nodes send this data to each other at a short interval. They hold it in a CRDT, a data structure that two nodes can merge without a conflict. Presence therefore needs no central database.
+
+Each LiveView and each channel runs in its own process, so a crash in one of them does not stop the others. Section 4 showed an exception in a normal request too, but only the status 404 that the browser got. It did not show what else stops with this request.
 
 ## 13. Inside One Request
 

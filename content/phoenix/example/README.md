@@ -23,6 +23,7 @@ These tests check facts of the text:
 | `test/shop_web/plugs/plug_init_mode_test.exs` | When `init/1` of a plug runs |
 | `test/shop_web/components/` | The two function components |
 | `test/shop/catalog_scope_test.exs` | The scope of each context function, and the broadcast |
+| `test/shop/simple_way_test.exs` | The insert without a changeset, and the product query without a scope |
 | `test/shop_web/channels/room_channel_refusal_test.exs` | The refusal of a join |
 
 ## Run the Project

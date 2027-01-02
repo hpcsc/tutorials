@@ -41,12 +41,12 @@ The code runs with Elixir 1.20.4, Erlang/OTP 29, Ecto 3.15.0, Ecto SQL 3.15.0, P
 
 ### Rows on One Side, Structs on the Other
 
-A shop keeps its products in PostgreSQL, in a table with the name `products`. The code of the shop is Elixir code. The two sides use different forms:
+A shop keeps its products in PostgreSQL, in a table with the name `products`, but the code of the shop is Elixir code. The two sides use different forms:
 
 - PostgreSQL gets SQL text and returns rows. Each row arrives as a plain list of values.
 - Elixir code works with structs. A struct has named fields, such as `product.price`.
 
-Therefore your code must turn one form into the other for each read and each write. It must also check the data before a write. A web form sends each value as a string, so the price arrives as `"1.50"`, or as `"abc"`.
+Therefore your code must turn one form into the other for each read and each write. It must also check the data before a write, because a web form sends each value as a string: the price arrives as `"1.50"`, or as `"abc"`.
 
 Ecto does this work. A changeset converts and checks the data, and a query describes the rows to find. The Repo sends both to the database as SQL:
 
@@ -64,13 +64,15 @@ Ecto does this work. A changeset converts and checks the data, and a query descr
 
 ### Ecto Is Not an ORM
 
-Many database libraries are ORMs, such as the Django ORM. In an ORM, the object of a row knows the database. `product.save()` writes the row, and a read of `product.category` can send a query for the category.
+Many database libraries are ORMs, such as the Django ORM. In an ORM, the object of a row knows the database, so `product.save()` writes the row, and a read of `product.category` can send a query for the category.
 
-A struct of Ecto knows nothing about the database. Each read and each write is a call to a function of the Repo. Therefore you can see in the code where SQL goes out. `%{product | price: new_price}` makes a new struct and writes nothing.
+A struct of Ecto knows nothing about the database, so each read and each write is a call to a function of the Repo. Therefore you can see in the code where SQL goes out. `%{product | price: new_price}` makes a new struct and writes nothing, so the table still has the old price.
+
+To get a price into the table, the schema, the changeset and the Repo work together. The list of words does not show how they do it, but one product on its whole way does.
 
 ## 2. One Product In, One Product Out
 
-This section builds the way of the diagram, from an empty project to a product that comes back from the database. It has six steps.
+This section builds that way in six steps, from an empty project to a product that comes back from the database.
 
 ### Step 1: Add Ecto to a Project
 
@@ -192,7 +194,7 @@ defmodule Shop.Product do
 end
 ```
 
-The block `schema` makes the struct `%Shop.Product{}`. The function `changeset/2` is the way in for outside data. `cast/3` takes the three fields and converts each string to the type in the schema. The `validate_` functions check the rules.
+The block `schema` makes the struct `%Shop.Product{}`, and the function `changeset/2` is the way in for outside data. First, `cast/3` takes the three fields and converts each string to the type in the schema. Then the `validate_` functions check the rules.
 
 ### Step 4: Insert a Product
 
@@ -211,7 +213,7 @@ changeset.changes
 #=> %{name: "Pen", sku: "PEN-0001", price: Decimal.new("1.50")}
 ```
 
-The price is a decimal number now. The database does not know about the product yet. The Repo sends it:
+The price is a decimal number now, but the database does not know about the product yet. So give the changeset to the Repo, which sends it:
 
 ```elixir
 {:ok, product} = Repo.insert(changeset)
@@ -242,7 +244,7 @@ changeset.errors
 #=>   [validation: :number, kind: :greater_than, number: Decimal.new("0")]}]
 ```
 
-The log shows no new SQL. The changeset was not valid, so the Repo sent nothing and returned the changeset with its error. A form can show this error beside the field.
+The log shows no new SQL, because the changeset was not valid. The Repo sent nothing and returned the changeset with its error, so a form can show this error beside the field.
 
 ### Step 6: Read the Product Back
 
@@ -254,7 +256,7 @@ import Ecto.Query
 query = from p in Product, where: p.price < 5, order_by: p.name
 ```
 
-`p` is a short name for the table, as in `FROM products AS p`. The query is a value in a variable. No SQL went out. `Repo.all/1` runs the query and returns a list of structs:
+`p` is a short name for the table, as in `FROM products AS p`. The query is only a value in a variable, so no SQL went out. `Repo.all/1` runs the query and returns a list of structs:
 
 ```elixir
 Repo.all(query)
@@ -280,9 +282,11 @@ This was the whole way of a product. Each of the next sections takes one part of
 
 Section 9 follows one Repo call to the database and back. Sections 10 and 11 show tests and migrations. Section 12 compares Ecto with the libraries of Python, Go and C#.
 
+The pen now has a name, a SKU and a price. The shop also needs to know how many pens are left, and if customers can buy the pen already. The table and the schema have no fields for this.
+
 ## 3. Schemas Map Tables to Structs
 
-The schema of step 3 had three fields. A product in a shop has more: a stock, a status and a size. This section first looks at the struct that a schema makes, and then adds these fields.
+A product in a shop also needs a stock, a status and a size. This section first looks at the struct that the schema of step 3 makes, and then adds these fields.
 
 ### A Struct Is Only a Value
 
@@ -425,13 +429,15 @@ Product.__schema__(:type, :price)
 
 `changeset/2` is the only function that the module defines itself. Ecto reads `__schema__/1` and `__schema__/2` to learn the table, the fields and their types. This is how it converts a string to the correct type, and how it finds a wrong field name without a database.
 
+The schema knows the type of each new field, but it checks no rule. `Product.changeset/2` still takes only the name, the SKU and the price. So a form cannot set the stock yet, and nothing stops a stock below zero.
+
 ## 4. Changesets Check a Change Before the Write
 
-`Product.changeset/2` of step 3 converted three strings and checked two rules. This section looks at each part of a changeset. Then it adds the rules that only the database can check.
+This section gives the new fields to the changeset, and looks at each part of it. Then it adds the rules that only the database can check.
 
 ### Cast and Validate
 
-The changeset function grows with the schema. It now takes the stock, the status and the dimensions, and it checks the name and the SKU:
+The changeset function now takes the stock, the status and the dimensions, and it checks the name and the SKU:
 
 ```elixir
 def changeset(product, attrs) do
@@ -644,9 +650,11 @@ Catalog.validate_search(%{"max_price" => "five"})
 
 `apply_action/2` applies the changes when the changeset is valid. It sends nothing to a database.
 
+The changeset now finds the wrong values, and the database finds the broken rules that a changeset cannot see. A check does not change the table, and until now the shop can only insert a product. It cannot correct a stock, or delete a product that it does not sell.
+
 ## 5. The Repo Does All the I/O
 
-A changeset and a query only describe work. The Repo does it. Steps 4 and 6 used two of its functions, `insert/1` and `all/1`. This section shows the others, and three kinds of write that need more care.
+A changeset only describes a change, and the Repo writes it. Steps 4 and 6 used two of its functions, `insert/1` and `all/1`. This section shows the others, and three kinds of write that need more care.
 
 ### Create, Change and Delete a Product
 
@@ -808,11 +816,28 @@ VALUES ($1,$2,$3,DEFAULT,$4,$5),($6,$7,$8,$9,$10,$11)
 
 `DateTime.utc_now(:second)` is necessary here. With `DateTime.utc_now()`, Ecto raises `:utc_datetime expects microseconds to be empty`.
 
+After a few imports, the table has thousands of products, and each customer looks for other ones. The query of step 6 cannot help them. It has its price in the code, so it gives the same products to everybody.
+
 ## 6. Queries Are Data That Macros Build
 
-The query of step 6 had a fixed price in the code. A real search gets its values from a user, and its filters come and go. This section builds such a search. After that, it shows how the query macros work.
+A real search gets its values from a user, and its filters come and go. This section builds such a search. After that, it shows how the query macros work.
 
 ### A Value From Outside Needs ^
+
+The first query is for the shop itself: it finds each product with a low stock. A user gives the limit, so a variable in the query looks correct:
+
+```elixir
+limit = 5
+from p in Product, where: p.stock < limit
+```
+
+But this code does not compile:
+
+```text
+** (Ecto.Query.CompileError) unbound variable `limit` in query. If you are attempting to interpolate a value, use ^var
+```
+
+The expression after `where:` is a part of the query, and not normal Elixir code. Ecto knows the name `p` in it, but it does not know `limit`. The `^` puts the value of an Elixir variable into the query:
 
 ```elixir
 def list_low_stock(limit) do
@@ -830,8 +855,6 @@ SELECT p0."name", p0."stock" FROM "products" AS p0 WHERE (p0."stock" < $1) ORDER
 ```
 
 `p` is a **binding**: a name for the table in this query, as in `FROM products AS p`. It is not an Elixir variable. `p.stock` is not a field access on a struct, and `p` has no value when the code runs.
-
-The `^` puts the value of an Elixir variable into the query. Without it, `limit` is only a name that Ecto does not know, and the code does not compile.
 
 ### See the SQL Before It Runs
 
@@ -963,9 +986,11 @@ The expression has the same shape for each value of `limit`. Therefore Ecto writ
 
 </details>
 
+The search finds a product by its name, its price or its status. A customer who wants a tool must know the name of each tool, because the table does not say that a hammer and a saw belong together.
+
 ## 7. Associations Load Only When You Ask
 
-All queries until now read one table. This section gives each product a category and some tags. A link between two tables is an **association**, and Ecto never follows one without a clear call.
+All queries until now read one table, and the categories need a second one. This section gives each product a category and some tags. A link between two tables is an **association**, and Ecto never follows one without a clear call.
 
 ### Declare the Link on Both Sides
 
@@ -1055,13 +1080,29 @@ Repo.preload(product, :category).category.name
 #=> "Office"
 ```
 
-Django and EF Core with proxies load an association when the code reads it. In a loop over 100 products, that is 100 queries: the N+1 problem. Ecto returns `%Ecto.Association.NotLoaded{}` instead, so the extra queries cannot happen without a visible `preload`. But a `preload` inside a loop has the same cost.
+The struct has no category until `Repo.preload/2` loads it with one more query. This works for the pen, so a page with all products can do the same in a loop:
+
+```elixir
+from(p in Product, order_by: p.name)
+|> Repo.all()
+|> Enum.map(fn p -> {p.name, Repo.preload(p, :category).category.name} end)
+
+#=> [{"Hammer", "Tools"}, {"Pen", "Office"}, {"Pencil", "Office"}, {"Saw", "Tools"}, {"Stapler", "Office"}]
+```
+
+The result is correct, but the log shows six queries for five products. The first one loads the products. Then this one goes out five times, one time for each product:
+
+```sql
+SELECT c0."id", c0."name", c0."inserted_at", c0."updated_at", c0."id" FROM "categories" AS c0 WHERE (c0."id" = $1)
+```
+
+With 100 products, it is 101 queries. This is the **N+1 problem**. Django and EF Core with proxies have it too, and there the code does not show it, because the read of `product.category` sends the query. In Ecto, you can see the `preload` in the loop, and you can move it out.
 
 ### Three Ways to Load an Association
 
 ![Three ways to load the category of five products. Left: Repo.preload inside a loop sends one query for the products and then one query for the category of each product, six queries in all. Middle: Repo.preload on the whole list sends two queries: one for the products, and one for the categories of all products with WHERE id = ANY. Right: a join with preload sends one query, and each row has the columns of the product and the columns of its category.](images/preload-strategies.svg)
 
-**A preload in its own query.** `Repo.preload/2` on a list runs one more query for each association, for all the structs together:
+**A preload in its own query.** Give the whole list to `Repo.preload/2`. It then runs one more query for each association, for all the structs together:
 
 ```elixir
 Product |> Repo.all() |> Repo.preload(:category)
@@ -1226,9 +1267,11 @@ defmodule Shop.Product do
 end
 ```
 
+Customers can now find a product by its name, its price or its category. But nobody can buy one yet. An order must save a row of its own, and it must also take the quantity from the stock of the product.
+
 ## 8. Transactions Belong to a Process
 
-Each write until now was one statement. An order needs two: it inserts a row in `orders`, and it takes the quantity from the stock of the product. Both must happen, or none of them. A transaction does this.
+Each write until now was one statement, and an order needs two. If the application stops between them, the row of the order is in the database, but the stock still counts the product that was sold. So both writes must happen, or none of them. A **transaction** does this.
 
 ### Place an Order
 
@@ -1419,9 +1462,11 @@ end
 
 The failure names the step that failed, its error, and the results of the steps that ran before it. Use `Repo.transact/2` with a function for a few steps. Use `Ecto.Multi` when you build the steps in different functions, test them as data, or need to know which step failed.
 
+The orders are correct now. Each one keeps a database connection until its transaction ends, also while it waits for the row lock of another order. The Repo opens 10 connections by default, and in a busy shop more than 10 customers can order at the same time.
+
 ## 9. How the Repo Runs a Query
 
-Until now, a Repo call was one line, and section 8 said that it uses a connection. This section follows one call to the database and back. It shows where the connection comes from, and what happens when too many processes want one.
+This section follows one Repo call to the database and back. It shows where the connection comes from, and what happens when too many processes want one.
 
 ### The Processes of the Repo
 
@@ -1526,7 +1571,9 @@ The log line of step 4 comes from the same numbers. Ecto writes it at the `:debu
 SELECT c0."id", c0."name", c0."inserted_at", c0."updated_at" FROM "categories" AS c0 WHERE (c0."name" = $1) ["Tools"]
 ```
 
-`db` is the time in the database, `queue` is the wait for a connection, and `idle` is the time that the connection was free before.
+`db` is the time in the database, `queue` is the wait for a connection, and `idle` is the time that the connection was free before. When `queue` grows, the orders wait for connections.
+
+This is the end of the way of one product and one order. The sections after this one are for look-up: tests, migrations, and a comparison with other libraries.
 
 ## 10. Tests Run in the SQL Sandbox
 

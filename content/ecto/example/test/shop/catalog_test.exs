@@ -149,6 +149,21 @@ defmodule Shop.CatalogTest do
   end
 
   describe "queries" do
+    test "a variable without a pin does not compile" do
+      query = """
+      import Ecto.Query
+      alias Shop.Product
+
+      limit = 5
+      from p in Product, where: p.stock < limit
+      """
+
+      error = assert_raise Ecto.Query.CompileError, fn -> Code.eval_string(query) end
+
+      assert error.message ==
+               "unbound variable `limit` in query. If you are attempting to interpolate a value, use ^var"
+    end
+
     test "the keyword syntax and its SQL" do
       Fixtures.catalog()
 
@@ -298,12 +313,28 @@ defmodule Shop.CatalogTest do
     test "a preload inside a loop runs one query for each struct" do
       Fixtures.catalog()
 
-      {_names, queries} =
+      {names, [products | categories]} =
         QueryLog.capture(fn ->
-          Product |> Repo.all() |> Enum.map(fn p -> Repo.preload(p, :category).category.name end)
+          from(p in Product, order_by: p.name)
+          |> Repo.all()
+          |> Enum.map(fn p -> {p.name, Repo.preload(p, :category).category.name} end)
         end)
 
-      assert length(queries) == 6
+      assert names == [
+               {"Hammer", "Tools"},
+               {"Pen", "Office"},
+               {"Pencil", "Office"},
+               {"Saw", "Tools"},
+               {"Stapler", "Office"}
+             ]
+
+      assert products =~ ~s{FROM "products"}
+
+      assert categories ==
+               List.duplicate(
+                 ~s{SELECT c0."id", c0."name", c0."inserted_at", c0."updated_at", c0."id" FROM "categories" AS c0 WHERE (c0."id" = $1)},
+                 5
+               )
     end
 
     test "a join preload runs one query" do

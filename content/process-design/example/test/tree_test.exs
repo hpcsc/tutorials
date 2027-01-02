@@ -1,7 +1,7 @@
 defmodule TreeTest do
   use ExUnit.Case, async: false
 
-  alias Exchange.{LimitTable, RateTable}
+  alias Exchange.{Limit, LimitTable, RateTable}
 
   @moduletag :capture_log
 
@@ -82,6 +82,20 @@ defmodule TreeTest do
 
       assert Enum.count(results, &(&1 == :ok)) == 1_000
       assert Enum.count(results, &(&1 == {:error, :limit_reached})) == 200
+    end
+
+    test "gives the same answers as the rule in Exchange.Limit" do
+      user = "tree-rule-#{System.unique_integer([:positive])}"
+
+      {answers, _limit} =
+        Enum.map_reduce(1..102, Limit.new(100, 60_000), fn _check, limit ->
+          case Limit.check(limit, 0) do
+            {:ok, limit} -> {:ok, limit}
+            {:error, reason} -> {{:error, reason}, limit}
+          end
+        end)
+
+      assert for(_check <- 1..102, do: LimitTable.check(user)) == answers
     end
 
     test "delete_windows_before deletes old counters and keeps the plans" do

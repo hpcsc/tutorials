@@ -5,7 +5,7 @@ This project holds the code of `../index.md`, so that its tests can check the te
 | Module | What it holds |
 | --- | --- |
 | `OrderNumbers` | The small server of section 1, which gives out numbers in order |
-| `Exchange` | `convert/3`, which runs in the process of the caller and sends no message |
+| `Exchange` | `convert/3`, which runs in the process of the caller and waits for the write of the log |
 | `Exchange.Limit` | The rule of the limit, as pure functions |
 | `Exchange.Plans` | The read of the plan of a user. `Process.sleep/1` takes the place of a read from the database |
 | `Exchange.LimitServer` | Design 1: one GenServer for all users |
@@ -36,6 +36,7 @@ The project needs only Elixir 1.20 and Erlang/OTP 29. It has no dependencies and
 | --- | --- |
 | `test/tutorial_test.exs` | Runs each IEx block of `../index.md` as a doctest, and checks that each other Elixir block of `../index.md` is code from `lib/` or `test/` |
 | `test/runs_test.exs` | Checks that the stored runs in `tools/runs.json` follow the rules of the queue, and that the numbers in `../index.md` are the numbers of the stored runs |
+| `test/convert_test.exs` | Checks `convert/3`, and holds its first version, which has no log |
 | `test/load_test.exs` | Runs each design again with a small load, and checks the same rules |
 | `test/order_numbers_test.exs` | Checks the small server of section 1, the waits of its callers, and the memory of a new process |
 | The other tests | Check each claim of the text about the runtime: the memory of a process, the self-call, the calls between two servers, the races, the restarts and the defaults |

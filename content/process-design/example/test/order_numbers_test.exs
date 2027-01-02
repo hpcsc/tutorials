@@ -41,6 +41,25 @@ defmodule OrderNumbersTest do
     end
   end
 
+  describe "start_link" do
+    @tag :capture_log
+    test "a crash of the server stops the process that started it" do
+      parent = self()
+
+      {caller, ref} =
+        spawn_monitor(fn ->
+          {:ok, server} = OrderNumbers.start_link(1)
+          send(parent, {:server, server})
+          receive do: (:never -> :ok)
+        end)
+
+      assert_receive {:server, server}
+      Process.exit(server, :kill)
+
+      assert_receive {:DOWN, ^ref, :process, ^caller, :killed}
+    end
+  end
+
   describe "a new process" do
     test "on OTP 29, uses 2,624 bytes" do
       pid = spawn(fn -> receive do: (_message -> :ok) end)

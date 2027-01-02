@@ -60,6 +60,17 @@ defmodule ShopWeb.SupplierListLiveTest do
 
       assert render(view) =~ "Gamma"
     end
+
+    test "a new supplier goes to the end of an open page, and the next sort puts it in its place",
+         %{conn: conn} do
+      supplier_fixture(1, name: "Beta", email: "b@example.com")
+      {:ok, view, _html} = live(conn, ~p"/suppliers")
+
+      supplier_fixture(1, name: "Alpha", email: "a@example.com")
+      assert render(view) =~ ~r/Beta.*Alpha/s
+
+      assert view |> element("a", "By name") |> render_click() =~ ~r/Alpha.*Beta/s
+    end
   end
 
   describe "delete" do

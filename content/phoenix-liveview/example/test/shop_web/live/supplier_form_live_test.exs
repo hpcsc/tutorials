@@ -47,7 +47,7 @@ defmodule ShopWeb.SupplierFormLiveTest do
       {path, flash} = assert_redirect(view)
       assert path == ~p"/suppliers"
       assert flash["info"] == "Supplier created."
-      assert [%{name: "Acme"}] = Inventory.list_suppliers(1)
+      assert [%{name: "Acme"}] = Inventory.list_suppliers(1, :name)
     end
 
     test "an invalid form stays on the page with the errors", %{conn: conn} do

@@ -30,6 +30,16 @@ defmodule ShopWeb.StockLiveTest do
 
       assert render_click(view, "sell", %{"value" => ""}) =~ "In stock: 2"
     end
+
+    test "a sale changes only the page with the click", %{conn: conn} do
+      {:ok, first, _html} = live(conn, ~p"/stock")
+      {:ok, second, _html} = live(conn, ~p"/stock")
+
+      render_click(first, "sell")
+
+      assert render(first) =~ "In stock: 2"
+      assert render(second) =~ "In stock: 3"
+    end
   end
 
   describe "restock" do

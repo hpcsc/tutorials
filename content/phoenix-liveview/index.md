@@ -17,6 +17,8 @@ This tutorial first builds a page that counts clicks, and shows what goes betwee
 
 To follow the text, you must be able to read simple Elixir code, and you must know what a route and a template are in a web framework. The [Elixir tutorial](../elixir/index.md) and the [Phoenix tutorial](../phoenix/index.md) explain them. You do not need to know React, HTMX or Blazor.
 
+The tutorial does not cover the log-in of users, database schemas and queries, forms with nested records, or the setup of a production server.
+
 The code runs with Elixir 1.20.4, Erlang/OTP 29, Phoenix 1.8.17, Phoenix LiveView 1.2.15, Ecto SQL 3.15.0, Bandit 1.15.0 and PostgreSQL 17.
 
 ## Contents
@@ -144,7 +146,9 @@ Click the button. The number goes up, and the page does not reload. You wrote no
 
 ### Step 4: Look at the Messages
 
-The browser can show what goes to the server and back. Open its developer tools, select the network tab, and load the page again. Select the WebSocket in the list, and then click the button one time. You see two new messages. This is the data of the first one, from the browser to the server:
+The browser can show what goes to the server and back. Open its developer tools, select the network tab, and load the page again. The list has two WebSockets. The one with `_csrf_token` in its name belongs to LiveView. The other one loads the page again when you change your code.
+
+Select the WebSocket of LiveView, and then click the button one time. You see two new messages. This is the data of the first one, from the browser to the server:
 
 ```text
 {"type":"click","event":"increment","value":{"value":""}}
@@ -164,7 +168,9 @@ This diagram shows the page load and the click again, with the processes on the 
 
 ![A browser loads the counter page over HTTP and shows Count: 0. Then it opens a WebSocket, and the server starts a LiveView process that holds the count. A click sends the event increment to the process. The process changes the count to 1 and sends back only the new value, and the browser shows Count: 1.](steps/counter-click.svg)
 
-`mount/3` runs two times. The first time makes a normal HTML page, which the user sees at once, and which a search engine can read. The second time runs in the process that stays with the page. This process holds the count as long as the page is open. When the user closes the page, the process ends, and the count is gone.
+`mount/3` runs two times. The first time makes a normal HTML page, which the user sees at once, and which a search engine can read. This first run is the **HTTP render**. The second time runs in the process that stays with the page. The browser asks for this process with a message on the WebSocket, the **join**.
+
+The process holds the count as long as the page is open. When the user closes the page, the process ends, and the count is gone.
 
 This way of work has two costs. Each open page uses memory on the server, and each click needs a message to the server and back.
 
@@ -232,7 +238,7 @@ The name of the event and the pattern select the clause of `handle_event/3`. The
 | `<button phx-click="delete" phx-value-id="1">` | `%{"id" => "1", "value" => ""}` |
 | `<a href="#" phx-click="open" phx-value-id="1">` | `%{"id" => "1"}`. A link has no `value` property |
 | `<input type="checkbox" phx-click="toggle">` | `%{"value" => "on"}` when the box is checked, and `%{}` when it is not |
-| `<button phx-click={JS.push("delete", value: %{id: 7})}>` | `%{"id" => 7, "value" => ""}`. The value of `JS.push` keeps its type, so the ID is a number |
+| `<button phx-click={JS.push("delete", value: %{id: 7})}>` | `%{"id" => 7, "value" => ""}`. The value of `JS.push` (Section 11) keeps its type, so the ID is a number |
 
 ### More Bindings
 
@@ -332,7 +338,7 @@ end
 The page has the same three callbacks as the counter:
 
 - `mount/3` reads the suppliers and puts them into the assigns. `current_user_id` is there already: a check before `mount/3` sets it, when the user is logged in. Section 13 shows this check and the routes of the pages.
-- `render/1` repeats the `<li>` for each supplier. `phx-value-id` puts the ID of the supplier into the event of its button. `<Layouts.app>` is a component of each new Phoenix project. It holds the navigation bar and the messages to the user.
+- `render/1` repeats the `<li>` for each supplier. `phx-value-id` puts the ID of the supplier into the event of its button. `<Layouts.app>` is a component of each new Phoenix project. It holds the navigation bar and the messages to the user. The messages are in `@flash`, an assign that LiveView sets for each page.
 - `handle_event/3` deletes the supplier, reads the list again, and puts the new list into the assigns. `get_supplier!/2` finds only a supplier of this user.
 
 The page has no code for "remove the row from the HTML". The assign changed, so LiveView sends the change.
@@ -429,7 +435,7 @@ The user typed "A" into the name field. These are the params of the event:
 end
 ```
 
-For valid input, the browser goes to the list, and the list shows the message "Supplier created." For input that is not valid, the form shows the errors. The save checks the same changeset as the event `"validate"`, so the two checks always have the same rules.
+For valid input, the browser goes to the list, and the list shows the message "Supplier created." For input that is not valid, the form shows the errors. The failed save sets the action of the changeset, so `to_form/1` needs no `action: :validate` here. The save checks the same changeset as the event `"validate"`, so the two checks always have the same rules.
 
 ## 6. Lists With Streams
 
@@ -479,7 +485,7 @@ This table compares two pages with the same suppliers, one with a stream and one
 | 1,000 | 5,920 bytes | 973,328 bytes |
 | 10,000 | 5,920 bytes | 9,597,496 bytes |
 
-The process of the counter page uses 4,160 bytes, and the process of the stock page 4,096 bytes. Multiply by the number of open pages to plan the memory of a server. With 1,000 suppliers and 10,000 open pages, the streams need 59 MB, and the assigns need 9.7 GB. For any list that grows, use a stream.
+The process of the counter page uses 4,160 bytes. Multiply by the number of open pages to plan the memory of a server. With 1,000 suppliers and 10,000 open pages, the streams need 59 MB, and the assigns need 9.7 GB. For any list that grows, use a stream.
 
 The cost of a stream: the server cannot read the items again. `@streams.suppliers` holds only the operations for the next render. To sort or filter, read the data again and send it with `reset: true`. Section 7 does this.
 
@@ -492,8 +498,10 @@ The shop now has two pages, `/suppliers` and `/suppliers/new`. The form went to 
 | Link or function | What happens | Use it for |
 | --- | --- | --- |
 | `<.link patch={...}>`, `push_patch/2` | the same LiveView process stays; `handle_params/3` runs with the new URL | a change of filter, sort, page or tab |
-| `<.link navigate={...}>`, `push_navigate/2` | the process stops, and a new LiveView process joins on the same WebSocket; no HTTP request | another LiveView in the same `live_session` |
+| `<.link navigate={...}>`, `push_navigate/2` | the process stops, and the browser sends a join for a new LiveView process on the same WebSocket; no HTTP request | another LiveView in the same `live_session` |
 | `<.link href={...}>`, `redirect/2` | a full page load over HTTP | a controller page, or a LiveView in another `live_session` |
+
+The next diagram shows what the browser sends, and what the server does. `"phx_join"` is the join of Section 2, and `"phx_leave"` tells the server to stop the old process. `on_mount` is a check of the user before `mount/3` (Section 13). `connected?` is `false` in the HTTP render, and `true` after the join.
 
 ![Three rows. Patch: the browser sends live_patch over the open WebSocket, the same process runs handle_params/3 and render/1, and the other assigns stay. Navigate: the browser sends phx_leave and a new phx_join with redirect over the same WebSocket. The old process stops, and a new process runs the on_mount hooks, mount/3 and handle_params/3. There is no HTTP request. Href: the browser loads the page over HTTP and the WebSocket closes. The process of the HTTP request renders the page, then a new WebSocket joins and a new process runs mount/3 again.](images/navigation.svg)
 
@@ -537,7 +545,7 @@ A click on "By email" changes the URL to `/suppliers?sort=email` and calls `hand
 
 ## 8. Real-Time Updates: PubSub and Timers
 
-Until now, each change started with a click of the user of the page. But data also changes in other places: another user sells a product, or a program imports new stock. The page is a process, and processes can send messages to each other. So any part of the application can tell an open page about a change.
+Until now, each change started with a click of the user of the page. But data also changes in other places: a program imports new stock, or the user adds a supplier on a second device. The page is a process, and processes can send messages to each other. So any part of the application can tell an open page about a change.
 
 ### A Message From Another Process
 
@@ -583,6 +591,8 @@ end
 ```
 
 `Phoenix.PubSub` is a part of Phoenix that sends messages between processes. A process **subscribes** to a topic, a string that you choose. A **broadcast** goes to each process that subscribed to the topic.
+
+The stock is only in the assigns, so each open page has its own number. A click on "Sell one" changes only the page with the click, and `restock/1` changes all pages. A real shop keeps the stock in the database.
 
 | You write | What it means |
 | --- | --- |
@@ -640,7 +650,7 @@ The function `Inventory.subscribe/1` subscribes the process that calls it to thi
 
 ### The Whole List Page
 
-The list page is complete now. It has the stream of Section 6, the sort of Section 7, and the messages of this section:
+This is the whole list page. It has the stream of Section 6, the sort of Section 7, and the messages of this section:
 
 ```elixir
 defmodule ShopWeb.SupplierListLive do
@@ -707,8 +717,9 @@ end
 
 - `mount/3` subscribes, and only in the process that stays. `handle_params/3` reads the suppliers.
 - `handle_info/2` inserts or deletes one item of the stream. So a change sends one item to the browser, not the whole list.
+- `stream_insert/3` puts a new supplier at the end of the list, not at its place in the sort order. The next sort or page load puts it in its place.
 - The page that deletes a supplier also gets its own `{:deleted, supplier}` message. The second `stream_delete/3` sends a second, harmless delete.
-- The list page that `mix phx.gen.live` writes in Phoenix 1.8 has one `handle_info/2` clause for `:created`, `:updated` and `:deleted`. It reads the whole list again and sends it with `reset: true`.
+- The list page that `mix phx.gen.live` writes in Phoenix 1.8 has one `handle_info/2` clause for `:created`, `:updated` and `:deleted`. It reads the whole list again and sends it with `reset: true`. A new item is then always in its place, but each change costs a query and the whole list.
 
 ## 9. Slow Work
 
@@ -780,8 +791,10 @@ defmodule ShopWeb.StatsLive do
 end
 ```
 
+- `<:loading>` and `<:failed>` are **slots**: pieces of HTML that you put inside a component. `<.async_result>` shows the slot for the state of the work. When the task is done, it shows the content outside the slots, here `{count} suppliers`.
+- `:let={count}` gives the name `count` to a value that the component passes to this content, here the result of the task. `:let={_failure}` does the same for the reason of a failure.
 - `assign_async/3` sets the assign to a `%Phoenix.LiveView.AsyncResult{}` with `loading` set, runs the function in a task, and sets the result when the task ends.
-- In the HTTP render, `assign_async/3` starts no task. The HTML shows the `:loading` slot. The join reply shows it too, and then a pushed diff brings the count.
+- In the HTTP render, `assign_async/3` starts no task. The HTML shows the `:loading` slot. The reply to the join shows it too, and then a diff brings the count.
 - If the function raises an error or returns `{:error, reason}`, the page shows the `:failed` slot. The process of the page does not crash.
 - LiveView links the task to the process of the page. If the page closes, the task stops.
 - Read the values that the task needs before the function, as `user_id` above. `assign_async/3` is a macro, and it warns when the function reads `socket`: the closure copies the whole socket into the task.
@@ -879,9 +892,9 @@ The command is JSON in the attribute:
 <button phx-r id="toggle" phx-click="[[&quot;toggle&quot;,{&quot;to&quot;:&quot;#details&quot;}]]">Details</button>
 ```
 
-A click on the button sent no frame. The client set `style="display: block;"` on `#details`. When the server patches the page later, LiveView keeps the changes from JS commands.
+LiveView itself adds `phx-r`, and you can ignore it here (Section 14). A click on the button sent no message. The client set `style="display: block;"` on `#details`. When a later diff changes the page, LiveView keeps the changes from JS commands.
 
-Other commands: `JS.show`, `JS.hide`, `JS.add_class`, `JS.remove_class`, `JS.toggle_class`, `JS.set_attribute`, `JS.transition`, `JS.dispatch`, `JS.focus`, `JS.navigate`, `JS.patch` and `JS.push`. Join them with `|>`: `JS.push("delete") |> JS.hide(to: "#row-7")` sends an event and hides the row at once. In LiveView 1.2, a `%JS{}` is also JSON-encodable, so `push_event/3` can send a command to a hook.
+Other commands: `JS.show`, `JS.hide`, `JS.add_class`, `JS.remove_class`, `JS.toggle_class`, `JS.set_attribute`, `JS.transition`, `JS.dispatch`, `JS.focus`, `JS.navigate`, `JS.patch` and `JS.push`. Join them with `|>`: `JS.push("delete") |> JS.hide(to: "#row-7")` sends an event and hides the row at once.
 
 ### Hooks
 
@@ -906,8 +919,8 @@ The server does not know the time zone of the browser. The hook formats the UTC 
 - The name starts with a dot, so it is local to this module. The HTML gets the full name: `phx-hook="ShopWeb.ShipmentLive.LocalTime"`.
 - A hook element needs a unique `id`.
 - A hook has the callbacks `mounted`, `beforeUpdate`, `updated`, `destroyed`, `disconnected` and `reconnected`.
-- In a hook, `this.pushEvent("name", payload)` sends an event to the server. `this.handleEvent("name", fun)` gets the events that the server sends with `push_event/3`.
-- A patch from the server can undo a change that your JavaScript made to the DOM. Here `updated()` formats the time again after each patch. For an element that only your JavaScript changes, set `phx-update="ignore"` and an `id`.
+- In a hook, `this.pushEvent("name", payload)` sends an event to the server. `this.handleEvent("name", fun)` gets the events that the server sends with `push_event/3`. In LiveView 1.2, a `%JS{}` is also JSON-encodable, so `push_event/3` can send a JS command to a hook.
+- A diff from the server can undo a change that your JavaScript made to the DOM. Here `updated()` formats the time again after such a diff. For an element that only your JavaScript changes, set `phx-update="ignore"` and an `id`.
 
 `handle_event/3` can also answer a hook directly. `{:reply, map, socket}` sends a map back with the reply, and the hook reads it in the callback of `this.pushEvent`. A `phx-click` binding ignores it.
 
@@ -964,7 +977,7 @@ defmodule ShopWeb.LogoUploadLive do
 end
 ```
 
-- `allow_upload/3` checks the type, the number and the size of the files before the upload starts. The client sends the selected files with the `phx-change` event of the form, so the form needs `phx-change`, also when the handler does nothing.
+- `allow_upload/3` puts the state of the upload into the assign `@uploads`. It checks the type, the number and the size of the files before the upload starts. The client sends the selected files with the `phx-change` event of the form, so the form needs `phx-change`, also when the handler does nothing.
 - Errors come at two levels. `upload_errors(@uploads.logo, entry)` holds the errors of one file, such as `:not_accepted` and `:too_large`. `upload_errors(@uploads.logo)` holds the errors of the whole upload, such as `:too_many_files`. A template that shows only the second list does not show a file of the wrong type.
 - The browser sends the file in chunks of 64,000 bytes over the WebSocket, on a separate topic for the upload. `entry.progress` updates the page while the file arrives, with no extra code.
 - `consume_uploaded_entries/3` gives each file as a temporary path. Copy the file inside the function. The temporary file belongs to the process of the upload, and it goes away when the upload ends.
@@ -999,6 +1012,7 @@ defmodule ShopWeb.UserAuth do
 end
 ```
 
+- `{:cont, socket}` continues with `mount/3`. `{:halt, socket}` stops, and the redirect sends a visitor with no user to the start page.
 - The hook runs before each `mount/3`: for the HTTP render, for each join, after each reconnect and after each live navigation. A check in the router pipeline runs only for the HTTP request, so it does not protect the WebSocket.
 - Here the session holds the ID of the user. In a real application, the log-in stores a token in the session. `mix phx.gen.auth` writes a hook that looks up the session token in the database on each mount. At log-out, it broadcasts `"disconnect"` to the LiveView sockets of that session. The sockets close, and when the pages connect again, the hook finds no valid token.
 - The connect sends the CSRF token. Phoenix checks it against the session cookie, and LiveView refuses the join if the check fails (Section 14).
@@ -1006,7 +1020,9 @@ end
 
 ### Check Every Event
 
-The browser can send any event name with any params. A button that does not exist on the page can still send its event. This test sends a `delete` event for a supplier that belongs to another user. The page belongs to user 1, and `supplier_fixture/2` makes a supplier for user 2:
+The browser can send any event name with any params, also an event that no button of the page sends. This test sends a `delete` event for a supplier that belongs to another user. The page belongs to user 1, and `supplier_fixture/2` makes a supplier for user 2.
+
+`live/2` opens the page in the test, and `render_hook/3` sends the event. With `:trap_exit` and `catch_exit`, the test continues when the process of the page crashes. Section 18 explains these functions:
 
 ```elixir
 @tag :capture_log
@@ -1039,6 +1055,8 @@ end
 You know all the callbacks. This section puts them in order, and shows which process runs each one. The example is the stock page of Section 8.
 
 ### Two Renders
+
+In this diagram, `phx_join` is the message of the join. Its reply holds the fixed text of the template (the static parts) and the values (the dynamic values). `ref null` marks a diff that answers no event of the browser.
 
 ![Three lifelines from left to right: the browser, the process of the HTTP request, and the LiveView process. Step 1: the browser sends GET /stock. The process of the HTTP request runs mount/3 with connected? false and render/1, and sends a full HTML page. Then that process ends, and its assigns go away. Step 2: the browser opens a WebSocket to /live and sends phx_join. The LiveView process runs mount/3 with connected? true, subscribes to the topic stock, runs render/1, and replies with the static parts and the dynamic values. Step 3: a click on Sell one sends an event. handle_event/3 changes stock and sold, and the reply is a diff with only these two values. Step 4: another process calls StockLive.restock(2). handle_info/2 changes stock, and the server pushes a diff with ref null. The LiveView process lives while the page is open.](images/two-renders.svg)
 
@@ -1108,7 +1126,7 @@ The state of a page lives in one process, so it is lost when this process stops.
 | Situation | What happens |
 | --- | --- |
 | The page is open and idle | The client sends a heartbeat every 30 seconds. |
-| A WebSocket cannot connect | The generated `app.js` sets `longPollFallbackMs: 2500`. If the WebSocket fails, or gives no answer to the first heartbeat in 2.5 seconds, the client changes to long-poll. It keeps long-poll in this browser tab, also after a reload. |
+| A WebSocket cannot connect | The generated `app.js` sets `longPollFallbackMs: 2500`. If the WebSocket fails, or gives no answer to the first heartbeat in 2.5 seconds, the client changes to long-poll: it sends HTTP requests, and the server answers each one when it has a message. The client keeps long-poll in this browser tab, also after a reload. |
 | The network drops | The LiveView process stops with the WebSocket. The client connects again after 10, 50, 100, 150, 200, 250, 500, 1,000 and 2,000 ms, and then every 5 seconds. The root element gets `phx-loading phx-error phx-client-error`, and the layout shows "We can't find the internet". |
 | The LiveView process crashes | The server sends `phx_error`. The root element gets `phx-loading phx-error phx-server-error`, and the layout shows "Something went wrong!". The client joins again after 1 second. A new process runs `mount/3`, and the assigns from before the crash are lost. |
 | `mount/3` crashes on each join | The client loads the whole page again after 5 to 10 seconds. After 10 loads in a row, it waits 30 seconds between loads. |
@@ -1130,7 +1148,7 @@ After a deploy with new assets, the `_track_static` URLs in the join no longer m
 
 ## 16. What Goes Over the WebSocket
 
-You do not need this section to write a page. It helps when a page is slow or does something that you do not expect, and you look at its messages in the browser. Each message on a WebSocket is a **frame**. The frames here are recordings of the pages of this tutorial, and `…` stands for a long token.
+You do not need this section to write a page. It helps when a page is slow or does something that you do not expect, and you look at its messages in the browser. Each message on a WebSocket is a **frame**. The frames here are recordings of the pages of this tutorial on port 4078, and `…` stands for a long token.
 
 ### The Parts of a Frame
 
@@ -1244,7 +1262,7 @@ SERVER  ["20","20","lv:phx-GO47feLKsU2eeARH","phx_reply",{"status":"ok","respons
 
 ### A Stream
 
-The frames carry the operations of the stream under the key `"stream"`: the stream ref, the inserts, the deletes, and a reset flag. Each insert is `[dom_id, at, limit, update_only]`:
+The frames carry the operations of the stream under the key `"stream"`: the stream ref, the inserts, the deletes, and a reset flag. Each insert is `[dom_id, at, limit, update_only]`. The key `"k"` holds the values of the inserted items, and `"kc"` is their number:
 
 ```text
 SERVER  ["4",null,"lv:phx-GO47ef4ih_kgXQGH","diff",{"0":{"0":{"3":{"stream":["0",[["suppliers-3",-1,null,false]],[]],"k":{"0":{"0":" id=\"suppliers-3\"","1":"Gamma","2":"g@example.com","3":" phx-value-id=\"3\""},"kc":1}}}}}]
@@ -1393,6 +1411,16 @@ A hole that renders again goes into the diff, also when its value is the same as
 
 `Phoenix.LiveViewTest` mounts a LiveView in the test, with no browser. `live/2` does both renders: the HTTP render and the connected render. The test talks to the process with Elixir messages, not with JSON frames.
 
+The supplier pages need a user in the session (Section 13). `setup` runs before each test, and this one puts the ID of user 1 into the session:
+
+```elixir
+setup %{conn: conn} do
+  %{conn: init_test_session(conn, user_id: 1)}
+end
+```
+
+The first test sends the form of Section 5, and the second one opens the stock page of Section 8 two times:
+
 ```elixir
 test "a valid form creates the supplier and goes to the list", %{conn: conn} do
   {:ok, view, _html} = live(conn, ~p"/suppliers/new")
@@ -1404,7 +1432,7 @@ test "a valid form creates the supplier and goes to the list", %{conn: conn} do
   {path, flash} = assert_redirect(view)
   assert path == ~p"/suppliers"
   assert flash["info"] == "Supplier created."
-  assert [%{name: "Acme"}] = Inventory.list_suppliers(1)
+  assert [%{name: "Acme"}] = Inventory.list_suppliers(1, :name)
 end
 ```
 
@@ -1617,4 +1645,4 @@ This section lists the code for each need, and the traps of the earlier sections
 - LiveView documentation: <https://hexdocs.pm/phoenix_live_view>. Read "Welcome", "Bindings", "Form bindings", "Security considerations", and "Deployments and recovery".
 - "Programming Phoenix LiveView" by Bruce A. Tate and Sophie DeBenedetto.
 - The source of the generated pages in a new project: `mix phx.gen.live` and `mix phx.gen.auth --live`.
-- To see the frames of your own pages, open the developer tools of the browser, select the network tab, and select the WebSocket.
+- To see the frames of your own pages, open the developer tools of the browser, select the network tab, and select the WebSocket with `_csrf_token` in its name.

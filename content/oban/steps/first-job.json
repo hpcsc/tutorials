@@ -85,9 +85,9 @@
     },
     {
       "phase": "The second attempt",
-      "text": "The mail server answers now, and perform/1 returns :ok. The row gets the state completed, and the job process ends.",
+      "text": "The mail server answers now, and perform/1 returns {:ok, email}. The row gets the state completed, and the job process ends.",
       "active": ["write"],
-      "messages": { "write": ":ok" },
+      "messages": { "write": "completed" },
       "stopped": ["job"],
       "texts": { "job-sub": "ended" },
       "tables": { "rows": [["SendWelcome", { "text": "completed", "style": "done" }, "2"]] }

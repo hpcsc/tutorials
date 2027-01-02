@@ -39,6 +39,24 @@ defmodule Studio.NodeStopTest do
     assert %{state: "completed", attempt: 1} = reload(job)
   end
 
+  test "a node that stops fetches no more jobs while it waits for the job that runs" do
+    start_node("node-b", queues: [payments: 2], peer: false, shutdown_grace_period: 2_000)
+
+    {:ok, running} = Oban.insert({:node, "node-b"}, Sleep.new(%{ms: 600}))
+    wait_until(fn -> reload(running).state == "executing" end)
+
+    late =
+      Task.async(fn ->
+        Process.sleep(200)
+        Oban.insert!({:node, "node-b"}, Sleep.new(%{ms: 1}))
+      end)
+
+    stop_supervised!("node-b")
+
+    assert %{state: "completed", attempt: 1} = reload(running)
+    assert %{state: "available", attempt: 0} = reload(Task.await(late))
+  end
+
   test "a rescue_after shorter than the job runs two attempts of the job at the same time" do
     start_node("node-a", queues: [payments: 2], lifeline: [rescue_after: 300, interval: 100])
     wait_until(fn -> Oban.Peer.leader?(Oban.config({:node, "node-a"})) end)

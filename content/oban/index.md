@@ -17,6 +17,8 @@ This tutorial first follows one small job from the insert to the end, with all i
 
 To follow the text, you must be able to read simple Elixir code, and you must know what a database transaction is. The page shows the code that it needs, or says what it does. The links to other tutorials give more detail, but you can skip them.
 
+The text does not cover Oban Pro with its workflows and batches, Oban with MySQL or SQLite, or the installation of the dashboard Oban Web.
+
 The code runs with Elixir 1.20.4, Erlang/OTP 29, Oban 2.24.3, Ecto SQL 3.15.0 and PostgreSQL 17.
 
 ## Contents
@@ -49,7 +51,7 @@ A new member signs up on a web page. The application saves the account and sends
 
 A background job solves both problems. The request does not send the email. It saves a note that says "send a welcome email to this member", and answers at once. Another process reads the note later and sends the email. When the email fails, the note is still there, so the process can try again.
 
-With Oban, the note is a row in the table `oban_jobs`:
+With Oban, the note is a row in the table `oban_jobs`. The row has a state, which changes from `available` to `executing` and then to `completed`. In this diagram, `SendWelcome` is the module that sends the email, and `perform/1` is its function that does the work:
 
 ![A web request inserts a job as a row in the table oban_jobs and answers at once. A queue process takes the row and starts a new process that sends the email. The first attempt fails, so the row stays in the table, and a second attempt sends the email.](steps/first-job.svg)
 
@@ -73,7 +75,7 @@ This section builds the welcome email of the diagram. It has five steps, and it 
 
 ### Step 1: Install Oban
 
-Oban is a Hex package. It needs Ecto SQL and a database driver, so `mix.exs` gets three packages:
+Oban is a Hex package. It needs a database driver and Ecto SQL, the database library of Elixir. So `mix.exs` gets three packages:
 
 ```elixir
 {:oban, "~> 2.24"},
@@ -93,7 +95,9 @@ defmodule Studio.Repo.Migrations.AddObanJobsTable do
 end
 ```
 
-The config names the Ecto repo and the queues:
+The command `mix ecto.migrate` runs it. 14 is the newest version of the tables of Oban (section 13).
+
+The config names the queues and the Ecto repo. The repo is the module that the application uses for its database:
 
 ```elixir
 config :studio, Oban,
@@ -128,6 +132,8 @@ end
 ```
 
 `queue: :mailers` names the queue of its jobs. Oban calls `perform/1` and gives it the job. The `args` of the job are its data, here the email address. `Studio.Mailer.deliver/2` is a function of the application that sends one email. It returns `{:ok, email}`, or `{:error, reason}`.
+
+The line `use Oban.Worker` also adds the function `new/2` to the module. It prepares a job of this worker from the args, and step 3 uses it.
 
 A worker is only code. No process starts for it, and nothing waits in it.
 
@@ -185,7 +191,7 @@ Now the mail server is down when another member signs up. `perform/1` returns `{
 | While attempt 2 runs | `executing` | 2 | The same error |
 | After attempt 2 | `completed` | 2 | The same error |
 
-The mail server is up again at attempt 2, so the member gets the email. You wrote no code for this. The return value `{:error, reason}` was enough.
+Each second, Oban looks for rows whose time passed, and makes them `available`. The mail server is up again at attempt 2, so the member gets the email. You wrote no code for this. The return value `{:error, reason}` was enough.
 
 ### Where Each Section Goes Deeper
 
@@ -222,7 +228,7 @@ iex> changeset.changes
 }
 ```
 
-The result is an Ecto changeset for the row. Only `Oban.insert/2` writes it. The options of `use` are the defaults of the worker, and the second argument of `new/2` changes them for one job:
+The result is an Ecto changeset: the values for a new row, and the errors that the checks of these values found. Only `Oban.insert/2` writes the row. The options of `use` are the defaults of the worker, and the second argument of `new/2` changes them for one job:
 
 ```elixir
 iex> changeset = Studio.Workers.SendWelcome.new(%{email: "ana@example.com"}, priority: 1, max_attempts: 5)
@@ -230,7 +236,7 @@ iex> {changeset.changes.priority, changeset.changes.max_attempts}
 {1, 5}
 ```
 
-You can set the queue, the priority, the maximum number of attempts, the time to run (section 10), the tags and the meta.
+You can set the queue, the maximum number of attempts, the time to run (section 10), the priority, the tags and the meta. Priority 0 is the default and runs first, and 9 runs last. The tags are a list of labels. The meta is a map with data about the job that does not belong in its args.
 
 ### The Args Come Back With String Keys
 
@@ -247,6 +253,8 @@ iex> Studio.Repo.reload!(job).args
   "plan" => "yearly"
 }
 ```
+
+A pattern with the key `email:` does not match this map, so each attempt fails with a `FunctionClauseError`.
 
 Each value becomes a JSON value too. The `DateTime` is a string now, and so is the atom `:yearly`. `perform/1` must parse the date again with `DateTime.from_iso8601/1`. A tuple, a pid and a struct without a JSON encoder do not go in at all:
 
@@ -276,22 +284,28 @@ It also checks the options when the module compiles. A queue that is not an atom
 
 ## 4. How the Queue Runs the Job
 
-Step 4 said that a queue process takes the row and starts a process for the job. This section shows how. Two names are necessary for it:
+Step 4 said that a queue process takes the row and starts a process for the job. This section shows how. Four names are necessary for it:
 
 - Oban calls the queue process a **producer**.
 - A **node** is one running copy of your application. An application on three servers has three nodes. Each node has its own producer for each queue, and all producers read the same table.
+- The **leader** is one node that Oban elects for all work that must happen one time, and not on each node.
+- The **stager** is a process of Oban that makes the scheduled jobs and the retries `available` at their time. Every node has one, but only the stager of the leader works.
+
+To write your first jobs, you need these names, the first diagram and [the last part of this section](#each-job-runs-in-its-own-process). You can skip the other parts now, and read them when you want to know how many nodes share one table.
 
 ### From the Insert to `perform/1`
 
-This diagram shows the messages behind step 4, for the same job:
+PostgreSQL can send a short message, a notification, to each connection that asked for it with `LISTEN`. `Oban.Notifiers.Postgres` is a process that holds one such connection. The producer knows its limit and the jobs that run now. The difference is its number of free places.
+
+This diagram shows the messages behind step 4, for the same job. The SQL of point 5 comes after it:
 
 ![The way of one job from the insert to perform/1, as messages between five parts. 1: Oban.insert/2 inserts the job in the table oban_jobs. The row is available. Then it calls pg_notify. 2: PostgreSQL sends the notification to Oban.Notifiers.Postgres on each node. 3: The notifier sends a message to each producer on its node. The message has only the name of the queue, not the job, and only the producer of mailers reacts. 4: The producer waits about 5 ms. 5: The producer fetches from the table with FOR UPDATE SKIP LOCKED, up to its number of free places, and sets the row to executing. 6: PostgreSQL returns the rows, with the worker and the args. 7: The producer starts a new task, and the task calls SendWelcome.perform/1. 8: The task writes the next state of the row, here completed. 9: The task ends, so the producer has a free place and fetches again. Each second, the stager on the leader makes scheduled jobs and retries available at their time, and notifies each queue that has available rows, so a lost notification does not lose the job.](images/insert-to-perform.svg)
 
-`Oban.Notifiers.Postgres` is a process that holds one database connection for notifications. The notification has only the name of the queue. The producer gets the job from the table, with its own fetch.
+The notification has only the name of the queue. The producer gets the job from the table, with its own fetch.
 
 ### The Producer Fetches Rows With One Statement
 
-The producer knows its limit and the jobs that run now. When it fetches, it asks for the difference: a limit of 2 with 1 job that runs asks for 1 row. This is the SQL of a fetch in the queue `mailers`, from the log of the database, with line breaks for this page:
+When the producer fetches, it asks for one row for each free place: a limit of 2 with 1 job that runs asks for 1 row. This is the SQL of a fetch in the queue `mailers`, from the log of the database, with line breaks for this page:
 
 ```sql
 WITH "subset" AS (
@@ -314,7 +328,7 @@ RETURNING o0."id", o0."state", o0."queue", o0."worker", o0."args", ...
 | --- | --- |
 | `WHERE state = 'available' AND queue = $1` | Only jobs that can run now, in this queue |
 | `ORDER BY priority, scheduled_at, id` | Priority 0 first. In one priority, the oldest time first. The index `oban_jobs_state_queue_priority_scheduled_at_id_index` has the same order |
-| `LIMIT $2` | The free places of the producer: its limit minus the jobs that it runs now |
+| `LIMIT $2` | The free places of the producer |
 | `FOR UPDATE SKIP LOCKED` | Locks the selected rows. A second fetch at the same time does not wait for these rows: it skips them and takes the next rows |
 | `UPDATE ... SET state = 'executing'` | Marks the rows in the same statement. When the transaction commits, no other producer sees them as available |
 | `attempt = attempt + 1` | The attempt starts at the fetch, not at the end of the job |
@@ -322,7 +336,7 @@ RETURNING o0."id", o0."state", o0."queue", o0."worker", o0."args", ...
 
 ![Two producers fetch from one table at the same time. The table oban_jobs holds six available rows of one queue, with ids 1 to 6. The producer of node-a has a limit of 2 and no job that runs, so it asks for 2 rows. Its statement locks rows 1 and 2 with FOR UPDATE SKIP LOCKED, and sets them to executing. At the same time, the producer of node-b asks for 2 rows. Rows 1 and 2 are locked, so its statement skips them and takes rows 3 and 4. Rows 5 and 6 stay available. No producer waits for a lock, and no row goes to two producers.](images/skip-locked.svg)
 
-Without `SKIP LOCKED`, the second statement waits until the first transaction ends, and then it finds no available rows in its first places. With `SKIP LOCKED`, many nodes fetch from one table at the same time, and each row goes to one producer only.
+Without `SKIP LOCKED`, the second statement waits until the first transaction ends. Then it finds that the other producer took the rows that it waited for. With `SKIP LOCKED`, many nodes fetch from one table at the same time, and each row goes to one producer only.
 
 ### What Starts a Fetch
 
@@ -336,9 +350,7 @@ The producer does not ask the database in a loop. These events start a fetch:
 | A command | `Oban.resume_queue/2`, `Oban.scale_queue/2` and other functions send a signal |
 | A timer | Each producer refreshes its state about each 60 seconds, and fetches again |
 
-The **stager** is a process of Oban. Every node has one, but only the stager of the leader works. The **leader** is one node that Oban elects for all work that must happen one time for the whole cluster.
-
-The producer waits 5 ms after each event before it fetches, with random jitter. Many events in a short time therefore cause one fetch.
+After each event, the producer waits about 5 ms before it fetches. The exact time is random. Many events in a short time therefore cause one fetch.
 
 <details class="deep">
 <summary>Deep dive: when the notifications do not arrive</summary>
@@ -353,7 +365,7 @@ With PgBouncer, use `notifier: Oban.Notifiers.PG`. It sends the notifications be
 
 ### Each Job Runs in Its Own Process
 
-For each row that the fetch returns, the producer starts a task under the `Task.Supervisor` of the queue. The task does this work:
+For each row that the fetch returns, the producer starts a task, which is a process that runs one function and then ends. The `Task.Supervisor` of the queue holds these tasks. A supervisor is a process that starts other processes, and stops them when the application stops. Each task does this work:
 
 1. It sends the telemetry event `[:oban, :job, :start]`.
 2. It finds the module from the string in `worker`, with `Oban.Worker.from_string/1`.
@@ -395,7 +407,7 @@ end
 
 `reminder/1` builds the second job with a later time. `Repo.transact/2` commits when the function returns `{:ok, value}`, and rolls back when it returns `{:error, reason}`. `Oban.insert/2` runs in the same process and with the same repo, so it uses the connection of this transaction. The [Ecto tutorial](../ecto/index.md#a-transaction-belongs-to-one-process) explains why.
 
-After a good booking, all three rows exist:
+This example and the next ones run in a test. Each one starts with empty tables, and no queue runs in the test (section 12). The jobs therefore stay as `book/1` wrote them. After a good booking, all three rows exist:
 
 ```elixir
 iex> {:ok, booking} =
@@ -433,7 +445,7 @@ The jobs hold only the id of the booking. Each worker reads the booking when it 
 
 ### A Broker Is a Second System
 
-With a broker, the data and the job go to two systems, and no transaction covers both. A crash between the two writes leaves one of them without the other:
+A broker is a system that takes jobs and gives them to workers, such as Redis or RabbitMQ. With a broker, the data and the job go to two systems, and no transaction covers both. A crash between the two writes leaves one of them without the other:
 
 ![Three ways to save a booking and its job, each with the place of a crash. Top: a broker after the commit. The code commits the booking to PostgreSQL, then sends the job to Redis. A crash after the commit and before the send leaves a booking that nobody charges. Middle: a broker before the commit. The code sends the job, then commits. A worker can run the job before the commit and find no booking, and a rollback leaves a job for a booking that does not exist. Bottom: Oban. The code inserts the booking and the job row in one PostgreSQL transaction. A crash before the commit removes both, and after the commit both exist. The producer cannot see the job row before the commit.](images/one-transaction.svg)
 
@@ -447,7 +459,7 @@ Without a transaction, as in step 3, the insert commits first and the notificati
 
 ### Other Ways to Insert
 
-`Oban.insert/4` adds a job to an `Ecto.Multi`. The function form gets the results of the steps before it. Here, `booking_attrs/0` returns a map for `book/1`:
+An `Ecto.Multi` is a list of steps with names, and `Repo.transaction/1` runs all steps in one transaction. `Oban.insert/4` adds a job as one more step. The function form gets the results of the steps before it. Here, `booking_attrs/0` returns a map for `book/1`:
 
 ```elixir
 Ecto.Multi.new()
@@ -473,7 +485,7 @@ end)
 
 ### The Worker That Charges a Card
 
-`Studio.Gateway` stands in for a payment service. Its function `charge/3` gets the card, the amount and a key, and returns `{:ok, charge_id}` or an error. This is the first part of the worker:
+`Studio.Gateway` stands in for a payment service. Its function `charge/3` gets the card, the amount and a key, and returns `{:ok, charge_id}` or an error. The key prevents a second charge for the same booking (section 8). This is the first part of the worker:
 
 ```elixir
 defmodule Studio.Workers.ChargeCard do
@@ -534,7 +546,7 @@ Sometimes the gateway does not answer in time. The next attempt can work, so the
 defp finish({:error, :timeout}, _booking), do: {:error, :gateway_timeout}
 ```
 
-The card `"card_flaky"` makes the gateway time out. In a test, `Oban.drain_queue/1` runs the jobs of a queue at once, so you can look at the row after one attempt:
+With the card `"card_flaky"`, the first two calls to the gateway time out. In a test, `Oban.drain_queue/1` runs the jobs of a queue at once, so you can look at the row after one attempt:
 
 ```elixir
 iex> {:ok, _booking} =
@@ -614,7 +626,7 @@ A snooze is not an error. The row gets no error, and Oban gives back the attempt
 
 ### All Return Values
 
-The table shows the row after the first attempt of a job with `max_attempts: 3`. Each line comes from a run in a real queue:
+The table shows the row after the first attempt of a job with `max_attempts: 3`, or `max_attempts: 1` for the line of the last attempt. Each line comes from a run in a real queue:
 
 | `perform/1` returns | State | `attempt` | Next run | Added to `errors` |
 | --- | --- | --- | --- | --- |
@@ -664,7 +676,7 @@ Oban starts a timer with `:timer.exit_after/2`. When the time ends, the timer se
 
 This diagram puts the parts together. It shows one booking with the four answers of the gateway:
 
-![The flow of one booking. Studio.Bookings.book/1 runs one transaction. The transaction inserts a row in bookings, a ChargeCard job in the queue payments, and a SendReminder job in the queue mailers, scheduled two hours before the class. After the commit, the producer of the queue payments fetches the ChargeCard job, and the job calls Studio.Gateway.charge/3 with the idempotency key booking-ID. When the gateway pays, Studio.Bookings.mark_paid/2 runs one more transaction: it sets the booking to paid and inserts a SendReceipt job. When the card is declined, the job sets the booking to declined and returns cancel. At the scheduled time, the SendReminder job checks the status of the booking and sends the email, or cancels itself for a cancelled booking.](images/booking-flow.svg)
+![The flow of one booking. Studio.Bookings.book/1 runs one transaction. The transaction inserts a row in bookings, a ChargeCard job in the queue payments, and a SendReminder job in the queue mailers, scheduled two hours before the class. After the commit, the producer of the queue payments fetches the ChargeCard job, and the job calls Studio.Gateway.charge/3 with the idempotency key booking-ID. When the gateway pays, Studio.Bookings.mark_paid/2 runs one more transaction: it sets the booking to paid and inserts a SendReceipt job. When the card is declined, the job sets the booking to declined and returns cancel. After a timeout, the job returns an error and runs again after the backoff. When the gateway is busy, the job returns a snooze of 30 seconds. At the scheduled time, the SendReminder job checks the status of the booking and sends the email, or cancels itself for a cancelled booking.](images/booking-flow.svg)
 
 ## 7. Retries and Backoff
 
@@ -826,20 +838,22 @@ After its last attempt, a job becomes `discarded`. If each attempt of `ChargeCar
 
 ### What Happens When a Node Stops
 
-The parts above looked at the work of one job. Now look at the server that stops. The usual reason is a deploy, which stops each node. The node gets `SIGTERM`, and the application stops its supervision tree. Each queue has three children: the task supervisor, the producer and the watchman. A supervisor stops its children in the reverse order of their start, so the watchman stops first:
+The parts above looked at the work of one job. Now look at the server that stops. The usual reason is a deploy, which stops each node. The node gets `SIGTERM`, and the application stops its processes. Each queue has three: the supervisor of its tasks, the producer and the watchman. The watchman has work only at this moment. A supervisor stops its processes in the reverse order of their start. The watchman started last, so its stop comes first. The stop has these steps:
 
-1. The producer stops to fetch.
+1. The watchman tells the producer to fetch no more jobs.
 2. The watchman waits for the jobs that still run, up to `shutdown_grace_period`. The default is 15 seconds.
 3. A job that ends in that time writes its state as usual.
 4. When the time ends, the supervisor stops the processes of the jobs that still run. Their rows stay `executing`, with `attempted_by` set to the stopped node.
 
-A crash of the host, `kill -9` and an out-of-memory kill skip steps 1 to 3. Each job that ran at that moment stays `executing`.
+A crash of the host, `kill -9` and an out-of-memory kill skip steps 1 to 3. Each job that ran at that moment stays `executing`. Oban calls such a row an orphan: its state is `executing`, but no process works on it.
 
-![A timeline of one job across a stop of its node. At 0 s, node-b fetches the job: state executing, attempt 1, attempted_by node-b. At 2 s, the deploy stops node-b. Its producer stops to fetch, and the watchman waits for the job during the grace period of 15 seconds. The job needs more time, so at 17 s the supervisor stops the process of the job, and the row stays executing. No process works on the row now. Lifeline on the leader, node-a, runs each minute. When attempted_at is older than rescue_after, Lifeline sets the row to available. node-a fetches it: executing, attempt 2, attempted_by node-a. The job starts again from the beginning, so each step of the job that ran in attempt 1 runs a second time.](images/node-stop.svg)
+This diagram shows the steps for one job. At the end, the service `Oban.Lifeline` makes the orphan available again, because its attempt started longer ago than the time in `rescue_after`:
+
+![A timeline of one job across a stop of its node. At 0 s, node-b fetches the job: state executing, attempt 1, attempted_by node-b. At 2 s, the deploy stops node-b. Its producer fetches no more jobs, and the watchman waits for the job during the grace period of 15 seconds. The job needs more time, so at 17 s the supervisor stops the process of the job, and the row stays executing. No process works on the row now. Lifeline on the leader, node-a, runs each minute. When attempted_at is older than rescue_after, Lifeline sets the row to available. node-a fetches it: executing, attempt 2, attempted_by node-a. The job starts again from the beginning, so each step of the job that ran in attempt 1 runs a second time.](images/node-stop.svg)
 
 ### Lifeline Makes an Orphan Available Again
 
-Oban calls a row that stays `executing` with no process an orphan. The service `Oban.Lifeline` runs each minute on the leader. It sets each `executing` row with an `attempted_at` older than `rescue_after` to `available`, or to `discarded` when the job has no attempts left. A producer then fetches the row, and the job runs again from the start.
+`Oban.Lifeline` runs each minute on the leader. It sets each `executing` row with an `attempted_at` older than `rescue_after` to `available`, or to `discarded` when the job has no attempts left. A producer then fetches the row, and the job runs again from the start.
 
 Lifeline does not ask the node of the job. It only compares times. The open-source Oban does not start Lifeline unless the config has the key `lifeline`:
 
@@ -899,9 +913,9 @@ The second insert returns `{:ok, job}`, not an error. The job is the row that al
 
 ### How the Basic Engine Checks
 
-The Basic engine is the engine for PostgreSQL. For a unique job, `Oban.insert/2` does this work in one transaction:
+An engine is the part of Oban that writes the SQL for one kind of database. The Basic engine is the one for PostgreSQL. For a unique job, `Oban.insert/2` does this work in one transaction:
 
-1. `SELECT pg_try_advisory_xact_lock(key)`, with a key from the unique values.
+1. `SELECT pg_try_advisory_xact_lock(key)`, with a key from the unique values. This is a lock on a number, not on a row. The transaction holds it until its end.
 2. If another transaction holds the lock, it returns at once with `conflict?: true` and a job that has no id. It inserts nothing.
 3. Else, it selects one row with the same values, in the states, in the period.
 4. If it finds a row, it returns that row with `conflict?: true`. Else, it inserts the new row.
@@ -1023,7 +1037,7 @@ cron: [crontab: [{"0 6 * * *", Studio.Workers.DailyReport}]]
 | A cron job is a normal job | It retries, it can run two times, and it gets the backoff of its worker |
 | `scheduled_at` moves at each retry | `DailyReport` uses `inserted_at`, the time of the cron insert, to choose its day |
 
-Celery beat is one extra process, and you must run exactly one beat. With Oban, each node runs `Oban.Cron`, and the election in `oban_peers` gives one leader. The leader can change when a node stops, and the next leader continues at the next minute.
+Celery beat is one extra process, and you must run exactly one beat. With Oban, each node runs `Oban.Cron`, and the election in `oban_peers`, a second table of Oban, gives one leader. The leader can change when a node stops, and the next leader continues at the next minute.
 
 ## 11. Queues, Limits and the Database Pool
 
@@ -1061,7 +1075,7 @@ Inside one queue, `priority` orders the jobs: 0 first, 9 last. A steady flow of 
 
 ### Each Running Job Can Use a Connection
 
-A job that runs a query takes a connection from the pool of the repo for the time of the query. A job that calls `Repo.transact/2` keeps the connection for the whole transaction. The web requests of the same node use the same pool. `Studio` has limits of 2, 5 and 1, so up to 8 jobs on each node, and a pool of 10. Oban also uses the pool for each fetch, each acknowledgement, the stager, the Pruner and Lifeline. The notifier opens one more connection of its own, outside the pool.
+A job that runs a query takes a connection from the pool of the repo for the time of the query. A job that calls `Repo.transact/2` keeps the connection for the whole transaction. The web requests of the same node use the same pool. `Studio` has limits of 2, 5 and 1, so up to 8 jobs on each node, and a pool of 10. Oban also uses the pool for each fetch, each update at the end of a job, the stager, the Pruner and Lifeline. The notifier opens one more connection of its own, outside the pool.
 
 When the sum of the limits is near the size of the pool, the jobs and the requests wait for connections. The [Ecto tutorial](../ecto/index.md#when-all-connections-are-busy) shows what a caller does when all connections are busy.
 
@@ -1090,7 +1104,7 @@ The test config sets `testing: :manual`:
 config :studio, Oban, testing: :manual
 ```
 
-In manual mode, Oban starts no queues, no stager and no services. `Oban.insert/2` still writes the row in the database, inside the transaction of the SQL sandbox. A test then checks the rows, or runs the jobs by itself. `use Oban.Testing, repo: Studio.Repo` imports the helpers. The function `booking_attrs/1` of these tests returns the map for `book/1`:
+In manual mode, Oban starts no queues, no stager and no services. `Oban.insert/2` still writes the row in the database. A test then checks the rows, or runs the jobs by itself. The SQL sandbox of Ecto runs each test in one transaction and rolls it back at the end, so the next test starts with empty tables. `use Oban.Testing, repo: Studio.Repo` imports the helpers. The function `booking_attrs/1` of these tests returns the map for `book/1`:
 
 ```elixir
 test "a booking enqueues a charge now and a reminder two hours before the class" do
@@ -1117,7 +1131,7 @@ end
 | `perform_job/3` | Builds a job with the args as JSON, calls `perform/1`, and fails the test on a return value that is not valid |
 | `Oban.drain_queue/1` | Runs the available jobs of one queue in the test process, and writes their states |
 
-`perform_job/3` converts the args to JSON and back, as a real run does. A test with atom keys in the args therefore finds the bug of section 3. It also fails the test when `perform/1` returns `nil` or `:error`, the trap of section 6.
+`perform_job/3` converts the args to JSON and back, as a real run does. A pattern with atom keys, the mistake of section 3, therefore fails in the test too. `perform_job/3` also fails the test when `perform/1` returns `nil` or `:error`, the trap of section 6.
 
 ### Inline Mode
 
@@ -1158,7 +1172,9 @@ Oban 2.24 gives `pruner`, `lifeline`, `cron` and `reindexer` their own keys. Old
 
 ### The Processes That Oban Starts
 
-You know most of these processes from the sections before. The child `{Oban, opts}` of step 1 is their supervisor:
+You know most of these processes from the sections before. `Oban.Queues` starts the queues of the config. `Oban.Nursery`, `Oban.Harbor`, `DynamicSupervisor` and `Oban.Queues.Supervisor` only hold other processes: they are supervisors. The child `{Oban, opts}` of step 1 is the supervisor at the top.
+
+A supervisor starts a process again when it crashed. Its strategy says which other processes it starts again too: none with `one_for_one`, all with `one_for_all`, and the processes that started later with `rest_for_one`.
 
 ![The supervision tree of Oban in the application Studio. Studio.Supervisor has two children: Studio.Repo with its pool of connections, and the Oban supervisor. The Oban supervisor, with the strategy one_for_one, has five children. Oban.Notifiers.Postgres holds one connection with LISTEN, and gets the notifications about new jobs. Oban.Peers.Database elects one leader for the cluster in the table oban_peers. Oban.Sonar checks that the notifications reach the other nodes. Oban.Nursery holds Oban.Queues and a DynamicSupervisor with one Oban.Queues.Supervisor for each queue: payments, mailers and reports. Each queue supervisor, with the strategy one_for_all, has three children: a Task.Supervisor that runs each job in its own process, the Oban.Queues.Producer that fetches the jobs, and the Oban.Queues.Watchman that waits at shutdown for the jobs that still run. Oban.Harbor holds the services: Oban.Stager, Oban.Cron, Oban.Pruner and Oban.Lifeline. The stager, Cron, Pruner and Lifeline do their work only on the leader.](images/oban-tree.svg)
 

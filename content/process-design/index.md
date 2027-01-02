@@ -41,18 +41,18 @@ The code runs with Elixir 1.20.4 and Erlang/OTP 29.
 
 ### Code That Runs, With Its Own Memory
 
-All Elixir code runs in a process. A process is a part of the BEAM, the virtual machine that runs Elixir. It is not a process of the operating system, and it is much smaller: a new process uses about 2.6 KB of memory. One computer can have hundreds of thousands of them, and the BEAM divides the time of all the processors between them.
+All Elixir code runs in a process. A process is a part of the BEAM, the virtual machine that runs Elixir. It is not a process of the operating system, and it is much smaller: a new process uses about 2.6 KB of memory. So one computer can have hundreds of thousands of them, and the BEAM divides the time of all the processors between them.
 
 Two rules separate the processes:
 
 - A process has its own memory. No other process can read or change it.
-- Processes work together with messages. A message is a copy of some data. It waits in the **mailbox** of the receiver until the receiver takes it.
+- So processes work together with messages. A message is a copy of some data, and it waits in the **mailbox** of the receiver until the receiver takes it.
 
-A module is not a process. A module is a group of functions, and a function runs in the process that calls it. When your code calls `String.upcase("a")`, no other process does anything.
+A module is not a process. A module is a group of functions, and a function runs in the process that calls it. So when your code calls `String.upcase("a")`, no other process does anything.
 
 ### A Process That Keeps a Number
 
-A shop gives each order a number: 1, 2, 3 and so on. Two orders must never get the same number. This module starts a process that keeps the next number:
+A shop gives each order a number: 1, 2, 3 and so on. Two orders must never get the same number, so one process keeps the next number and gives it out:
 
 ```elixir
 defmodule OrderNumbers do
@@ -109,9 +109,11 @@ Without the server, each caller does its work in its own process, with a plain f
 
 Start a process when you need something from the left column. In all other cases, a module of functions does the same work without the costs of the right column. The structure of the code is not a reason. Modules and functions give the code its structure, and a process is a part of the run time.
 
+The order numbers were an easy case, because the shop needs the state and also the queue. Other code needs the state, but its callers must not wait for each other.
+
 ## 2. One Service From Start to End
 
-`Exchange` is a service that converts money from one currency to another. Each user can do 100 conversions in one minute. This section builds this limit in four steps: the rule, a process that keeps the counts, a request, and a test with many users at the same moment.
+`Exchange` is such a case: a service that converts money from one currency to another. Each user can do 100 conversions in one minute. This section builds this limit in four steps: the rule, a process that keeps the counts, a request, and a test with many users at the same moment.
 
 The code is in a Mix project that `mix new exchange --sup` makes. From section 4, some examples need processes that run already. Section 9 shows the code that starts them.
 
@@ -243,9 +245,11 @@ The rule is correct and the code is simple, but the design does not fit this loa
 
 Section 9 puts all the processes into one tree. Section 10 shows when code needs no process.
 
+In the test with 500 users, 265 callers got no reply, but the server was busy for 10 seconds.
+
 ## 3. One Server Makes All Callers Wait in One Queue
 
-Section 2 ended with 265 callers that got no reply. This section shows what happened in the server during these 10 seconds, and how to see it in a program that runs.
+This section shows what happened in the server during these 10 seconds, and how to see it in a program that runs.
 
 ### The Wait Grows With Each Caller
 
@@ -334,7 +338,7 @@ Partitions fit when the state of each key is small and independent, and when the
 
 ## 5. One Process for Each User
 
-With eight partitions, a slow read for one user still blocks the other users of the same partition. This section goes one step further: each user gets a process, and so a queue of their own. The code needs two new things. A request must find the process of its user, and something must start this process at the first request.
+This section goes one step further than the partitions: each user gets a process, and so a queue of their own. The code needs two new things. A request must find the process of its user, and something must start this process at the first request.
 
 ### Find the Process, or Start It
 
@@ -645,9 +649,11 @@ In the first design, the last reply came just before the other 265 callers exite
 
 For a counter, the ETS table is the best design here: it is fast, and it needs no process for each user. A process for each user is better when a user needs more than a counter.
 
+The limit is complete and fast now. But `Exchange` still cannot convert money, because it has no rates. They come from an outside service on the network, and each fetch is slow.
+
 ### :persistent_term for Data That Almost Never Changes
 
-The limit is complete now. The rest of this section shows two more stores and compares all of them. You can skip it, and come back when you must choose a place for shared data.
+Section 7 gets the rates. The rest of this section shows two more stores and compares all of them. You can skip it, and come back when you must choose a place for shared data.
 
 ETS is not the only place that processes share. `:persistent_term` is one more store for all processes of the BEAM, for values that you almost never change. A read copies nothing. Two reads of one key give the same term, a value of any type, at one place in memory. Two ETS lookups give two copies. A read took about 16 ns, against about 35 ns for an ETS lookup.
 
@@ -691,7 +697,7 @@ An `Agent` is a GenServer with a general API. It has the same queue, so it is no
 
 ## 7. Slow Work Inside a Server Blocks Each Caller
 
-The limit is fast now. To convert money, the service also needs the rates, and they come from an outside service on the network. The requests share the rates, and a fetch is slow. So the same problem comes back in a second place. This section solves it in two ways, and then completes the request.
+All requests share the rates, and a fetch from the outside service is slow. So the problem of the first server comes back in a second place. This section solves it in two ways, and then completes the request.
 
 ### A Fetch Inside handle_call/3
 
@@ -853,9 +859,11 @@ iex> Exchange.convert("ann", {"EUR", "XXX"}, 10_000)
 
 `LimitTable` and `RateTable` are still processes, but for other reasons than at the start: each one owns a table, and each one starts its work on a timer, not on a call.
 
+The request is fast, but the service keeps no record of it. After a conversion, nobody can see who converted which amount.
+
 ## 8. Backpressure: Make the Sender Wait
 
-The service must also write each conversion to a log, and the write is slow. It is natural to send the entry and continue, because the request then does not wait for the log. This section shows what happens when the senders are faster than the server that gets their messages. Then it adds the log to `Exchange.convert/3`.
+The service must write each conversion to a log, and this write is slow. It is natural to send the entry and continue, because the request then does not wait for the log. This section shows what happens when the senders are faster than the server that gets their messages. Then it adds the log to `Exchange.convert/3`.
 
 ### A Cast Does Not Wait
 
@@ -933,6 +941,8 @@ iex> [50, 100, 400]
 ```
 
 For a pipeline of many stages, use the GenStage or Broadway libraries. In GenStage, each consumer asks for a number of events, and the producer sends at most that number. Broadway builds on GenStage, and reads from queues such as Amazon SQS, RabbitMQ and Kafka.
+
+Each part of `Exchange` is ready now, but nothing starts the processes yet. Their order matters: a request that comes before `RateTable` has its rates gets an error.
 
 ## 9. The Supervision Tree Is Part of the Design
 
@@ -1018,9 +1028,11 @@ Choose the place of each state by what a crash can lose. A cache that you can fe
 
 By default, a supervisor allows 3 restarts in 5 seconds. After more restarts, it stops too, and its own supervisor reacts. The tutorial on Elixir [explains this limit](../elixir/index.md#supervisor).
 
+Each process in the tree needs these decisions: its place in the order, its restarts, and what a crash can lose. This work is worth it only for a process that has a reason.
+
 ## 10. When a Module Is Enough
 
-Each process of `Exchange` has a reason: it keeps a state, owns a table, runs a timer, or does work at the same time as other work. This section shows a process with no reason, and what it costs. Then it gives the questions that find the reason.
+In `Exchange`, each process has a reason: it keeps a state, owns a table, runs a timer, or does work at the same time as other work. This section shows a process with no reason, and what it costs. Then it gives the questions that find the reason.
 
 ### A Class Becomes a Process
 

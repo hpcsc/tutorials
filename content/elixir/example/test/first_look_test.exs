@@ -18,7 +18,8 @@ defmodule FirstLookTest do
         capture_log(fn ->
           {pid, ref} = spawn_monitor(fn -> raise "no connection" end)
           assert_receive {:DOWN, ^ref, :process, ^pid, {%RuntimeError{}, _stack}}, 1_000
-          Process.sleep(50)
+          # The logger writes the line after the exit. On a busy computer, this took up to 100 ms.
+          Process.sleep(500)
         end)
 
       assert log =~ "raised an exception\n** (RuntimeError) no connection"

@@ -38,16 +38,16 @@ The code runs with Elixir 1.20.4, Erlang/OTP 29, Phoenix 1.8.17 and Ecto 3.15.0.
 
 ### Two Kinds of Steps
 
-A visitor signs up with an email address. The application does four things:
+A visitor signs up with an email address. The application then does four things:
 
 1. It cleans the address: no spaces at the ends, and no capital letters.
 2. It checks the address.
 3. It saves the user in the database.
 4. It sends a welcome email.
 
-These steps are of two kinds. Steps 1 and 2 only calculate: data goes in, and new data comes out. Steps 3 and 4 change something outside the program. The database has a new row, and a person has a new email. Such a change is a **side effect**.
+These steps are of two kinds. Steps 1 and 2 only calculate: data goes in, and new data comes out. But steps 3 and 4 change something outside the program: after them, the database has a new row, and a person has a new email. Such a change is a **side effect**.
 
-A function is **pure** when it has no side effect, and when its result depends only on its arguments. Functional thinking keeps the two kinds of steps apart. Most of the program is pure functions, and the side effects stay in a few places:
+A function is **pure** when it has no side effect, and when its result depends only on its arguments. Functional thinking keeps the two kinds of steps apart, so most of the program is pure functions, and the side effects stay in a few places:
 
 ![A sign-up form sends an email address. The pure functions clean/1 and check/1 return new data and change nothing else. Then the function save/1 writes a row, and send_welcome/1 sends an email. In a second sign-up, check/1 returns an error, so no side effect happens.](steps/sign-up.svg)
 
@@ -71,7 +71,7 @@ defmodule SignUp do
 end
 ```
 
-`clean/1` returns a new map. The map that you gave to it stays the same:
+`clean/1` returns a new map, and the map that you gave to it stays the same:
 
 ```elixir
 iex> params = %{"email" => " Ann@Example.com "}
@@ -81,7 +81,7 @@ iex> params
 %{"email" => " Ann@Example.com "}
 ```
 
-A third function of the module joins the pure steps with the side effects:
+These two functions save nothing and send nothing. So a third function of the module joins them with the side effects:
 
 ```elixir
 def register(params) do
@@ -104,7 +104,7 @@ iex> SignUp.register(%{"email" => "ann"})
 
 To stay small, this `register/1` does not look at the result of `Accounts.save/1`. Section 9 shows a version that does.
 
-This gives you three things:
+Because the pure steps and the side effects are apart, you get three things:
 
 - **Short tests.** A test of `clean/1` or `check/1` is one call and one comparison. It needs no database and no mail server.
 - **No hidden work.** You read `register/1` from top to bottom, and you see each side effect.
@@ -112,7 +112,7 @@ This gives you three things:
 
 ### The Same Sign-Up as an Object
 
-In Rails, the web framework of Ruby, a user is an object. Its class holds the data, the rules and the side effects:
+Rails, the web framework of Ruby, does not keep the two kinds apart. There, a user is an object, and its class holds the data, the rules and the side effects:
 
 ```ruby
 class User < ApplicationRecord
@@ -124,11 +124,11 @@ end
 User.new(email: " Ann@Example.com ").save
 ```
 
-The last line has one call, `save`. This call cleans the address, checks it, writes the row and puts the email into a job queue. Rails runs the blocks after `before_validation` and `after_create_commit` by itself, each at a fixed moment. Such a block is a **callback**.
+The last line has one call, `save`, but this call does all four steps. It cleans the address, checks it, writes the row and puts the email into a job queue. This works because Rails runs the blocks after `before_validation` and `after_create_commit` by itself, each at a fixed moment. Such a block is a **callback**.
 
-The class is short, and no caller can forget a step. The cost is that the line with `save` does not show the email. An import of old users also sends a welcome email to each of them, unless the author of the import knows about the callback.
+The class is short, and no caller can forget a step. But the line with `save` does not show the email. An import of old users therefore also sends a welcome email to each of them, unless the author of the import knows about the callback.
 
-Rails puts the work of a user into one place and runs it for you. In Elixir, you write each step as a call.
+So Rails puts the work of a user into one place and runs it for you, and in Elixir you write each step as a call.
 
 ### The Words That Come Back
 
@@ -156,9 +156,11 @@ The module `SignUp` already holds the main ideas of this tutorial. Each of the n
 | `register/1` returned the error | Which errors do you handle, and which not? | Section 8 |
 | `Accounts` and `Mailer` were other modules | Where does each module go in a project? | Section 9 |
 
+After `clean/1` ran, `params` was still the old map. But `register/1` also gives the user to `Accounts` and `Mailer`, and its code does not show what these modules do with the map.
+
 ## 2. Data Does Not Change
 
-After `clean/1` ran, `params` was still the old map. This was not a property of `clean/1`. It is true for all data in Elixir.
+They cannot change it. In Elixir, no function can change the data that it gets, so this is not a property of `clean/1`.
 
 ### A Change Makes a New Value
 
@@ -195,13 +197,15 @@ It also makes work at the same time safe. Two parts of a program can read the sa
 
 A new value does not copy everything. It shares the parts that are the same with the old value. For example, a map with 100,000 numbers uses about 3 MB of memory. A second map with one changed entry needs only about 600 bytes more.
 
+A map stays as it is, but it also accepts each key. In the sign-up, the user was a plain map. A user with the wrong key `"emial"` is a correct map too, so the mistake makes an error only when other code looks for `"email"`.
+
 ## 3. Data and Functions Are Separate
 
-Data that never changes can be simple: it needs no methods that protect it. In the sign-up, the user was a plain map, and the functions were in a module. This section shows the usual form of this idea, and compares it with the class of Rails.
+Elixir has a better form for a user: a struct, with a fixed set of fields. Its data never changes, so it needs no methods that protect it. This section shows where the functions of a struct are, and compares this with the class of Rails.
 
 ### A Struct Has No Methods
 
-A struct holds data. The functions for it are in a module, and they get the struct as an argument:
+A struct holds data, and a field that is not in its list is an error when the code compiles. The functions for the struct are in a module, and they get the struct as an argument:
 
 ```elixir
 defmodule User do
@@ -237,9 +241,11 @@ When you look for the place where an application writes data, you look for calls
 
 The separation also changes the tests. A Rails model reads the names of its fields from the table, so `User.new` needs a database. An Ecto schema lists the fields in the code, so a test of the rules needs no database.
 
+The separation also has a cost. A struct has no methods, so you cannot write `user.clean.check`. In normal calls, `check(clean(user))`, the last step comes first.
+
 ## 4. A Pipeline Shows the Steps
 
-When functions are separate from the data, something must join them. `register/1` did this with `|>`.
+`register/1` did not have this problem. It joined its steps with `|>`, and they stood in the order in which they run.
 
 ### The Pipe Operator
 
@@ -282,9 +288,11 @@ A typical pipeline in Phoenix has pure steps first, and one side effect at the e
 
 The first two lines make data. Only the last line talks to the database.
 
+A pipeline gives each result to the next function, also when this result is an error. But `SignUp.check/1` has two results, and only one of them can go to `Accounts.save/1`.
+
 ## 5. Patterns Select the Code
 
-A pipeline is one straight way. But `check/1` had two results, and `register/1` had to choose. It used a pattern, `{:ok, user}`.
+So `register/1` had to choose between the two results. It did this with a pattern, `{:ok, user}`.
 
 ### One Clause for Each Shape
 
@@ -316,13 +324,35 @@ Ruby also has patterns, with `case ... in`. In Elixir, patterns are the usual wa
 
 `message(:error)` matches none of the three clauses. Elixir then raises a `FunctionClauseError` and does not continue with wrong data. In most cases, the compiler does not warn you about a missing clause. Write a last clause for all other values only when you know a good answer for them.
 
+With pipelines and patterns, you can now handle each result of `check/1`. But it has one rule only, and a real form has more fields and more rules.
+
 ## 6. Validation Returns Data
 
-Now the parts come together. `check/1` had one rule and returned one error. A real form has more fields and more rules, and the page must show all errors at once.
+The sign-up form gets a second field, the name. The simple way is one function for each rule, joined with `with` as in `register/1`:
+
+```elixir
+def check_form(params) do
+  with {:ok, params} <- check_name(params) do
+    check(params)
+  end
+end
+
+def check_name(%{"name" => ""}), do: {:error, "the name is empty"}
+def check_name(params), do: {:ok, params}
+```
+
+A visitor then sends an empty name and an email without an `@`:
+
+```elixir
+iex> SignUp.check_form(%{"name" => "", "email" => "ann"})
+{:error, "the name is empty"}
+```
+
+The form has two errors, but the visitor sees only the first one, because `with` stops there. They correct the name, send the form again, and only then see the second error. The page must show all errors at once, so each rule must add its error to one result.
 
 ### The Changeset
 
-Ecto, the database library from section 3, has a struct for this work: the **changeset**. It holds the old data, the changes and the errors:
+Ecto, the database library from section 3, has a struct for this result: the **changeset**. It holds the old data, the changes and the errors:
 
 ```elixir
 defmodule Shop.Accounts.User do
@@ -386,9 +416,11 @@ The caller selects the rules with the name of the function. In Rails, the rules 
 
 Some rules need the database. Only the database knows if another user already has the same email. For this rule, Ecto uses a unique index. `Repo.insert/1` gets the error of the index and puts it into the changeset, next to the other errors. The [Ecto tutorial](../ecto/index.md#4-changesets-check-a-change-before-the-write) shows how.
 
+The form is a map in all these examples, and the answer is a value. A browser sends no map: it sends an HTTP request, and it waits for a response.
+
 ## 7. A Web Request Is Data
 
-Until now, the data of the form was simply there. In an application, it arrives in a web request, and the answer goes back in a response. Phoenix treats both as data too.
+Phoenix makes data from both, the request and the response. So you can work with them as with the map of the form.
 
 ### A Chain of Functions From Conn to Conn
 
@@ -456,9 +488,11 @@ Rails does the same work with Rack middleware and with `before_action`, a callba
 
 Not every plug is pure. `json/2` in the function above sends the response, and that is a side effect. The function also reads the configuration, so its result does not depend only on its arguments.
 
+A missing key and a wrong address have one thing in common: the code knows the answer, a 401 or an error for the page. For a network that fails, it knows no such answer.
+
 ## 8. Expected Errors Are Values, and Other Errors Stop a Process
 
-The sign-up returned an error for a wrong address. Other things can go wrong too, for example a network that fails. This section shows which errors your code handles, and what happens with the rest.
+This section shows which of these errors your code handles, and what happens with the rest.
 
 ### An Error That You Expect
 
@@ -477,7 +511,25 @@ This function is an action of a controller, the module that answers a request. A
 
 ### An Error That You Do Not Expect
 
-Some errors have no good answer in the code. This function needs a label from the service of a carrier:
+Some errors have no good answer in the code. A shop sends its orders with a carrier, and the service of the carrier makes the label for each parcel. The simple way handles an error of this service as an expected one:
+
+```elixir
+def ship(order) do
+  case Carrier.create_label(order) do
+    {:ok, label} -> label
+    {:error, _reason} -> nil
+  end
+end
+```
+
+When the network fails, `create_label/1` returns `{:error, :timeout}`, and `ship/1` returns this:
+
+```elixir
+iex> ship(order)
+nil
+```
+
+Nothing stops, so the program continues with an order that has no label. The error shows only later, in code that needs the label, and the reason `:timeout` is lost. This function does not hide the error:
 
 ```elixir
 def ship(order) do
@@ -486,7 +538,7 @@ def ship(order) do
 end
 ```
 
-When the service returns `{:error, :timeout}`, the pattern `{:ok, label}` does not match, and Elixir raises an error. The function does not catch it. Elixir programmers call this rule "let it crash": do not write code for an error that you cannot correct at that place.
+For `{:error, :timeout}`, the pattern `{:ok, label}` does not match, and Elixir raises an error at this line. The function does not catch it. Elixir programmers call this rule "let it crash": do not write code for an error that you cannot correct at that place.
 
 The rule is safe because of **processes**. A process runs code with its own memory, and no other process can read or change that memory. Phoenix runs the requests of each browser connection in a process of their own. After the error, the visitor gets an error page, and that process ends. The other requests continue.
 
@@ -494,9 +546,11 @@ Some processes live longer than one request, for example a process that keeps a 
 
 Rails also answers an unexpected error with an error page. But the threads of a Ruby server share their memory. When an error stops a request in the middle of a change to a shared object, the next request can find that object half changed. Immutable data and separate processes remove this case. The [tutorial on process design](../process-design/index.md) shows when a process is useful.
 
+The action `create` called `Accounts.register/1`, and the code of this function is still missing. The action can also do its work itself: build the changeset, save the user and send the email. But then an API or an import of old users needs a copy of this code.
+
 ## 9. The Folders Keep Side Effects in One Layer
 
-Section 1 kept the pure steps and the side effects apart in one module. A project with a hundred modules needs the same separation. Phoenix does it with two folders.
+So the work of the sign-up must be outside the controller. Section 1 kept the pure steps and the side effects apart in one module, and a project with a hundred modules needs the same separation. Phoenix does it with two folders.
 
 ### Rails Sorts by the Kind of Class
 
@@ -511,11 +565,11 @@ app/
 └── jobs/         background work
 ```
 
-Rails has no fixed place for work that belongs to more than one model, such as an order that changes the stock and sends an email. Many teams add a folder `services/`. Its name, and the form of its classes, are different from project to project.
+Rails has no fixed place for work that belongs to more than one model, such as an order that changes the stock and sends an email. Many teams therefore add a folder `services/`, but its name and the form of its classes are different from project to project.
 
 ### Phoenix Sorts by Layer
 
-`mix phx.new shop` makes two folders for the code:
+Phoenix has a place for this work, because it does not sort by the kind of class. `mix phx.new shop` makes two folders for the code, one for each layer:
 
 ```text
 lib/
@@ -530,7 +584,7 @@ lib/
     └── endpoint.ex       the first module for each request
 ```
 
-The business layer knows nothing about HTTP. A **context** is a module of this layer with the functions of one business area. `register/1` from section 1 now looks like this:
+The business layer knows nothing about HTTP, so its functions get plain data and no conn. A **context** is a module of this layer with the functions of one business area. The sign-up belongs to the accounts, so `register/1` from section 1 is in the context `Shop.Accounts`. It now looks like this:
 
 ```elixir
 defmodule Shop.Accounts do
@@ -552,9 +606,9 @@ All parts of the web layer call the context. In this diagram, one part is a Live
 
 ![Two layers in one Phoenix project. In the web layer, lib/shop_web, two controllers and one LiveView call the same context. In the business layer, lib/shop, the context Shop.Accounts uses the module Accounts.User for the data and the rules, Shop.Repo for the database and Shop.Mailer for emails. No call goes from the business layer back to the web layer.](images/app-structure.svg)
 
-The tests follow the same line. The tests in `test/shop/` call the contexts, with a database and no HTTP. The tests in `test/shop_web/` send a conn through the router and look at the response.
+The tests follow the same line, because the business layer works without HTTP. The tests in `test/shop/` call the contexts, with a database and no HTTP. The tests in `test/shop_web/` send a conn through the router and look at the response.
 
-No rule of Elixir forces you to keep the layers apart. The compiler accepts a controller that calls `Repo`. The generators of Phoenix, such as `mix phx.gen.html`, write code in this form, and your team must continue with it.
+No rule of Elixir forces you to keep the layers apart, so the compiler also accepts a controller that calls `Repo`. The generators of Phoenix, such as `mix phx.gen.html`, write code in this form, but then your team must continue with it.
 
 ## 10. Rails and Phoenix in One Table
 

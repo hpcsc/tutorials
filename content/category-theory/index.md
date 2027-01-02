@@ -14,7 +14,9 @@ The names sound difficult, but the ideas are small. Each pattern has a few rules
 
 <!--more-->
 
-To follow the text, you must be able to read simple Elixir code: lists, maps, tuples such as `{:ok, value}`, and the pipe operator `|>`. The [tutorial on Elixir](../elixir/index.md) explains them. You can skip the links to other tutorials.
+To follow the text, you must be able to read simple Elixir code: lists, maps, tuples such as `{:ok, value}`, functions such as `fn a -> a + 1 end`, and the pipe operator `|>`. The [tutorial on Elixir](../elixir/index.md) explains them. You can skip the links to other tutorials.
+
+The text does not cover monads for other work, such as State and Reader, the use of libraries that add these patterns to Elixir, or proofs of the rules.
 
 The code ran with Elixir 1.20.4 and Erlang/OTP 29.
 
@@ -58,7 +60,7 @@ Values that you can combine in this way are the first pattern. Its name is **mon
 
 ### Change Each Value and Keep the List
 
-The shop adds a fee of 30 cents to each payment:
+The shop adds a fee of 30 cents to each payment. `&(&1 + 30)` is a short form of `fn cents -> cents + 30 end`:
 
 ```elixir
 iex> Enum.map([1250, 300, 450], &(&1 + 30))
@@ -111,12 +113,12 @@ bob,300
 ann,450
 ```
 
-The program returns the total of each customer, here 1700 cents for `ann` and 300 cents for `bob`. When a line is bad, it returns an error. At the end, this is one function with three steps, `Payments.totals/2`. Each step uses a pattern:
+The program returns the total of each customer, here 1700 cents for `ann` and 300 cents for `bob`. When a line is bad, it returns an error. At the end, this is one function, `Payments.totals/2`. The next sections build its parts, and each part uses a pattern:
 
 | The part of the program | The pattern | Where |
 | --- | --- | --- |
 | Combine the payments into one total for each customer | Monoid | Section 2 |
-| Change a value that is inside a container | Functor | Section 3 |
+| Call a function on a value inside a container, such as `{:ok, payments}` | Functor | Section 3 |
 | Read one line of text, which can fail | Monad | Section 4 |
 | Join the three parts | All three | Section 5 |
 
@@ -189,14 +191,14 @@ Two maps of totals give a map of totals, both groupings give the same map, and t
 
 ### Combine a Whole List
 
-The program has a list of payments, not two maps. A payment is a struct with two fields. The module `Payment` starts with these lines:
+The program has a list of payments, not two maps. A payment is a struct, which is a map with a fixed set of fields. The module `Payment` starts with these lines. `@enforce_keys` makes both fields necessary:
 
 ```elixir
 @enforce_keys [:customer, :cents]
 defstruct [:customer, :cents]
 ```
 
-`Totals.of/1` turns each payment into a small map of totals, and then combines these maps one after the other:
+`Totals.of/1` turns each payment into a small map of totals, and then combines these maps one after the other with `Enum.reduce/3`. This function starts with one value, here the empty map. It calls `fn totals, acc` for each element: `totals` is the element, and `acc` is the result until now. The return value is the next `acc`, and the last one is the result:
 
 ```elixir
 def of(payments) do
@@ -244,7 +246,7 @@ def of(payments, chunk_size) do
 end
 ```
 
-`Task.async_stream/2` runs `Totals.of/1` on each chunk in its own process. Then `Enum.reduce/3` combines the totals of the chunks:
+`Task.async_stream/2` runs `Totals.of/1` on each chunk in its own process, and returns `{:ok, totals}` for each chunk. An error is not lost: when one of these processes crashes, the process that called `Totals.of/2` stops too. Then `Enum.reduce/3` combines the totals of the chunks:
 
 ![Six payments from the lines ann,1250, bob,300, ann,450, cy,75, bob,1200 and ann,100. Enum.chunk_every(payments, 2) gives three chunks of two payments. Task.async_stream/2 runs Totals.of/1 on each chunk in its own process, and each process starts from the empty map. The three partial totals are %{"ann" => 1250, "bob" => 300}, %{"ann" => 450, "cy" => 75} and %{"ann" => 100, "bob" => 1200}. Enum.reduce/3 with Totals.combine/2, from the empty map, combines them into %{"ann" => 1800, "bob" => 1500, "cy" => 75}. This is correct because Totals.combine/2 is associative and the empty map changes nothing. Chunk sizes 1, 2, 4 and 6 give the same totals.](images/monoid-chunks.svg)
 
@@ -433,14 +435,14 @@ iex> Result.map({:error, :bad_line}, &Totals.of/1)
 
 ### Each Container Has Its Map Function
 
-A **functor** is a container with a map function that follows two rules. Before the rules, look at the containers. Lists, maps, streams and results are functors:
+A **functor** is a container with a map function that follows two rules. Before the rules, look at the containers. A stream is like a list, but Elixir calculates an element only when code such as `Enum.to_list/1` reads it. Lists, maps, streams and results are functors:
 
 | Container | Map function |
 | --- | --- |
 | A list | `Enum.map/2` |
 | A map | `Map.new(map, fn {key, value} -> {key, f.(value)} end)` |
 | A result | `Result.map/2` |
-| A stream | `Stream.map/2`. The calls run when you read the stream. |
+| A stream | `Stream.map/2`. The calls run when code reads the stream. |
 
 ```elixir
 iex> Map.new(%{"ann" => 1250, "bob" => 300}, fn {key, value} -> {key, value * 2} end)
@@ -457,14 +459,16 @@ In each row, something stays as it was. The **structure** of a container is all 
 | A map | The keys |
 | A result | The tag `:ok` or `:error` |
 
-![Four rows show a value before and after a map. [1, 2, 3] with Enum.map(list, &(&1 * 2)) gives [2, 4, 6]: three values stay in the same order. %{"ann" => 1250, "bob" => 300} with Map.new(map, fn {k, v} -> {k, v * 2} end) gives %{"ann" => 2500, "bob" => 600}: the keys stay. {:ok, 1250} with Result.map(result, &(&1 * 2)) gives {:ok, 2500}: the tag :ok stays. {:error, :not_found} with the same call stays {:error, :not_found}, and the function does not run. A last row in red shows the trap: Enum.map(map, fn {k, v} -> {k, v * 2} end) on the same map gives [{"ann", 2500}, {"bob", 600}], a list. The structure changed, because Enum.map/2 is the map of lists, not of maps.](images/functor-keeps-structure.svg)
+The last row of this diagram shows a frequent mistake, and a later part of this section explains it:
+
+![Four rows show a value before and after the call of a map function. [1, 2, 3] with Enum.map(list, &(&1 * 2)) gives [2, 4, 6]: three values stay in the same order. %{"ann" => 1250, "bob" => 300} with Map.new(map, fn {k, v} -> {k, v * 2} end) gives %{"ann" => 2500, "bob" => 600}: the keys stay. {:ok, 1250} with Result.map(result, &(&1 * 2)) gives {:ok, 2500}: the tag :ok stays. {:error, :not_found} with the same call stays {:error, :not_found}, and the function does not run. A last row in red shows the trap: Enum.map(map, fn {k, v} -> {k, v * 2} end) on the same map gives [{"ann", 2500}, {"bob", 600}], a list. The structure changed, because Enum.map/2 is the map of lists, not of maps.](images/functor-keeps-structure.svg)
 
 ### The Two Rules of a Functor
 
-The two rules say exactly that, as equations:
+The two rules say exactly that. One call of a map function is a **pass** over the container. The equations are for lists, and the other containers have the same rules:
 
-- **Identity.** A map with `Function.identity/1` returns the same container.
-- **Composition.** A map with `f` and then a map with `g` give the same container as one map. The function of that one map calls `f` and then `g`.
+- **Identity.** A pass with `Function.identity/1` returns the same container: `Enum.map(list, &Function.identity/1) == list`.
+- **Composition.** A pass with `f` and then a pass with `g` give the same container as one pass that calls `f` and then `g`: `list |> Enum.map(f) |> Enum.map(g) == Enum.map(list, fn x -> g.(f.(x)) end)`.
 
 Two small functions show both rules:
 
@@ -484,16 +488,16 @@ iex> Enum.map([1, 2, 3], &(&1 |> Numbers.double() |> Numbers.add_one()))
 [3, 5, 7]
 ```
 
-The identity rule means that a map has no effect of its own. It does not drop values, add values or change their order. If a function in your code does one of these things, it is not a map, and the rules do not apply to it.
+The identity rule means that a pass has no effect of its own. It does not drop values, add values or change their order. If a function in your code does one of these things, it is not a map function, and the rules do not apply to it.
 
 The composition rule lets you change the code in two directions:
 
-- **Join two maps into one.** One `Enum.map/2` reads the list one time and makes no intermediate list.
-- **Split one map into two.** A long anonymous function becomes two short functions with names. Each one is easy to test.
+- **Join two passes into one.** One `Enum.map/2` reads the list one time and makes no intermediate list.
+- **Split one pass into two.** A long anonymous function becomes two short functions with names. Each one is easy to test.
 
 ### Fusion and the Order of Calls
 
-The name of this join of two maps into one is fusion. Fusion keeps the values of the result. It changes the order of the calls. To show the order, `Trace.double/1` and `Trace.add_one/1` do the same work as the functions of `Numbers`, and also record each call. `Trace.calls/0` returns the calls since the last time, in their order:
+The name of this join of two passes into one is fusion. Fusion keeps the values of the result. It changes the order of the calls. To show the order, `Trace.double/1` and `Trace.add_one/1` do the same work as the functions of `Numbers`, and also record each call. `Trace.calls/0` returns the calls since the last time, in their order:
 
 ```elixir
 iex> [1, 2, 3] |> Enum.map(&Trace.double/1) |> Enum.map(&Trace.add_one/1)
@@ -510,7 +514,7 @@ Two calls of `Enum.map/2` run all calls of the first function, and then all call
 
 ![The order of six calls in two forms of the same code. With two calls of Enum.map/2, double runs on all three elements first, and then add_one runs on all three results. With two calls of Stream.map/2, both functions run on element 1, then on element 2, then on element 3. Both forms return the list 3, 5, 7.](steps/call-order.svg)
 
-If the functions are pure, the order of the calls does not matter. If a function writes a log line, sends a message or writes to the database, fusion changes the order of these effects.
+A pure function calculates a value from its arguments, and does nothing else. With pure functions, the order of the calls does not matter. If a function writes a log line, sends a message or writes to the database, fusion changes the order of these effects.
 
 ### `Enum.map/2` on a Map Returns a List
 
@@ -538,7 +542,7 @@ iex> Enum.map(results, &Result.map(&1, fn cents -> cents * 2 end))
 [{:ok, 2500}, {:error, :not_found}, {:ok, 600}]
 ```
 
-The result keeps both structures: three elements in the same order, and the same tag in each element. Two functors, one inside the other, make a functor. The two rules are true for the joined map too.
+The result keeps both structures: three elements in the same order, and the same tag in each element. Two functors, one inside the other, make a functor. The two rules are true for the joined map function too.
 
 </details>
 
@@ -585,6 +589,8 @@ iex> Payment.customer("dan")
 iex> Payment.cents("12.50")
 {:error, {:bad_cents, "12.50"}}
 ```
+
+`Integer.parse/1` returns the number and the rest of the text, here `{12, ".50"}`, or `:error`. The pattern `{cents, ""}` therefore matches only when the whole text is a number.
 
 ### The Long Way: One `case` in Another
 
@@ -717,7 +723,7 @@ The chain of steps has the form that section 1 called a monad. Now the exact def
 - A function that puts a value into the container: for results, this is `Result.ok/1`, which only returns `{:ok, value}`. Its usual name is `return`.
 - **bind**, which gives each value to a step and returns one container with no extra level: for results, this is `Result.bind/2`.
 
-These are the rules for results:
+These are the rules for results. In the last equation, `bind` is `Result.bind/2`, `m` is a result, and `f` and `g` are two steps:
 
 | Rule | Equation for results | The change that the rule allows |
 | --- | --- | --- |
@@ -818,6 +824,8 @@ def collect(results) do
 end
 ```
 
+`<-` has another effect in `for` than in `with`. When a value does not match the pattern, `for` leaves it out and continues with the next one.
+
 `PaymentForms.check/1` runs `Payment.split/1` first, because the other two steps need its fields. Then it runs the two independent steps and collects their results. Each error result holds a list of reasons, also for an error of the split, so the caller handles one type of error:
 
 ```elixir
@@ -889,6 +897,8 @@ iex> Result.all([{:ok, 1}, {:error, :not_found}, {:ok, 3}])
 {:error, :not_found}
 ```
 
+`Enum.reduce_while/3` is a reduce that can stop early: `{:cont, acc}` continues with the next result, and `{:halt, acc}` stops. `[value | values]` puts each value at the front of the list, so the list has the reverse order at the end. `map` is the function `Result.map/2` of the same module. It puts the list of an ok result in the correct order, and leaves an error as it is.
+
 ### The Whole Program
 
 These three steps are the whole function:
@@ -918,7 +928,7 @@ iex> Result.map(all, &Totals.of(&1, 2))
 | Step | Pattern | What the rules let you change |
 | --- | --- | --- |
 | `Enum.map(&Payment.parse/1)` | Functor on the list. Each call of `Payment.parse/1` is a chain of steps in the result monad. | Add a step before or after `Payment.parse/1` in the same map. The list keeps its length and order. |
-| `Result.all/1` | Monad. With the `Enum.map/2` before it, this line is a traverse: a list of results becomes one result. | Use `Result.collect/1` to get all errors. `Result.all/1` returns the first error in the order of the lines. |
+| `Result.all/1` | Monad. It is a chain: it goes to the next line only when no line before it gave an error. | The grouping of the lines. One `Result.all/1` for each half of the lines, and then one for the two answers, gives the same first error. |
 | `Result.map(&Totals.of(&1, chunk_size))` | Functor on the result. Inside it, `Totals.of/2` uses the monoid of totals. | The chunk size. Each chunk size gives the same totals. |
 
 More lines, two bad lines, and no lines give these results:
@@ -996,7 +1006,7 @@ The rules are true for pure functions. A function can write a log line, send a m
 
 ### Test the Rules
 
-Elixir does not check that an operation is associative, or that a map keeps the structure. Your tests must check the rules, and random inputs are a good way to do it. This helper checks the two rules of a monoid that need a test. Closure needs no test of its own, because each check calls the combine operation on its own results.
+Elixir does not check that an operation is associative, or that a map function keeps the structure. Your tests must check the rules, and random inputs are a good way to do it. This helper checks the two rules of a monoid that need a test. Closure needs no test of its own, because each check calls the combine operation on its own results.
 
 ```elixir
 defp assert_monoid(samples, combine, empty) do
@@ -1176,6 +1186,6 @@ pairs = [(customer, month) for customer in ["ann", "bob"] for month in [1, 2]]
 | Pattern | The question | Elixir | Rules | What the rules let you change | Trap |
 | --- | --- | --- | --- | --- | --- |
 | Monoid | Do many values become one value of the same type? | `Enum.reduce/3` with an identity element, `Enum.sum/1`, `Map.merge/2`, `++`, `<>` | closure, associativity, identity element | Split the values into chunks and combine in processes. Add new values to an old result. Empty input returns the identity element. | `-`, the mean, and floats are not associative. `ordered: false` needs a commutative combine operation. |
-| Functor | Does each value change, and the container stay? | `Enum.map/2`, `Map.new/2`, `Stream.map/2`, `Result.map/2` | identity, composition | Join two maps into one, or split one map into two. | `Enum.map/2` on a map returns a list. Fusion changes the order of effects. |
+| Functor | Does each value change, and the container stay? | `Enum.map/2`, `Map.new/2`, `Stream.map/2`, `Result.map/2` | identity, composition | Join two passes into one, or split one pass into two. | `Enum.map/2` on a map returns a list. Fusion changes the order of effects. |
 | Monad | Does each step return a container, and the next step need its value? | `with`, `Result.bind/2`, `Enum.flat_map/2`, `for` | left identity, right identity, associativity | Move a group of steps into a function. Remove a last clause that only wraps the value. | A step that returns another type of value, for example `:error` or `{12, ".50"}` |
 | Applicative | Do the steps not need the values of each other? | `Result.collect/1`, an Ecto changeset | the applicative rules, which this tutorial does not cover | Run all steps and return all errors. | A step that needs the value of another step needs bind. |

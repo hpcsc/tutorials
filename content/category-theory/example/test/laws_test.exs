@@ -154,6 +154,15 @@ defmodule LawsTest do
       end
     end
 
+    test "Result.all/1 on groups of results gives the same first error and the same values" do
+      for results <- Samples.run(fn -> Samples.list_of(&Samples.result/0) end) do
+        {left, right} = Enum.split(results, div(length(results), 2))
+        answer = Result.all([Result.all(left), Result.all(right)])
+
+        assert Result.map(answer, &Enum.concat/1) == Result.all(results)
+      end
+    end
+
     test "Enum.flat_map/2 obeys the three laws for lists" do
       pair = fn number -> [number, number * 10] end
       negate = fn number -> [-number] end

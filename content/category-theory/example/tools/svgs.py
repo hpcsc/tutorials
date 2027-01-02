@@ -281,7 +281,7 @@ s.write("pipe-composition.svg")
 s = Svg(
     956, 436,
     "A functor map changes the values and keeps the structure of the container.",
-    "Four rows show a value before and after a map. [1, 2, 3] with Enum.map(list, &(&1 * 2)) gives [2, 4, 6]: three values stay in the same order. %{\"ann\" => 1250, \"bob\" => 300} with Map.new(map, fn {k, v} -> {k, v * 2} end) gives %{\"ann\" => 2500, \"bob\" => 600}: the keys stay. {:ok, 1250} with Result.map(result, &(&1 * 2)) gives {:ok, 2500}: the tag :ok stays. {:error, :not_found} with the same call stays {:error, :not_found}, and the function does not run. A last row in red shows the trap: Enum.map(map, fn {k, v} -> {k, v * 2} end) on the same map gives [{\"ann\", 2500}, {\"bob\", 600}], a list. The structure changed, because Enum.map/2 is the map of lists, not of maps.",
+    "Four rows show a value before and after the call of a map function. [1, 2, 3] with Enum.map(list, &(&1 * 2)) gives [2, 4, 6]: three values stay in the same order. %{\"ann\" => 1250, \"bob\" => 300} with Map.new(map, fn {k, v} -> {k, v * 2} end) gives %{\"ann\" => 2500, \"bob\" => 600}: the keys stay. {:ok, 1250} with Result.map(result, &(&1 * 2)) gives {:ok, 2500}: the tag :ok stays. {:error, :not_found} with the same call stays {:error, :not_found}, and the function does not run. A last row in red shows the trap: Enum.map(map, fn {k, v} -> {k, v * 2} end) on the same map gives [{\"ann\", 2500}, {\"bob\", 600}], a list. The structure changed, because Enum.map/2 is the map of lists, not of maps.",
 )
 s.text(24, 32, "map changes the values and keeps the structure", "title")
 s.text(24, 52, "The highlighted parts are the values. map changes them. The rest is the structure of the container, and it stays.", "lead")

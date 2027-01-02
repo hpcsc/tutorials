@@ -17,6 +17,8 @@ This tutorial first builds two small pages, and follows each request from the br
 
 To follow the text, you must be able to read simple Elixir code: modules, functions, pattern matching and tagged tuples such as `{:ok, value}`. The [Elixir tutorial](../elixir/index.md) explains them. You must also know what an HTTP request is. You do not need to know Phoenix, and you do not need to know all the frameworks in the comparisons.
 
+The text does not cover queries across more than one table, clicks and forms on pages that change without a reload (LiveView), file uploads, or the setup of a server. The [Ecto tutorial](../ecto/index.md) and the [Phoenix LiveView tutorial](../phoenix-liveview/index.md) explain the first two.
+
 The code runs with Elixir 1.20.4, Erlang/OTP 29, Phoenix 1.8.17, Phoenix LiveView 1.2.15, Ecto SQL 3.15.0, Plug 1.20.4, Bandit 1.15.0 and PostgreSQL 17.
 
 ## Contents
@@ -59,7 +61,7 @@ A browser opens the address `http://localhost:4000/hello/ann`. It sends an HTTP 
 
 Phoenix does the parts that are the same in each application. You write the list of paths, the code for each page, and the HTML.
 
-Each part of this work has its own module in your application. The request goes through the modules one after the other:
+Each part of this work has its own module in your application. The request goes through the modules one after the other. They share the **conn**, which holds the data of the request and of the response. The `assigns` of the conn are the values that the controller gives to the template:
 
 ![A browser sends GET /hello/ann. The request goes through the endpoint, the router, the controller and the template of one Phoenix application. Each part reads or adds data in the conn, and the HTML page goes back to the browser with the status 200.](steps/first-request.svg)
 
@@ -122,6 +124,8 @@ end
 
 The action gets two arguments. The first one is the conn. The second one is a map with the parameters, and the pattern takes the name `"ann"` from it. `render` finds the template with the name `show`, and gives it the name.
 
+The line `use ShopWeb, :controller` gives the module the functions that a controller needs, such as `render`. `mix phx.new` wrote the list of these functions into `lib/shop_web.ex`. `use ShopWeb, :html` does the same for a module with templates.
+
 The third piece is the template. Put it into `lib/shop_web/controllers/hello_html.ex`:
 
 ```elixir
@@ -137,6 +141,8 @@ end
 ```
 
 `~H` marks HTML inside Elixir code. Phoenix puts the value of `name` in the place of `{@name}`.
+
+Nothing in the controller names the module `HelloHTML`. Phoenix finds it by its name: it replaces `Controller` in `HelloController` with `HTML`. Use the same rule for the names of your own modules.
 
 Open <http://localhost:4000/hello/ann>. The page says "Hello, ann!". You did not start the server again: in development, Phoenix compiles the changed files at the next request. The terminal of the server shows what happened:
 
@@ -310,7 +316,7 @@ A request that matches no route gets the status 404. For example, `/hello` with 
 
 ### The First Route That Matches Wins
 
-The shop needs two more pages: a form for a new supplier, and the page of one supplier. These are their routes:
+The shop needs two more pages: a form for a new supplier, and the page of one supplier. These are their routes, and the next part adds them with one line:
 
 ```elixir
 get "/suppliers/new", SupplierController, :new
@@ -457,7 +463,7 @@ HEEx escapes each value. A supplier with the name `<script>` shows as text, and 
 
 ### Function Components
 
-The list of suppliers can appear on more than one page. A **function component** is a function that takes assigns and returns HEEx, as your templates do. `attr` and `slot` declare its inputs, and the compiler checks each call against them:
+The list of suppliers can appear on more than one page. A **function component** is a function that takes assigns and returns HEEx, as your templates do. `attr` and `slot` declare its inputs, and the compiler checks each call against them. This component goes into the new file `lib/shop_web/components/supplier_components.ex`:
 
 ```elixir
 defmodule ShopWeb.SupplierComponents do
@@ -477,7 +483,7 @@ defmodule ShopWeb.SupplierComponents do
 end
 ```
 
-After `import ShopWeb.SupplierComponents`, a template calls it with a dot before the name:
+Add the line `import ShopWeb.SupplierComponents` to `ShopWeb.SupplierHTML`, below `use ShopWeb, :html`. Its templates can then call the component, with a dot before the name:
 
 ```html
 <.supplier_list suppliers={@suppliers}>
@@ -507,7 +513,7 @@ def show(assigns) do
 end
 ```
 
-`@flash` holds the messages. The next section puts the first message there.
+`@flash` holds the messages. Your action does not give this key: a step that runs before the controller puts it into the assigns (Section 7). The next section writes the first message.
 
 ### Templates in Files
 
@@ -616,6 +622,8 @@ end
 
 `:let={f}` gives the form a name inside the template, and `f[:name]` is the field with its value and its errors. `<.input>` shows both.
 
+The form takes its name from the struct in the changeset: `Supplier` gives `supplier`. The browser sends the fields `supplier[name]` and `supplier[email]`, and Phoenix makes one map from them. That is why `create` finds its data under the key `"supplier"`.
+
 Open <http://localhost:4000/suppliers/new>, and try two cases:
 
 | You send | What happens |
@@ -658,7 +666,7 @@ Controllers call only these functions. Only the context calls `Repo`. A context 
 
 ### Ecto Next to Phoenix
 
-Ecto is a separate library, not a part of Phoenix. You used its four parts:
+Ecto is a separate library, not a part of Phoenix. You used all four parts. You did not write a query, because `Repo.all(Supplier)` made it from the schema:
 
 | Part | Job | Does it touch the database |
 | --- | --- | --- |
@@ -688,7 +696,7 @@ end
 | `Plug.Exception` for Ecto errors | `Ecto.NoResultsError` gives 404, `Ecto.CastError` and `Ecto.Query.CastError` give 400, and `Ecto.StaleEntryError` gives 409 (Section 13) |
 | `Phoenix.HTML.FormData` for `Ecto.Changeset` | `to_form(changeset)` turns a changeset into a form, with the errors of each field |
 | `Phoenix.Ecto.CheckRepoStatus` | In development, a page with the status 503 and a button, when the database does not exist or a migration has not run |
-| `Phoenix.Ecto.SQL.Sandbox` | A plug for browser tests that share the database transaction of a test. |
+| `Phoenix.Ecto.SQL.Sandbox` | Lets a test with a real browser use the database transaction of that test |
 
 ## 7. Plugs and Pipelines
 
@@ -730,9 +738,9 @@ The plugs run from the top to the bottom, for each route in a scope with `pipe_t
 | --- | --- |
 | `accepts` | Selects the format of the response. A request that accepts no HTML gets the status 406 |
 | `fetch_session` | Reads the session, a small signed cookie with data about this browser |
-| `fetch_live_flash` | Reads the message that `put_flash/3` stored for this page |
+| `fetch_live_flash` | Reads the message that `put_flash/3` stored for this page, and puts it into the assign `flash` |
 | `put_root_layout` | Selects the HTML around the page (Section 5) |
-| `protect_from_forgery` | Checks each form for a secret token, so that another website cannot send a form in the name of your user. `<.form>` adds the token. A form without it gets the status 403 |
+| `protect_from_forgery` | Checks each form for a secret token, the CSRF token, so that another website cannot send a form in the name of your user. `<.form>` adds the token. A form without it gets the status 403 |
 | `put_secure_browser_headers` | Adds four security headers to the response |
 | `put_shop_name` | Your plug |
 
@@ -761,7 +769,7 @@ conn.params
 #=> %{"page" => "2", "supplier" => %{"email" => "body"}}
 ```
 
-`params`, `query_params`, `body_params` and `req_cookies` hold a `%Plug.Conn.Unfetched{}` struct until a plug fetches them. In the shop, `Phoenix.LiveDashboard.RequestLogger` fetches the query parameters and the cookies, and `Plug.Parsers` reads the body.
+`params`, `query_params`, `body_params` and `req_cookies` hold a `%Plug.Conn.Unfetched{}` struct until a plug fetches them. In the shop, two plugs of the endpoint fetch them before the router runs. `Phoenix.LiveDashboard.RequestLogger` fetches the query parameters and the cookies, and `Plug.Parsers` reads the body. Section 13 shows all plugs of the endpoint.
 
 ## 8. A JSON API
 
@@ -802,8 +810,6 @@ curl -H "content-type: application/json" \
 
 If the response is a 500 with `protocol Jason.Encoder not implemented for Decimal`, run `mix deps.compile jason --force` and start the server again. `mix phx.new` can compile the JSON library before the library for decimals, and then the JSON library leaves out its support for them.
 
-A generator gives its migration file a version from the clock, in seconds. Two generators that run in the same second, for example in a script, make two migrations with one version. Ecto refuses them: `migrations can't be executed, migration version 20270101023357 is duplicated`. Change the number in the name of one file, or wait one second between the generators.
-
 ### The Controller and Its JSON Module
 
 These are two of the actions that the generator wrote:
@@ -830,9 +836,10 @@ defmodule ShopWeb.OrderController do
     order = Orders.get_order!(id)
     render(conn, :show, order: order)
   end
+end
 ```
 
-`show` has the same code as the action of the suppliers. But the pipeline `:api` accepts only JSON, so `render(conn, :show, order: order)` calls `ShopWeb.OrderJSON.show/1`, not an HTML module. The JSON module turns the data into maps, and Phoenix encodes the maps:
+`show` has the same code as the action of the suppliers. But the pipeline `:api` accepts only JSON, so `render(conn, :show, order: order)` calls `ShopWeb.OrderJSON.show/1`, not an HTML module. Here, Phoenix replaces `Controller` in the name with `JSON`. The JSON module turns the data into maps, and Phoenix encodes the maps:
 
 ```elixir
 defmodule ShopWeb.OrderJSON do
@@ -937,7 +944,18 @@ And the key goes into the configuration. In development, it is this line at the 
 config :shop, :partner_api_key, "dev-key"
 ```
 
-Add the same line with `"test-key"` to `config/test.exs`. The generated tests of the orders must send the key too: add `put_req_header("authorization", "Bearer test-key")` to the `setup` of `order_controller_test.exs`. Section 15 shows the line for production.
+Add the same line with `"test-key"` to `config/test.exs`. Section 15 shows the line for production. The generated tests of the orders must send the key too. In `test/shop_web/controllers/order_controller_test.exs`, the block `setup` runs before each test. Change it to this:
+
+```elixir
+setup %{conn: conn} do
+  conn =
+    conn
+    |> put_req_header("accept", "application/json")
+    |> put_req_header("authorization", "Bearer test-key")
+
+  {:ok, conn: conn}
+end
+```
 
 These points are important in the code of the plug:
 
@@ -973,7 +991,7 @@ Not each request reaches the template or the JSON module. This table shows where
 
 ## 9. Authentication
 
-The API has a key, but each visitor can change the suppliers on the pages. The shop needs users who log in. `mix phx.gen.auth` writes a full authentication system into the project:
+The API has a key, but the pages do not know who the visitor is. Section 10 adds products, and each product belongs to one user. The shop therefore needs users who log in. `mix phx.gen.auth` writes a full authentication system into the project:
 
 ```console
 mix phx.gen.auth Accounts User users --live
@@ -991,7 +1009,7 @@ The log-in stores a token in the session. The generator added one plug to the pi
 plug :fetch_current_scope_for_user
 ```
 
-The plug finds the user of the token in the database, and puts a struct with the user into the assign `current_scope`. For a visitor without a log-in, `current_scope` is `nil`.
+The plug finds the user of the token in the database, and puts a struct with the user into the assign `current_scope`. For a visitor without a log-in, `current_scope` is `nil`. This scope is not a `scope` block of the router. It is a struct that says who sent the request.
 
 The plug does not stop anybody. A second plug does that. The generator wrote it into `lib/shop_web/user_auth.ex`:
 
@@ -1011,7 +1029,7 @@ end
 
 It works as the plug for the API key does: with no user, it sends a response and halts. The response is a redirect to the log-in page. `maybe_store_return_to/1` stores the path in the session, so that the user comes back to the same page after the log-in.
 
-A scope can have more than one pipeline or plug. Each page in this scope needs a log-in:
+A `scope` block of the router can run more than one pipeline or plug. Each page in this block needs a log-in:
 
 ```elixir
 scope "/", ShopWeb do
@@ -1020,6 +1038,8 @@ scope "/", ShopWeb do
   post "/users/update-password", UserSessionController, :update_password
 end
 ```
+
+The suppliers stay open to each visitor in this tutorial. To protect them too, move the line `resources "/suppliers", SupplierController` into this block. A visitor without a log-in then goes to the log-in page. The tests of the suppliers then need the line `setup :register_and_log_in_user` (Section 16).
 
 ### What the Generator Wrote
 
@@ -1046,7 +1066,7 @@ All users see the same suppliers. The products of the shop are different: each p
 
 ### The Scope Goes Into Each Context Function
 
-A scope is a struct that describes the caller. You know it already: `fetch_current_scope_for_user` puts one into `current_scope`. It has one field, `user`, and `mix phx.gen.auth` wrote it into `lib/shop/accounts/scope.ex`. The generator also registered it in `config/config.exs`:
+It has the same name as the block of the router, but it is a struct that describes the caller. You know it already: `fetch_current_scope_for_user` puts one into `current_scope`. It has one field, `user`, and `mix phx.gen.auth` wrote it into `lib/shop/accounts/scope.ex`. The generator also registered it in `config/config.exs`:
 
 ```elixir
 config :shop, :scopes,
@@ -1063,7 +1083,7 @@ config :shop, :scopes,
   ]
 ```
 
-The later generators read this configuration. This one writes products and their pages:
+The later generators read this configuration. `access_path` says where the ID of the user is in the struct, and `schema_key` names the column for this ID in each new table. This generator writes products and their pages:
 
 ```console
 mix phx.gen.live Catalog Product products name:string price:decimal stock:integer
@@ -1151,7 +1171,7 @@ The [Phoenix LiveView tutorial](../phoenix-liveview/index.md) starts from zero, 
 
 ### A Page That Starts Two Times
 
-This is the function `mount/3` of the list of products. LiveView calls it to start the page:
+This is the function `mount/3` of the list of products. LiveView calls it to start the page. `socket` is for a LiveView what the conn is for a controller: a struct with the assigns of the page. It is not the WebSocket:
 
 ```elixir
 def mount(_params, _session, socket) do
@@ -1172,12 +1192,14 @@ end
 
 The two calls come from two requests, and the requests take different ways through the application:
 
-![Two paths for one LiveView page. First, the HTTP GET /products goes through the endpoint plugs, the router, the browser pipeline and require_authenticated_user, and Phoenix.LiveView.Plug renders the page with mount/3, where connected? is false. Second, the WebSocket to /live/websocket stops at socket_dispatch, the first plug of the endpoint. Phoenix.LiveView.Socket starts a LiveView process. The on_mount hook require_authenticated checks the user, and mount/3 runs again with connected? true. The router pipeline does not run for the WebSocket.](images/liveview-two-paths.svg)
-
 - `socket "/live", Phoenix.LiveView.Socket` in the endpoint accepts the WebSocket. The `connect_info: [session: @session_options]` option gives the LiveView the session cookie.
 - A `live` route is a GET route to `Phoenix.LiveView.Plug`. `mix phx.routes` shows it as a GET line, and `route_info/4` returns `plug: Phoenix.LiveView.Plug` for `/products`.
-- The endpoint takes the WebSocket request itself. In the diagram, this is the plug `socket_dispatch`. The request never reaches the router, so the `:browser` pipeline and `require_authenticated_user` do not run for it.
+- The endpoint takes the WebSocket request itself. The plug `socket_dispatch`, at the start of the endpoint, does this. The request never reaches the router, so the `:browser` pipeline and `require_authenticated_user` do not run for it.
 - An `on_mount` hook is a function that runs before `mount/3`. It checks the user for the WebSocket.
+
+This diagram shows the two ways:
+
+![Two paths for one LiveView page. First, the HTTP GET /products goes through the endpoint plugs, the router, the browser pipeline and require_authenticated_user, and Phoenix.LiveView.Plug renders the page with mount/3, where connected? is false. Second, the WebSocket to /live/websocket stops at socket_dispatch, the first plug of the endpoint. Phoenix.LiveView.Socket starts a LiveView process. The on_mount hook require_authenticated checks the user, and mount/3 runs again with connected? true. The router pipeline does not run for the WebSocket.](images/liveview-two-paths.svg)
 
 The products of the shop need a logged-in user. A `live_session` is a group of LiveView routes with the same `on_mount` hooks. The router puts the routes of the products behind both checks:
 
@@ -1259,7 +1281,12 @@ Channels are topics over a WebSocket, for clients that are not LiveView pages, s
 mix phx.gen.channel Room
 ```
 
-Answer `Y` when it asks for the socket handler, and add the lines that it prints to `lib/shop_web/endpoint.ex`. The module `ShopWeb.RoomChannel` answers the clients. Only `authorized?/1` is different from the generated code:
+Answer `Y` when it asks for the socket handler, and add the lines that it prints to `lib/shop_web/endpoint.ex`. The module `ShopWeb.RoomChannel` answers the clients:
+
+- `join/3` runs when a client joins a topic, and accepts or refuses the client. The payload is the data that the client sends, and `socket` holds the state of this client.
+- `handle_in/3` runs for each message of a client. `"ping"` sends an answer to this client only, and `"shout"` sends the message to all clients on the topic.
+
+Only `authorized?/1` is different from the generated code:
 
 ```elixir
 defmodule ShopWeb.RoomChannel do
@@ -1290,7 +1317,7 @@ defmodule ShopWeb.RoomChannel do
 end
 ```
 
-The generator wrote `defp authorized?(_payload), do: true`. With Elixir 1.20, the type checker then warns, and `mix precommit` stops on the warning:
+The generator wrote `defp authorized?(_payload), do: true`. With Elixir 1.20, the type checker then warns. `mix precommit`, the command that runs all checks (Section 21), stops on this warning:
 
 ```text
 warning: the following conditional expression:
@@ -1319,14 +1346,20 @@ channel.join()
 export default socket
 ```
 
-This code block leaves out the comments of the generated file. The client joins `"room:42"`, but `join/3` has a clause only for `"room:lobby"`. The join raises `FunctionClauseError` in the channel process, and the client gets `{"reason": "join crashed"}`. Change one of the two topics before you use the file.
+This code block leaves out the comments of the generated file. The client joins `"room:42"`, but `join/3` has a clause only for `"room:lobby"`. The join raises `FunctionClauseError` in the channel process, and the client gets `{"reason": "join crashed"}`. The client also sends the empty payload `{}`, and `authorized?/1` needs a name. Change the line before you use the file:
 
-- Each WebSocket connection is one process. Each topic that the client joins is one more process, under a `DynamicSupervisor` of the socket.
+```javascript
+let channel = socket.channel("room:lobby", {name: "Ann"})
+```
+
+Then remove the `//` before `import "./user_socket.js"` in `assets/js/app.js`, and open a page of the shop. The console of the browser shows `Joined successfully`.
+
+- Each WebSocket connection is one process. Each topic that the client joins is one more process.
 - A crash in one channel process ends only that topic. The WebSocket and the other topics of the client stay open.
 
 ### Presence
 
-`Phoenix.Presence` tracks which users are on a topic, for example "who is online". It replicates the data between nodes with a heartbeat protocol and a CRDT, so it needs no central database.
+`Phoenix.Presence` tracks which users are on a topic, for example "who is online". The nodes send this data to each other at a short interval. They hold it in a CRDT, a data structure that two nodes can merge without a conflict. Presence therefore needs no central database.
 
 ## 13. Inside One Request
 
@@ -1334,20 +1367,20 @@ You know all the parts that a request meets. This section puts them in their exa
 
 ### The Path of a Request
 
-This is the way of `GET /suppliers/7`, from the network and back:
+**Bandit** is the web server of new Phoenix applications, and it runs inside your application. This is the way of `GET /suppliers/7`, from the network to Bandit and back. The functions with `__` in their names are the compiled router (Section 14):
 
 ![The path of GET /suppliers/7 in one Bandit connection process. Bandit reads the request and builds the conn. ShopWeb.Endpoint runs the plugs for every request: socket_dispatch, Plug.Static, Plug.RequestId, Plug.Telemetry, Plug.Parsers, Plug.Session and others. ShopWeb.Router matches the route and runs the browser pipeline. SupplierController.show calls Inventory.get_supplier!, which runs the SQL query in the same process with a connection from the Repo pool. SupplierHTML.show renders the template, send_resp sends the response, and Bandit writes it to the socket.](images/request-path.svg)
 
-1. **Bandit** reads the request from the socket and builds a `%Plug.Conn{}`. All the next steps run in the process of the connection.
+1. **Bandit** reads the request from the network connection and builds a `%Plug.Conn{}`. All the next steps run in the process of the connection.
 2. **The endpoint**, `ShopWeb.Endpoint`, puts the secret key base and the script name into the conn. Then it runs the plugs for every request.
 3. **The router**, `ShopWeb.Router`, matches the method and the path. It runs the plugs of the pipeline for the route, and then calls the controller.
 4. **The controller action** calls a context, and then calls `render/3`.
 5. **The view module**, for example `SupplierHTML`, turns the assigns into HTML, or into a map for JSON. `render/3` sends the response.
-6. **Bandit** writes the response to the socket. On a keep-alive connection, the same process then waits for the next request.
+6. **Bandit** writes the response to the same connection. On a keep-alive connection, the same process then waits for the next request.
 
 ### The Endpoint
 
-The endpoint is the part that you did not change until now. This is the whole file of the shop. The line `socket "/socket", ShopWeb.UserSocket` belongs to the channels of Section 12, and `mix phx.new` wrote the rest:
+The endpoint is the first module of your application that gets the request. This is the whole file of the shop. The line `socket "/socket", ShopWeb.UserSocket` belongs to the channels of Section 12, and `mix phx.new` wrote the rest:
 
 ```elixir
 defmodule ShopWeb.Endpoint do
@@ -1401,6 +1434,8 @@ defmodule ShopWeb.Endpoint do
 end
 ```
 
+One of these plugs uses **Telemetry**, a library for measurements. Code emits an event with a name, such as `[:phoenix, :endpoint, :stop]`, and with values, such as the duration. A **handler** is a function that runs for each event with this name, for example to count the requests.
+
 `use Phoenix.Endpoint` adds plugs before the plugs of the module body. A trace of a production build shows that the plugs run in this order:
 
 | Plug | What it does |
@@ -1423,7 +1458,7 @@ In development, `code_reloading?` is `true`, and three more plugs run after `Plu
 
 You met the process of a LiveView in Section 11. A normal request runs in a process too: one process runs all six steps of the first list in this section.
 
-Bandit is the web server of new Phoenix applications. It is written in Elixir, on the socket server Thousand Island. Thousand Island runs 100 acceptor processes by default. Each accepted connection gets its own process, and that process runs the whole plug pipeline.
+Bandit is written in Elixir, on the socket server Thousand Island. By default, Thousand Island runs 100 acceptor processes, which wait for new connections. Each accepted connection gets its own process, and that process runs the whole plug pipeline.
 
 - Over HTTP/1.1, the requests of one keep-alive connection run one after the other in that process. After an exception, Bandit closes the connection, and the next request of the client gets a new process.
 - Over HTTP/2, each stream gets its own process, `Bandit.HTTP2.StreamProcess`. The requests of one connection run in parallel.
@@ -1464,7 +1499,7 @@ In the last diagram, one request of Ann ended with a 404 page. For `GET /supplie
 3. `ShopWeb.Endpoint.call/2` catches the error. `Phoenix.Endpoint.RenderErrors` gets the status from the `Plug.Exception` protocol: 404 for this error. It renders `ErrorHTML` or `ErrorJSON` for the format of the request, and sends the response.
 4. It raises the original exception again. Bandit catches it, and writes it to the log only for a status from 500 to 599. Then Bandit closes the connection, and the process of the connection ends.
 
-The other connections do not see the error. The status comes from the exception:
+The other connections do not see the error. The status comes from the exception. An exception can have a field `plug_status`, and Phoenix uses its value as the status:
 
 | Exception | Status | Where the status comes from |
 | --- | --- | --- |
@@ -1511,7 +1546,7 @@ A supervisor starts its children from top to bottom. The endpoint comes last, so
 
 ## 14. What the Compiler Writes
 
-The router, the pipelines and the templates look like lists of data. Phoenix does not read these lists for each request. When the project compiles, macros turn them into functions. You can write a Phoenix application without this section. It explains two surprises: an `init/1` that keeps an old value, and a template that raises later than you expect.
+The router, the pipelines and the templates look like lists of data. Phoenix does not read these lists for each request. When the project compiles, macros turn them into functions. You can skip this section now, and come back when you meet one of its two surprises: an `init/1` that keeps an old value, or a template that raises later than you expect.
 
 ### The Router Becomes One Function
 
@@ -1519,7 +1554,7 @@ The router is a DSL. Each `get`, `resources` and `pipe_through` line adds a valu
 
 ![Left: the route lines of ShopWeb.Router. Right: the functions that the hook writes. __match_route__/3 has one clause for each route, in the order of the router, and a last clause that returns :error. Each clause matches the method and the list of path segments, and returns the pipeline function, the controller and the action. Each different pipe_through list becomes one private function, such as __pipe_through0__/1 for the browser pipeline. call/2 decodes the path, calls __match_route__/3, runs the pipeline function and calls the controller, or raises NoRouteError.](images/router-compiled.svg)
 
-A request selects a route with one pattern match on the method and the list of path segments. Phoenix does not loop over a list of routes when the program runs. The match is one call of `__match_route__/3`, and the compiler of the BEAM optimises its clauses as for any other function. The clauses keep the order of the router. The first clause that matches wins. `/suppliers/new` reaches `:new` only because `resources` defines `new` before `show`. A hand-written `get "/suppliers/:id"` above it takes `/suppliers/new` as an `:id`.
+A request selects a route with one pattern match on the method and the list of path segments. Phoenix does not loop over a list of routes when the program runs. The match is one call of `__match_route__/3`, and the compiler of the BEAM, the virtual machine of Elixir, optimises its clauses as for any other function. The clauses keep the order of the router. The first clause that matches wins. `/suppliers/new` reaches `:new` only because `resources` defines `new` before `show`. A hand-written `get "/suppliers/:id"` above it takes `/suppliers/new` as an `:id`.
 
 `Phoenix.Router.route_info/4` shows the result of the match:
 
@@ -1627,7 +1662,7 @@ Phoenix.HTML.Safe.to_iodata(ShopWeb.Greeting.greeting(%{name: "<script>"}))
 
 ![The template <p>Hello {@name}</p> is split when the module compiles. The static list holds two string constants: <p phx-r>Hello and </p>. The dynamic function reads @name when the template renders, and escapes it. For the name Ann, the result is the iodata list of the first static string, Ann, and the second static string. Bandit writes the list to the socket without a join into one string.](images/heex-static-dynamic.svg)
 
-- `greeting/1` returns a `%Phoenix.LiveView.Rendered{}` struct, not HTML. The dynamic function reads the assigns later, when the template renders. Therefore, `greeting(%{})` returns a struct, and the `KeyError` for `@name` comes only from `to_iodata/1`.
+- `greeting/1` returns a `%Phoenix.LiveView.Rendered{}` struct, not HTML. The dynamic function reads the assigns later, when the template renders. Therefore, `greeting(%{})` returns a struct, and the `KeyError` for `@name` comes only from `to_iodata/1`. The argument `false` of the dynamic function asks for all values, not only for those that changed.
 - The `phx-r` attribute marks the root tag of the template for LiveView. `config/config.exs` selects its name with `root_tag_attribute: "phx-r"`.
 - The result is **iodata**: a nested list of strings. Bandit writes the list to the socket and never joins the strings into one large string.
 - LiveView sends the static parts to the browser one time. After that, it sends only the dynamic values that changed (Section 11).
@@ -1648,7 +1683,7 @@ The shop now has settings in several places: the database, the API key, the scop
 | `config/dev.exs`, `test.exs`, `prod.exs` | When the project compiles, for one environment | Settings for that environment |
 | `config/runtime.exs` | When the system starts, also in a release | Secrets and environment variables |
 
-`MIX_ENV` selects the environment: `dev`, `test` or `prod`. Compare `ASPNETCORE_ENVIRONMENT` with `appsettings.{Environment}.json`, and a Django settings module for each environment.
+A **release** is one folder with the compiled application, for a server (Section 19). `MIX_ENV` selects the environment: `dev`, `test` or `prod`. Compare `ASPNETCORE_ENVIRONMENT` with `appsettings.{Environment}.json`, and a Django settings module for each environment.
 
 `config/runtime.exs` runs in every environment. Only its code inside `if config_env() == :prod` is for production. The generated line `config :shop, ShopWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]` is outside that block, so it also replaces the port 4002 of `config/test.exs`. A server that you start in the test environment therefore uses port 4000.
 
@@ -1665,7 +1700,7 @@ In production, `config/runtime.exs` reads these environment variables:
 | `ECTO_IPV6` | `true` or `1` connects to the database over IPv6 |
 | `PARTNER_API_KEY` | The key for `RequireApiKey` (Section 8). You add this line yourself: `config :shop, :partner_api_key, System.fetch_env!("PARTNER_API_KEY")` |
 
-`PHX_HOST` is more than a label. `Plug.SSL` redirects an HTTP request to `https://` and the host of the endpoint. Without `PHX_HOST`, a plain HTTP request to `/suppliers` gets a 301 to `https://example.com`, the default in `config/runtime.exs`.
+`PHX_HOST` is more than a label. `Plug.SSL` redirects an HTTP request to `https://` and the host of the endpoint. Without `PHX_HOST`, a plain HTTP request to `http://shop.test/suppliers` gets a 301 to `https://example.com/suppliers`, because `example.com` is the default in `config/runtime.exs`. `config/prod.exs` leaves `localhost` out of this redirect.
 
 Code reads a value with `Application.fetch_env!(:shop, :key)` when it runs. `Application.compile_env/3` reads a value when the code compiles. In Elixir 1.20, it works only in the module body, for example `@key Application.compile_env(:shop, :key)`. `Application.get_env/2` in the module body also runs when the code compiles, and the compiler warns: `Application.get_env/2 is discouraged in the module body, use Application.compile_env/3 instead`.
 
@@ -1727,6 +1762,7 @@ describe "Index" do
     assert html =~ "Listing Products"
     assert html =~ product.name
   end
+end
 ```
 
 `register_and_log_in_user/1` comes from `ConnCase`. `mix phx.gen.auth` added it, and the scope configuration names it in `test_setup_helper`, so the later generators call it. It puts a session token into the test conn, and returns the user and the scope.
@@ -1790,6 +1826,8 @@ An action sends the response when all its work is done. Some work, such as an em
 
 A task that a request starts with `Task.async/1` or `Task.start_link/1` is linked to the process of the connection. When that process stops for a reason other than `:normal`, for example `:shutdown` when the endpoint stops, the task stops too. For work that must continue after the response, give the work to a supervisor.
 
+The table shows what to use for each need. A GenServer is a process that keeps a state and answers messages, and ETS holds tables in memory. Cachex is a library for a cache, and Oban is a library for background jobs. The [Oban tutorial](../oban/index.md) explains it.
+
 | Need | Phoenix |
 | --- | --- |
 | Work after the response; a loss on a deploy is acceptable | `Task.Supervisor.start_child/2` |
@@ -1852,6 +1890,18 @@ MIX_ENV=prod mix release
 
 ### Run a Release
 
+`config/runtime.exs` stops the release when `DATABASE_URL`, `SECRET_KEY_BASE` or `PARTNER_API_KEY` has no value (Section 15). `bin/migrate` also needs a database that exists. To try the release on your own computer, stop the development server, and run these commands in the folder of the project:
+
+```console
+export DATABASE_URL=ecto://postgres:postgres@localhost/shop_prod
+export SECRET_KEY_BASE=$(mix phx.gen.secret)
+export PARTNER_API_KEY=prod-key
+export PHX_HOST=localhost
+MIX_ENV=prod mix ecto.create
+```
+
+`PHX_HOST` must be the host in the address bar of the browser. With a different host, the endpoint refuses the WebSocket of each LiveView with the status 403. Now the release can run:
+
 ```console
 _build/prod/rel/shop/bin/migrate
 _build/prod/rel/shop/bin/server
@@ -1859,8 +1909,8 @@ _build/prod/rel/shop/bin/shop remote
 ```
 
 - `bin/migrate` runs `./shop eval Shop.Release.migrate`. The release has no Mix, so it cannot run `mix ecto.migrate`.
-- `bin/server` runs `PHX_SERVER=true exec ./shop start`.
-- `bin/shop remote` opens a shell on the node while it runs. You can call any function of the application. Use it with care in production.
+- `bin/server` runs `PHX_SERVER=true exec ./shop start`. Open <http://localhost:4000/suppliers> to see the page.
+- `bin/shop remote` opens a shell on the node while it runs. Use a second terminal for it. You can call any function of the application. Use it with care in production.
 
 ### Clusters
 
@@ -2070,7 +2120,7 @@ Django has `get_object_or_404`, and ASP.NET Core has `NotFound()`. In Phoenix, a
 
 - `init/1` of a module plug runs when the code compiles in production, and for each request in development and in tests (Section 14).
 - The WebSocket of a LiveView skips the router pipeline. Check the user in `on_mount` too (Section 11).
-- Two generators that run in the same second write two migrations with the same version (Section 8).
+- Two generators that run in the same second write two migrations with the same version (Section 21).
 
 ## 21. Quick Reference
 
@@ -2124,6 +2174,8 @@ shop/
 | Run all checks before a commit | `mix precommit` |
 
 `mix precommit` is an alias for `["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]`. It runs in the test environment, because `mix.exs` sets `preferred_envs: [precommit: :test]`. The generators do not format their output, so the first `mix precommit` after a generator changes some generated files.
+
+A generator gives its migration file a version from the clock, in seconds. Two generators that run in the same second, for example in a script, make two migrations with one version. Ecto refuses them: `migrations can't be executed, migration version 20270101023357 is duplicated`. Change the number in the name of one file, or wait one second between the generators.
 
 ## 22. Next Steps
 

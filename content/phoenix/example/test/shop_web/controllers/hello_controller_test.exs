@@ -12,6 +12,12 @@ defmodule ShopWeb.HelloControllerTest do
     assert html_response(conn, 200) =~ ~r{<h1[^>]*>Hello, ann!</h1>}
   end
 
+  test "the name of the controller selects the HTML module", %{conn: conn} do
+    conn = get(conn, "/hello/ann")
+
+    assert Phoenix.Controller.view_module(conn, "html") == ShopWeb.HelloHTML
+  end
+
   test "a name from the path is escaped", %{conn: conn} do
     conn = get(conn, "/hello/%3Cb%3E")
 

@@ -34,6 +34,13 @@ defmodule ShopWeb.RequestPathTest do
   end
 
   describe "a POST of the supplier form" do
+    test "the form sends its fields under the key supplier", %{conn: conn} do
+      html = conn |> get(~p"/suppliers/new") |> html_response(200)
+
+      assert html =~ ~s(name="supplier[name]")
+      assert html =~ ~s(name="supplier[email]")
+    end
+
     test "a name without an email shows the form again with the name and the error", %{conn: conn} do
       conn = post(conn, ~p"/suppliers", supplier: %{name: "Cord", email: ""})
 

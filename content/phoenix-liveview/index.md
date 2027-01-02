@@ -56,7 +56,7 @@ A web page starts as a document. The browser asks for it, the server sends the H
 - **Load the page again.** The server makes all the HTML again for each click, and the user waits for a new page.
 - **Run a program in the browser.** JavaScript keeps the data of the page, asks the server for more data, and changes the HTML. You now write and test two programs, one for the browser and one for the server.
 
-LiveView is a third way. The page keeps a connection to the server open. The server keeps the data of the page, and it makes the HTML. When the user clicks, the browser tells the server. The server changes the data, and sends back the small part of the page that is different. The JavaScript that does this work in the browser comes with LiveView, and it is the same for each page.
+LiveView is a third way. The server keeps the data of the page and makes the HTML, so you write one program. But the page keeps a connection to the server open, so it does not load again. When the user clicks, the browser tells the server. The server changes the data, and then sends back only the small part of the page that is different. The JavaScript that does this work in the browser comes with LiveView, and it is the same for each page.
 
 ### The Words
 
@@ -68,9 +68,11 @@ LiveView is a third way. The page keeps a connection to the server open. The ser
 | Event | A message from the browser to the process, for example a click |
 | Assigns | The data of the page, a map in the process |
 
+These words say little until a page uses all of them. The smallest page that does this has one number, and one button that changes it.
+
 ## 2. Build a Counter
 
-This section builds a page with a number and a button. A click on the button adds one to the number. The page grows in four steps, and you see a result after each one.
+This section builds that page in four steps, and you see a result after each one. A click on the button adds one to the number.
 
 ### Step 1: Make the Project
 
@@ -108,7 +110,7 @@ defmodule ShopWeb.CounterLive do
 end
 ```
 
-LiveView calls these two functions. A function that you write and that a library calls is a **callback**.
+You do not call these two functions, because LiveView calls them. A function that you write and that a library calls is a **callback**.
 
 - `mount/3` runs when the page opens. It sets the data of the page, here a `count` of 0. The data is in the **socket**, a struct that each callback gets and returns. This socket is not the WebSocket itself.
 - `render/1` returns the HTML. `{@count}` is the place for the count.
@@ -123,7 +125,7 @@ Open <http://localhost:4000/counter>. The page shows "Count: 0".
 
 ### Step 3: Add the Button
 
-The template gets a button, and the module gets one more callback:
+Nothing changes the number yet. So the template gets a button, and the module gets one more callback:
 
 ```elixir
 @impl true
@@ -146,9 +148,9 @@ Click the button. The number goes up, and the page does not reload. You wrote no
 
 ### Step 4: Look at the Messages
 
-The browser can show what goes to the server and back. Open its developer tools, select the network tab, and load the page again. The list has two WebSockets. The one with `_csrf_token` in its name belongs to LiveView. The other one loads the page again when you change your code.
+The browser can show what goes to the server and back. Open its developer tools, select the network tab, and load the page again. The list has two WebSockets. The one with `_csrf_token` in its name belongs to LiveView, and the other one loads the page again when you change your code.
 
-Select the WebSocket of LiveView, and then click the button one time. You see two new messages. This is the data of the first one, from the browser to the server:
+So select the WebSocket of LiveView, and then click the button one time. You see two new messages. This is the data of the first one, from the browser to the server:
 
 ```text
 {"type":"click","event":"increment","value":{"value":""}}
@@ -160,7 +162,7 @@ And this is the data of the answer:
 {"status":"ok","response":{"diff":{"0":"1"}}}
 ```
 
-The answer holds no HTML and no data for the rest of the page. It says: the first place with a value, number 0, now has the value `"1"`. LiveView calls this message a **diff**.
+The answer holds no HTML, because the browser has the rest of the page already. It only says that the first place with a value, number 0, now has the value `"1"`. LiveView calls this message a **diff**.
 
 ### What Happened
 
@@ -170,9 +172,9 @@ This diagram shows the page load and the click again, with the processes on the 
 
 `mount/3` runs two times. The first time makes a normal HTML page, which the user sees at once, and which a search engine can read. This first run is the **HTTP render**. The second time runs in the process that stays with the page. The browser asks for this process with a message on the WebSocket, the **join**.
 
-The process holds the count as long as the page is open. When the user closes the page, the process ends, and the count is gone.
+The process holds the count as long as the page is open. But the count is only in its memory, so it is gone when the user closes the page and the process ends.
 
-This way of work has two costs. Each open page uses memory on the server, and each click needs a message to the server and back.
+The data of the page stays on the server, and this has two costs. Each open page uses memory there, and each click needs a message to the server and back.
 
 ### Each Line of the Counter
 
@@ -207,9 +209,11 @@ This was the whole way of a click. The next sections take one part at a time:
 
 Sections 10 to 13 add components, JavaScript, uploads and security. Sections 14 to 17 show how LiveView works inside: the two calls of `mount/3`, crashes, the messages, and how it finds the values that changed.
 
+The first question comes from the event of the counter. It has a name and no data, and this is enough for one button. But in a list with a delete button in each row, each button sends the same name, and the server cannot see which row to delete.
+
 ## 3. Events and Assigns
 
-The event of the counter has a name and no data. Most events must say more, for example which row to delete. This section shows how an event carries data, and how a callback changes the assigns.
+This section shows how an event carries data, and how a callback changes the assigns. It uses the counter again.
 
 ### An Event With a Value
 
@@ -281,9 +285,11 @@ While the server works on an event, LiveView adds a CSS class to the element, su
 
 After a callback, LiveView calls `render/1` and sends the values that changed. If no assign changed, it does not call `render/1` and sends nothing. An assign that gets a value equal to its old value did not change.
 
+All these functions change data in the memory of one process. That is enough for a counter, but the data of a real page must still be there when the user comes back the next day.
+
 ## 4. A List From the Database
 
-The counter keeps its number only in the process. Real pages show data from a database, and this data stays when the page closes. The next pages belong to a small shop, which buys its products from suppliers. You can read on and not build the shop: each section shows the code that it explains. The first page is the list of suppliers, with a button to delete each one.
+A real page reads its data from a database, where it stays when the page closes. The next pages belong to a small shop, which buys its products from suppliers. You can read on and not build the shop: each section shows the code that it explains. The first page is the list of suppliers, with a button to delete each one.
 
 ### The Functions for the Data
 
@@ -345,9 +351,11 @@ The page has no code for "remove the row from the HTML". The assign changed, so 
 
 `mount/3` runs two times, so the query of this page runs two times for each page load. For a fast query, this is not a problem. Section 9 shows a way for slow ones.
 
+The list can only get shorter now. The user can delete a supplier, and no page adds one.
+
 ## 5. Forms
 
-The list can only lose suppliers. This section adds the page `/suppliers/new`, with a form for a new one. The user sees an error while they type, not only after the submit.
+This section adds the page `/suppliers/new`, with a form for a new supplier. The user sees an error while they type, not only after the submit.
 
 ### The Form
 
@@ -437,9 +445,11 @@ end
 
 For valid input, the browser goes to the list, and the list shows the message "Supplier created." For input that is not valid, the form shows the errors. The failed save sets the action of the changeset, so `to_form/1` needs no `action: :validate` here. The save checks the same changeset as the event `"validate"`, so the two checks always have the same rules.
 
+Each save makes the list longer. And the list is an assign, so the process of each open list page keeps all suppliers in its memory.
+
 ## 6. Lists With Streams
 
-The list of Section 4 is an assign, so the process keeps all suppliers in its memory as long as the page is open. With 10 suppliers, this is fine. With 10,000 suppliers and many open pages, the server needs gigabytes. A **stream** solves this: the process sends the items to the browser, and then forgets them. The browser keeps the items in the HTML.
+With 10 suppliers in an assign, a page needs little memory. With 10,000 suppliers and many open pages, the server needs gigabytes. A **stream** solves this: the process sends the items to the browser, and then forgets them. The browser keeps the items in the HTML.
 
 ### From an Assign to a Stream
 
@@ -487,13 +497,15 @@ This table compares two pages with the same suppliers, one with a stream and one
 
 The process of the counter page uses 4,160 bytes. Multiply by the number of open pages to plan the memory of a server. With 1,000 suppliers and 10,000 open pages, the streams need 59 MB, and the assigns need 9.7 GB. For any list that grows, use a stream.
 
-The cost of a stream: the server cannot read the items again. `@streams.suppliers` holds only the operations for the next render. To sort or filter, read the data again and send it with `reset: true`. Section 7 does this.
+The cost of a stream: the server cannot read the items again, because `@streams.suppliers` holds only the operations for the next render. To sort or filter, read the data again and send it with `reset: true`. The list page does not do this yet, so it shows the suppliers by name and in no other order.
 
 ## 7. Navigation and the URL
 
-The shop now has two pages, `/suppliers` and `/suppliers/new`. The form went to the list with `push_navigate/2`, and the page did not reload. This section shows the ways to go from one page to another, and how a page keeps its state in the URL.
+A user wants to sort the suppliers by email. This section adds the sort, and shows why the order must be in the URL. But a link to another URL can also stop the process of the page, or load the whole page again. So the section starts with the three kinds of links.
 
 ### Three Kinds of Navigation
+
+You saw one kind in Section 5: the form went to the list with `push_navigate/2`, and the page did not load again over HTTP. This table shows all three:
 
 | Link or function | What happens | Use it for |
 | --- | --- | --- |
@@ -509,9 +521,19 @@ A `navigate` across two `live_session` blocks becomes a full page load. LiveView
 
 ### The URL Holds the State That Must Survive
 
-A user wants to sort the suppliers by name or by email. This choice can be an assign. But then a reload of the page loses it, and the user cannot send a link to the sorted list. Put such state into the URL.
+A button with an event can sort the list, because the process can read the suppliers again in another order:
 
-The page gets two `patch` links. Each one changes the URL, and the process stays:
+```elixir
+def handle_event("sort_by_email", _params, socket) do
+  suppliers = Inventory.list_suppliers(socket.assigns.current_user_id, :email)
+
+  {:noreply, stream(socket, :suppliers, suppliers, reset: true)}
+end
+```
+
+A click on the button sorts the list by email. But only this process knows about the click. After a reload, a new process runs `mount/3`, and the list is in the order of the names again. The user also cannot send a link to the sorted list. So put such state into the URL.
+
+In place of the button, the page gets two `patch` links. Each one changes the URL, and the process stays:
 
 ```html
 <nav class="flex gap-4">
@@ -543,13 +565,15 @@ A click on "By email" changes the URL to `/suppliers?sort=email` and calls `hand
 - `handle_params/3` gets the params from the browser. Check them: here any value other than `"email"` sorts by name.
 - A `patch` to a LiveView without `handle_params/3` raises an error in LiveView 1.2.
 
+The list is correct after a page load, and after each click on this page. But when the user adds a supplier on the phone, the open list on the laptop does not show it.
+
 ## 8. Real-Time Updates: PubSub and Timers
 
-Until now, each change started with a click of the user of the page. But data also changes in other places: a program imports new stock, or the user adds a supplier on a second device. The page is a process, and processes can send messages to each other. So any part of the application can tell an open page about a change.
+Until now, each change started with a click on the page itself. The laptop got no click, so its process does not know about the new supplier. But processes can send messages to each other, so any part of the application can tell an open page about a change. This section first does this on a page with the stock of one product, and then in the list.
 
 ### A Message From Another Process
 
-This page shows the stock of one product. A click sells one. The function `restock/1` adds stock, and each open page must show it at once, also the pages of other users:
+This page shows the stock of one product. A click sells one. The function `restock/1` adds stock, for example after an import, and each open page must show it at once, also the pages of other users:
 
 ```elixir
 defmodule ShopWeb.StockLive do
@@ -631,7 +655,7 @@ end
 
 ### The Context Owns the Broadcast
 
-The list of suppliers needs the same. When a user adds a supplier on the phone, the list on the laptop must show it. If the form page sends the message, each other place that creates a supplier can forget it. So the context sends it after each change:
+The list of suppliers needs the same message, and then the laptop shows the supplier from the phone. If the form page sends the message, each other place that creates a supplier can forget it. So the context sends it after each change:
 
 ```elixir
 def create_supplier(user_id, attrs) do
@@ -721,9 +745,11 @@ end
 - The page that deletes a supplier also gets its own `{:deleted, supplier}` message. The second `stream_delete/3` sends a second, harmless delete.
 - The list page that `mix phx.gen.live` writes in Phoenix 1.8 has one `handle_info/2` clause for `:created`, `:updated` and `:deleted`. It reads the whole list again and sends it with `reset: true`. A new item is then always in its place, but each change costs a query and the whole list.
 
+Clicks, broadcasts and timers now all send messages to one process. This works because each callback so far ends at once. A query that needs two seconds does not.
+
 ## 9. Slow Work
 
-The process of a page waits for messages and handles them: events, PubSub messages and timer ticks. Each callback until now was fast. This section shows what a slow callback does to the page, and how to move slow work out of it.
+This section shows what a slow callback does to the page, and how to move slow work out of it.
 
 ### One Message at a Time
 
@@ -799,6 +825,8 @@ end
 - LiveView links the task to the process of the page. If the page closes, the task stops.
 - Read the values that the task needs before the function, as `user_id` above. `assign_async/3` is a macro, and it warns when the function reads `socket`: the closure copies the whole socket into the task.
 - `stream_async/3` fills a stream from a task.
+
+The pages of the shop work now. But each one reads `current_user_id`, and no code so far sets it. Section 13 shows this code. Open Sections 10 to 12 when a page needs your own components, JavaScript or a file from the user.
 
 ## 10. Components
 
@@ -1020,7 +1048,28 @@ end
 
 ### Check Every Event
 
-The browser can send any event name with any params, also an event that no button of the page sends. This test sends a `delete` event for a supplier that belongs to another user. The page belongs to user 1, and `supplier_fixture/2` makes a supplier for user 2.
+This short version of the delete uses only the ID from the event:
+
+```elixir
+def handle_event("delete", %{"id" => id}, socket) do
+  supplier = Repo.get!(Supplier, id)
+  Repo.delete!(supplier)
+
+  {:noreply, stream_delete(socket, :suppliers, supplier)}
+end
+```
+
+It looks safe, because the page shows only the suppliers of its own user, so no button has the ID of another supplier. But the browser can send any event name with any params, also an event that no button of the page sends. So a user can send the ID of a supplier that belongs to another user, and this version deletes it.
+
+The list page of Section 8 loads the supplier with the user of the page:
+
+```elixir
+def get_supplier!(user_id, id) do
+  Repo.get_by!(Supplier, id: id, user_id: user_id)
+end
+```
+
+This test sends such an event to the list page. The page belongs to user 1, and `supplier_fixture/2` makes a supplier for user 2.
 
 `live/2` opens the page in the test, and `render_hook/3` sends the event. With `:trap_exit` and `catch_exit`, the test continues when the process of the page crashes. Section 18 explains these functions:
 
@@ -1040,15 +1089,9 @@ test "a forged event for the supplier of another user crashes the process and ch
 end
 ```
 
-The list page of Section 8 loads the supplier with the user of the page:
-
-```elixir
-def get_supplier!(user_id, id) do
-  Repo.get_by!(Supplier, id: id, user_id: user_id)
-end
-```
-
 `get_supplier!/2` found no supplier with this ID for user 1, and raised `Ecto.NoResultsError`. The LiveView process crashed, and the supplier stayed in the database. The client joins again and gets a fresh page. Treat each `handle_event/3` as a public API endpoint: check the permission in the context, with the user or the scope of the page. The generators of Phoenix 1.8 pass a `%Scope{}` to each function of the context for this reason.
+
+With these two checks, the pages of the shop are complete. The sections after this one show how LiveView works inside, how to test a page, and how LiveView compares with other tools. Open each one when you need it.
 
 ## 14. The Lifecycle of a LiveView
 

@@ -18,7 +18,7 @@ Some code blocks are in `test/support/`, because they have no page of their own:
 
 | File | Topic |
 | --- | --- |
-| `test/support/first_list_pages.ex` | The first two versions of the supplier list, with an assign and with a stream |
+| `test/support/first_list_pages.ex` | The first versions of the supplier list: with an assign, with a stream, with a sort that only the process knows, and with a delete that does not check the user |
 | `test/support/tracking_examples.ex` | The holes that render again after a change |
 | `test/support/report_pages.ex` | A slow call in a callback, and the same call in a task |
 | `test/support/memory_pages.ex` | The memory of a stream and of an assign |

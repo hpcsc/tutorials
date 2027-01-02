@@ -44,6 +44,8 @@ defmodule OrderNumbersTest do
   describe "start_link" do
     @tag :capture_log
     test "a crash of the server stops the process that started it" do
+      # The first use of a module loads it, and on a busy computer this can take longer than assert_receive waits.
+      Code.ensure_loaded!(OrderNumbers)
       parent = self()
 
       {caller, ref} =

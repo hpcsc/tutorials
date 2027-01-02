@@ -1,6 +1,8 @@
 defmodule Toolkit.RouterTest do
   use ExUnit.Case, async: true
 
+  import ExUnit.CaptureIO
+
   alias Lending.{Book, BookLent, LendBook, ReturnBook}
 
   test "the router lists its routes in the order of the route lines" do
@@ -62,6 +64,24 @@ defmodule Toolkit.RouterTest do
     assert router.__routes__() == [{LendBook, Book}, {ReturnBook, Book}]
     assert router.dispatch(command, %Book{}) == %BookLent{book_id: "b1", loan_id: "L1"}
     assert router.dispatch(%URI{}, %Book{}) == {:error, :unregistered_command}
+  end
+
+  test "a router that writes each clause at its line refuses each command" do
+    code =
+      "../../lib/lending/router.ex"
+      |> Path.expand(__DIR__)
+      |> File.read!()
+      |> String.replace("defmodule Lending.Router", "defmodule Direct.Router")
+      |> String.replace("use Toolkit.Router", "use Toolkit.DirectRouter")
+
+    warning = capture_io(:stderr, fn -> Code.compile_string(code) end)
+    command = %LendBook{book_id: "b1", loan_id: "L1"}
+
+    assert warning =~
+             "this clause for dispatch/2 cannot match because a previous clause at line 2 always matches"
+
+    assert Module.concat([Direct.Router]).dispatch(command, %{}) ==
+             {:error, :unregistered_command}
   end
 
   test "a second route for the same command stops the compile" do

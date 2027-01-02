@@ -55,7 +55,7 @@ Lending.Desk.__info__(:functions)
 #=> [hello: 0]
 ```
 
-A search for `def hello` in `Lending.Desk` finds nothing. Elixir has no classes, so the function does not come from a parent class. The function is in the module itself. The result is the same as if you wrote this:
+A search for `def hello` in `Lending.Desk` finds nothing, but the function is in the module itself. Elixir has no classes, so it does not come from a parent class. The result is the same as if you wrote this:
 
 ```elixir
 defmodule Lending.Desk do
@@ -63,7 +63,7 @@ defmodule Lending.Desk do
 end
 ```
 
-Libraries do this often. `use GenServer` gives your module a function `child_spec/1`. In a Phoenix router, each line such as `get "/books", BookController, :index` becomes code that answers a web request. To understand these libraries, you must know who writes the code, and when.
+Libraries do this often. `use GenServer` gives your module a function `child_spec/1`. In a Phoenix router, each line such as `get "/books", BookController, :index` becomes code that answers a web request. So to understand these libraries, you must know who writes the code, and when.
 
 The examples in this tutorial have two sides. The `Lending` modules are an application that lends books. The `Toolkit` modules are a small library that it uses, in the way that your application uses Phoenix or Ecto.
 
@@ -100,7 +100,7 @@ This diagram follows the module `Lending.Desk` through both times:
 
 ![The compiler reads the module Lending.Desk, finds the use line and calls the macro __using__/1 of Toolkit.Greeter. The macro returns the definition of hello/0, which takes the place of the use line. The compiler writes the module to a .beam file. Later, at run time, the program calls hello/0, and no macro runs.](steps/use-line.svg)
 
-The program cannot change the output of a macro while it runs. `hello/0` is now an ordinary function, as if you wrote it.
+The macro ran before the program started, so the program cannot change its output. `hello/0` is now an ordinary function, as if you wrote it.
 
 ### Where Each Section Goes Deeper
 
@@ -116,9 +116,11 @@ This was the whole way from a `use` line to a call. Each of the next sections ta
 
 Sections 10 to 12 show what macros cost, how to see their output, and when to write one.
 
+The macro of this section uses nothing from your module. So each module with the line `use Toolkit.Greeter` gets the same `hello/0`.
+
 ## 2. Code Is Data: quote and unquote
 
-The macro of section 1 returned the same code each time. Most macros get code from their caller too, and use it in their result. This section shows such a macro, and then what the code looks like when it is a value.
+Most macros get code from their caller, and use it in their result. This section shows such a macro, and then what the code looks like when it is a value.
 
 ### A Macro That Gets Code
 
@@ -148,7 +150,7 @@ IO.puts("hello")
 IO.puts("hello")
 ```
 
-The program prints `hello` two times. A function cannot do this. Elixir runs the arguments of a function before the call, so a function `twice(IO.puts("hello"))` prints `hello` one time. The function then gets only `:ok`, the value that `IO.puts/1` returned.
+The program prints `hello` two times. A function cannot do this, because Elixir runs the arguments of a function before the call. So a function `twice(IO.puts("hello"))` prints `hello` one time, and then it gets only `:ok`, the value that `IO.puts/1` returned.
 
 | | A function | A macro |
 | --- | --- | --- |
@@ -200,9 +202,11 @@ A macro gets a tree and returns a tree, because the compiler works with trees to
 2. Macro expansion finds each macro call in the AST and runs the macro. The returned AST takes the place of the call.
 3. The compiler turns the expanded AST into bytecode for the BEAM, and writes the `.beam` files into the folder `_build`.
 
+`twice` put the tree into its result two times, but it never looked at the tree. It cannot say which code it got.
+
 ## 3. A Macro Turns Code Into Other Code
 
-`twice` copied its code and did not look at it. But the code is data, so a macro can also read it. The macro of this section needs this.
+The code is data, so a macro can also read it. The macro of this section needs this.
 
 ### A Macro That Reads Its Code
 
@@ -296,9 +300,11 @@ The macro did not change the variable of the caller. Elixir marks each variable 
 
 `var!/1` breaks the rule on purpose. If the macro writes `var!(value) = unquote(expression)`, it writes to the variable of the caller. The last line of this example then returns `2`, not `:mine`. A macro seldom needs `var!/1`.
 
+You called `show` by its name. In section 1, no line called a macro by its name: the module has only the line `use Toolkit.Greeter`, and `__using__/1` is not in it.
+
 ## 4. use Inserts Code at Its Line
 
-You know now what a macro gets and what it returns. This section goes back to the line `use Toolkit.Greeter`. It shows how the line calls the macro, and how your module can change what it gets.
+This section goes back to the line `use Toolkit.Greeter`. It shows how the line calls the macro, and how your module can change what it gets.
 
 ### One Line, Two Steps
 
@@ -382,9 +388,11 @@ Lending.VisitorDesk.hello()
 
 Without `defoverridable`, your `def hello` is a second clause after the clause from the macro. The first clause always matches, so your clause never runs, and the compiler gives a warning.
 
+The macro of `Toolkit.Greeter` finds all that it needs in one line, so it can write its function at once. A Phoenix router has many lines, one for each route. Its `use` line is the first one, and does not know the routes after it.
+
 ## 5. Module Attributes Live Only While the Module Compiles
 
-One `use` line returns all its code at once. But a Phoenix router has many lines, one for each route, and the library writes its functions only after the last line. It must remember the lines until then. Libraries use module attributes for this.
+The library of a router must remember each route, and write its functions after the last line. Section 6 shows why it cannot write them earlier. Libraries use module attributes to remember the lines.
 
 ### A Function Gets the Value at Its Own Line
 
@@ -436,7 +444,7 @@ Lending.Hours.open_days()
 
 `__MODULE__` is the name of the module that compiles. The newest value comes first in the list.
 
-This is what a library needs: each line adds a value, and a last step reads the list. Section 6 builds a router in this way.
+Each line adds a value, and a last step reads the list. In `Lending.Hours`, you wrote this last step, the function `open_days/0`. A library must do it for you, but its `use` line is at the top of your module, before all the values.
 
 <details class="deep">
 <summary><strong>Deep dive: what stays after the compile.</strong> The attributes and the documentation in the <code>.beam</code> file, and the values that an attribute cannot hold.</summary>
@@ -533,7 +541,7 @@ Module.get_attribute(Lending.Limits, :max_loans)
 
 ## 6. A DSL Collects Values, Then Writes Functions
 
-This section builds a DSL from the parts that you know: macros, `use` and an attribute that collects values. A DSL (domain-specific language) is a small set of macros that lets you declare things, and not write the functions for them. The router of Phoenix and the schema of Ecto are DSLs.
+This section builds a DSL from the parts that you know: macros, `use` and an attribute that collects values. The new part is a macro that the compiler calls at the end of your module. A DSL (domain-specific language) is a small set of macros that lets you declare things, and not write the functions for them. The router of Phoenix and the schema of Ecto are DSLs.
 
 ### The Functions That You Do Not Want to Write
 
@@ -580,7 +588,42 @@ defmodule Lending.Router do
 end
 ```
 
-`Toolkit.Router` needs three macros for this.
+The direct way needs only two macros. Each `route` line writes its own clause, and the `use` line writes the clause for an unknown command:
+
+```elixir
+defmodule Toolkit.DirectRouter do
+  defmacro __using__(_opts) do
+    quote do
+      import Toolkit.DirectRouter, only: [route: 2]
+
+      def dispatch(_command, _state), do: {:error, :unregistered_command}
+    end
+  end
+
+  defmacro route(command, to: aggregate) do
+    quote do
+      def dispatch(%unquote(command){} = command, state) do
+        unquote(aggregate).execute(state, command)
+      end
+    end
+  end
+end
+```
+
+`%unquote(command){}` becomes the pattern `%LendBook{}`. Each clause is correct, but a `Lending.Router` with the line `use Toolkit.DirectRouter` refuses each command:
+
+```elixir
+Lending.Router.dispatch(%Lending.LendBook{book_id: "b1", loan_id: "L1"}, %{})
+#=> {:error, :unregistered_command}
+```
+
+The code of `use` goes in at the line of `use`, before the `route` lines. So the clause for an unknown command comes first, and it accepts each command. The compiler warns about the other clauses:
+
+```text
+warning: this clause for dispatch/2 cannot match because a previous clause at line 2 always matches
+```
+
+The clause for an unknown command must come after the last `route` line. So `Toolkit.Router` only stores the routes at first, and writes all the clauses at the end of the module. It needs three macros for this.
 
 ### Each `route` Line Stores a Value
 
@@ -748,6 +791,8 @@ end
 
 The routers of Phoenix and of Commanded, a library for applications that save each change as an event, have the same pattern with more options. The [tutorial on Commanded](../commanded/index.md#what-libraryappdispatch2-calls) shows what its macros write.
 
+One thing is missing in `Toolkit.Router`. The generated `dispatch/2` calls `execute/2` of `Lending.Book`, but nothing tells the author of that module that the library needs this function.
+
 <details class="deep">
 <summary><strong>Deep dive: the other hooks of the compiler.</strong> The attributes with reserved names, and what the compiler calls for each one.</summary>
 
@@ -771,7 +816,7 @@ Other reserved names give the compiler information without a hook: `@moduledoc`,
 
 ## 7. A Behaviour Lets the Library Call Your Functions
 
-The generated `dispatch/2` calls `execute/2` of `Lending.Book`. But `Toolkit.Router` does not know `Lending.Book`. It only has the name from the `route` line, and a module without `execute/2` fails when the program runs. The library must say which functions it needs. A behaviour does this.
+`Toolkit.Router` does not know `Lending.Book`. It only has the name from the `route` line, and a module without `execute/2` fails when the program runs. So the library must say which functions it needs. A behaviour does this.
 
 ### The Library Lists the Functions
 
@@ -887,6 +932,8 @@ The generated code goes in at the line of `use`, and `defstruct` comes after tha
 
 A library cannot know where you write the `use` line, so `struct(__MODULE__)` is the safe choice for its macro.
 
+The router finds `Lending.Book` because the `route` line names it. But `execute/2` returns an event, such as `%Lending.BookLent{}`. When a library must turn this event into a text, no line names the code for it.
+
 <details class="deep">
 <summary><strong>Deep dive: syntax that calls a function by its name.</strong> Struct literals, sigils, <code>raise</code>, interpolation, the access syntax and <code>for</code> call functions with fixed names.</summary>
 
@@ -929,7 +976,7 @@ A sigil `~x` calls the macro or function `sigil_x/2` in scope, so `~p` in Phoeni
 
 ## 8. A Protocol Selects Code From the Type of the Data
 
-The router knew the module, because the `route` line named it. Sometimes a library has only a value. For example, a JSON library gets any struct, and must find the code that encodes it. A protocol finds the code from the type of the value.
+Sometimes a library has only a value. For example, a JSON library gets any struct, and must find the code that encodes it. A protocol finds the code from the type of the value.
 
 ### One Function, One Implementation for Each Type
 
@@ -999,6 +1046,8 @@ To make the calls fast, Mix builds one table for each protocol when the project 
 ![A call of Toolkit.Describe.describe(event) goes to a dispatch table. For Lending.BookLent it uses the defimpl for BookLent and returns book b1 is lent with loan L1. For Lending.BookReturned it uses the module that @derive made, which calls the Any implementation and returns the inspected struct. For any other struct, such as Lending.LendBook, there is no implementation, and the call raises Protocol.UndefinedError when the program runs.](images/protocol-dispatch.svg)
 
 You see the same line in many libraries. Jason is a library for JSON, and `Jason.Encoder` is a protocol. `@derive Jason.Encoder` writes an encoder for the struct when its module compiles.
+
+Each call finds the right code now. But nothing keeps the state of a book between two calls: `dispatch/2` gets the state as an argument, so the caller must know it.
 
 <details class="deep">
 <summary><strong>Deep dive: how the call finds the implementation.</strong> The modules that Elixir makes, the generated code of <code>impl_for/1</code>, and consolidation.</summary>
@@ -1152,7 +1201,7 @@ For a struct that a library owns, call the macro `Protocol.derive/3` outside all
 
 ## 9. A Name Finds a Process
 
-Sections 7 and 8 showed how a call finds a module. Some magic needs more than a module: a call reaches a process that the caller never started, and for which it has no pid. The caller uses a name, and a registry finds the pid. This mechanism needs no macro, but a library often hides it behind functions that it generates.
+A library can keep the state of a book in a process. Then a call must reach a process that the caller never started, and for which it has no pid. So the caller uses a name, and a registry finds the pid. This mechanism needs no macro, but a library often hides it behind functions that it generates.
 
 A process is a small, separate unit of work in the BEAM, with its own memory. The pid is its id, and a new process gets a new pid. `Registry` is a module of Elixir that maps names to pids. `Agent` is a process that holds one value:
 

@@ -9,6 +9,7 @@ This project holds the code of `../index.md`, so that its tests can check the te
 | `Toolkit.Twice` | A macro that returns its code two times |
 | `Toolkit.Debug` | The macro `show/1`, which prints code and its value |
 | `Toolkit.Aggregate`, `Lending.Book` | A behaviour with a default function from `use` |
+| `Toolkit.DirectRouter` | A router that writes each clause at its `route` line, with the clause for an unknown command first. A test shows that it refuses each command |
 | `Toolkit.Router`, `Lending.Router` | A DSL that collects routes and writes `dispatch/2` |
 | `Lending.ManualRouter` | The same `dispatch/2`, written by hand |
 | `Toolkit.Describe` | A protocol, with one `defimpl`, one for `Any` and one `@derive` |

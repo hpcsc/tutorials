@@ -45,7 +45,7 @@ A web shop has 10,000 visitors at the same time, and one program serves all of t
 - **Shared data.** Two parts of the program run at the same time and change the same data. Without a lock, the data can become wrong. With many locks, the program becomes slow and difficult to understand.
 - **Errors.** One visitor sends data that the code does not expect, and the code fails. This error must not stop the program for the other 9,999 visitors.
 
-Telephone exchanges had the same problems in the 1980s: many calls at the same time, and no time to stop. The company Ericsson made the language Erlang for them. A virtual machine, the BEAM, runs the Erlang code. Elixir is a newer language for the same virtual machine. It has its own syntax and its own tools, and it can call each Erlang library.
+Telephone exchanges had the same problems in the 1980s: many calls at the same time, and no time to stop. So the company Ericsson made the language Erlang for them. A virtual machine, the BEAM, runs the Erlang code. Elixir is a newer language for the same virtual machine. It has its own syntax and its own tools, but it can call each Erlang library.
 
 Elixir has an answer to each problem. No code can change a value that exists, and separate parts of the program run in separate processes. Two small pieces of code show both answers.
 
@@ -74,11 +74,11 @@ iex> cart
 ["tea"]
 ```
 
-The last result shows the first rule of Elixir: `cart` is still the same list. `Cart.add` cannot change the list. It can only return a new list. All data in Elixir is **immutable**, which means that no code can change a value after the value exists. When you give a list to a function, you know that your list stays the same.
+The last result shows the first rule of Elixir: `cart` is still the same list. `Cart.add` cannot change the list, so it returns a new one. All data in Elixir is **immutable**, which means that no code can change a value after the value exists. So when you give a list to a function, you know that your list stays the same.
 
 To continue with the new list, give it a name: `cart = Cart.add(cart, "milk")`.
 
-The cart is not an object, and `add` is not a method of the cart. The cart is plain data, and the module holds functions that work with this data. Elixir has no classes.
+Elixir has no classes, so the cart is not an object, and `add` is not a method of the cart. The cart is plain data, and the module holds functions that work with this data.
 
 ### A Process Runs Code on Its Own
 
@@ -92,7 +92,7 @@ Hello from a new process
 
 `fn -> ... end` is a function without a name. `spawn` starts a process that runs this function, and returns the **pid** of the process, its identifier. The process ends when the function ends.
 
-The shell is a process too. Now start a process that fails:
+The shell is a process too, and it runs next to each process that you start. This process fails:
 
 ```elixir
 iex> spawn(fn -> raise "no connection" end)
@@ -106,11 +106,11 @@ iex> Cart.add(["tea"], "milk")
 
 The error stopped only the new process, and the BEAM wrote it to the log. The shell runs in another process, so the next line works.
 
-The web shop can use the same idea. Each visitor gets a process, and the process holds the cart of that visitor. One more process, the **supervisor**, starts these processes. When a process fails, the supervisor starts a new process in its place:
+The web shop can use the same idea. Each visitor gets a process, and the process holds the cart of that visitor. Then an error stops only the process of one visitor. But this visitor needs a new process, so one more process, the **supervisor**, starts all the others. When one of them fails, the supervisor starts a new process in its place:
 
 ![Three visitors use one program. A supervisor starts one process for each visitor, and each process holds the cart of its visitor. The process of Bo fails and its cart is gone. The processes of Ann and Cy continue to run with their carts. The supervisor starts a new process for Bo with an empty cart.](steps/one-process-each.svg)
 
-The processes do not share memory, so they need no locks. When two processes must work together, they send **messages** to each other, and each message is a copy of the data.
+The processes do not share memory, so they need no locks. But then no process can read the data of another one. When two processes must work together, they send **messages** to each other, and each message is a copy of the data.
 
 The diagram also shows the cost: the cart of Bo is gone, because it was only in the memory of the process. Data that must survive an error goes outside the process, for example into a database.
 
@@ -125,6 +125,8 @@ The diagram also shows the cost: the cart of Bo is gone, because it was only in 
 | Message | A copy of some data that one process sends to another process |
 | Supervisor | A process that starts other processes, and starts them again when they fail |
 | BEAM | The virtual machine that runs the code and all the processes |
+
+These are only pieces, and not a program yet. `Cart` cannot say what the cart costs, and the process for each visitor exists only in the diagram.
 
 ## 2. One Small Program From Start to End
 
@@ -184,7 +186,7 @@ An item now has a name and a price in cents: `{"tea", 450}`. The curly brackets 
 
 `add/2` did not change. Its code names no types, so the function takes an item of any kind.
 
-`total/1` adds the prices. `Enum.sum_by/2` is a function of the standard library. It gives each item to the function in its second argument, and adds the results. That function takes the tuple apart: in `{_name, cents}`, the second value gets the name `cents`. The `_` at the start of `_name` says that the code does not use this value.
+`total/1` adds the prices with `Enum.sum_by/2`, a function of the standard library. It gives each item to the function in its second argument, and then adds the results. That function takes the tuple apart: in `{_name, cents}`, the second value gets the name `cents`. The `_` at the start of `_name` says that the code does not use this value.
 
 ### Step 3: Call It in the Shell
 
@@ -225,7 +227,7 @@ You can add each module of this tutorial to the project in the same way, and typ
 
 ### Step 4: Add a Test
 
-Make the file `test/cart_test.exs`:
+You saw the total 650 in the shell. But a later change can break it, so put the same check into a test. Make the file `test/cart_test.exs`:
 
 ```elixir
 defmodule CartTest do
@@ -272,9 +274,9 @@ iex> Agent.get(bo, fn items -> Cart.total(items) end)
 - `Agent.update/2` sends a function to the process. The process calls it with its cart, and keeps the result as the new cart.
 - `Agent.get/2` also sends a function to the process, and returns the result to you.
 
-The two processes are separate. The tea of Ann is not in the cart of Bo.
+The two processes are separate, so the tea of Ann is not in the cart of Bo.
 
-The module `Cart` did not change for this step. It holds the rules and knows nothing about processes. The processes hold the carts and know nothing about prices. Most Elixir programs divide the work in this way.
+The module `Cart` did not change for this step, because it holds the rules and knows nothing about processes. The processes hold the carts and know nothing about prices. Most Elixir programs divide the work in this way.
 
 ### Where Each Section Goes Deeper
 
@@ -291,6 +293,8 @@ This was a complete small program. Each of the next sections takes one part of i
 | `test` and `assert` | What else can a test check? | Section 11 |
 
 Sections 12 and 13 then show how the BEAM runs the processes and how the compiler reads your code. Section 14 puts Elixir next to Python, Go and C#.
+
+The program works, but it uses only a few types. The later sections need more of them, so the types come first.
 
 ## 3. Basic Types and Operators
 
@@ -458,9 +462,11 @@ Elixir has these conventions for names:
 
 Elixir identifies a function by its name and its **arity**, the number of its arguments. `String.split/1` and `String.split/2` are two different functions. The documentation and the error messages use this `name/arity` form.
 
+The values are clear now, but one line of section 2 is not. No value can change, and still the name `cart` is on both sides of `cart = Cart.add(cart, {"milk", 200})`.
+
 ## 4. Immutable Data and the Match Operator
 
-Section 2 had the line `cart = Cart.add(cart, {"milk", 200})`. The name `cart` is on both sides, and no value changed. This section shows what a name is, what `=` does, and why a new list for each change is not slow.
+The line `cart = Cart.add(cart, {"milk", 200})` changed no value. It gave the name `cart` to a new list. This section shows what a name is, what `=` does, and why a new list for each change is not slow.
 
 ### A Variable Is a Name for a Value
 
@@ -580,9 +586,11 @@ iex> list = [1 | tail]
 
 Therefore build a list from the front, and reverse it one time at the end. Do not append in a loop.
 
+The patterns of this section have a limit. `=` accepts one shape, and raises `MatchError` for each other shape. But the shop has data with more than one shape: it sends letters and parcels, and their prices are different.
+
 ## 5. Modules and Functions
 
-You know values and patterns now. The functions of `Cart` always do the same thing. This section shows how a function chooses what to do from the pattern of its arguments, and how you give functions to other functions and connect them.
+The functions of `Cart` always do the same thing. This section shows how a function chooses what to do from the pattern of its arguments, and how you give functions to other functions and connect them.
 
 ### One Function With More Than One Clause
 
@@ -804,9 +812,11 @@ A module attribute such as `@timeout 5_000` is a constant that the compiler read
 
 Elixir needs no import to call a function in another module. `String.upcase("a")` always works. `alias` only makes a long name shorter. A macro is a function that runs in the compiler and writes code. `require` is necessary before you use the macros of a module. `use` lets another module add code to yours, as `use ExUnit.Case` did in section 2. Section 13 shows how.
 
+Clauses choose at the start of a function. In the shop, some choices come later: the code adds the prices first, and then the discount depends on the total. A new function for each such choice splits code that belongs together.
+
 ## 6. Control Flow Made of Expressions
 
-Clauses choose between whole functions. Inside one function, you choose with `if`, `case` and `cond`, and you repeat work with `Enum` and comprehensions.
+Inside one function, you choose with `if`, `case` and `cond`, and you repeat work with `Enum` and comprehensions.
 
 ### if
 
@@ -943,13 +953,29 @@ This pipeline reads only the first nine numbers of the range. With `Enum.map/2` 
 
 The order of the work is different too. With `Enum`, the first step handles each number before the second step starts. With `Stream`, the number 1 goes through all the steps, then the number 2, and the pipeline stops at the third result.
 
+The shop can choose and repeat now. Its item is still the tuple `{"tea", 450}`, which has no place for a quantity. So a customer who wants two packs of tea must add the same item two times.
+
 ## 7. Data Models Without Classes
 
-An item of the cart is a tuple, `{"tea", 450}`. Each function that uses it must know that the price is the second value, and a third value breaks all the patterns. This section gives names to the parts of the data. Then it shows the two Elixir forms of an interface: one for data, and one for modules.
+A third value in the tuple looks like the solution. This section shows what goes wrong with it, and gives names to the parts of the data. Then it shows the two Elixir forms of an interface: one for data, and one for modules.
 
 ### Structs
 
-A struct is a map with a name and a fixed set of keys. This is the item of the cart as a struct, in a module of its own:
+`Cart.add/2` takes an item of any kind, so you can put `{"tea", 450, 2}` into a cart. But the total of this cart fails:
+
+```elixir
+iex> Cart.total([{"tea", 450, 2}])
+** (FunctionClauseError) no function clause matching in anonymous fn/1 in Cart.total/1
+
+    The following arguments were given to anonymous fn/1 in Cart.total/1:
+
+        # 1
+        {"tea", 450, 2}
+```
+
+The function in `Cart.total/1` matches only a tuple of two values. You must now change this pattern, and each other pattern for an item. Also, nothing in `{"tea", 450, 2}` says that `2` is the quantity.
+
+A struct gives each part a name. It is a map with a name and a fixed set of keys. This is the item of the cart as a struct, in a module of its own:
 
 ```elixir
 defmodule Item do
@@ -1122,9 +1148,11 @@ Elixir checks types when the program runs, as Python does. Three tools give more
 
 A type warning does not stop the build, as a type error does in Go and C#. Run `mix compile --warnings-as-errors` in CI to make each warning stop the build.
 
+The compiler finds a wrong type before the program runs. It cannot find a customer who does not exist or who has no money, because this data has the correct type. The program sees the problem only when it runs.
+
 ## 8. Errors: Tagged Tuples, Exceptions, and Crashes
 
-`Cart.total(["coffee"])` stopped with an error in section 2. That is correct for a mistake in the code. But an unknown customer or a file that does not exist is not a mistake in the code, and the caller must handle it. Elixir has three mechanisms for errors, and each one has a different purpose:
+`Cart.total(["coffee"])` stopped with an error in section 2. That is correct for a mistake in the code. But an unknown customer is not such a mistake, so the caller must handle it. Elixir has three mechanisms for errors, and each one has a different purpose:
 
 | Mechanism | Use it for | Nearest equivalent |
 | --- | --- | --- |
@@ -1150,7 +1178,19 @@ iex> File.read!("missing.txt")
 | C# | `File.ReadAllText` throws `FileNotFoundException` |
 | Elixir | `File.read/1` returns `{:error, :enoent}`. `File.read!/1` raises `File.Error` |
 
-A payment in the shop has two steps that can fail: find the balance of the customer, and compare it with the price. `with` chains steps that return tuples. It runs each match in order. If one match fails, `with` stops and returns the value that did not match, or gives it to the `else` branch. Each `<-` line does the work of one `if err != nil { return err }` block in Go:
+A payment in the shop has two steps that can fail: find the balance of the customer, and compare it with the price. A match with `=` is the simple solution for the first step, because it takes the balance out of the tuple:
+
+```elixir
+iex> balances = %{"ann" => 1_000, "bo" => 0}
+iex> {:ok, balance} = Map.fetch(balances, "cy")
+** (MatchError) no match of right hand side value:
+
+    :error
+```
+
+`Map.fetch/2` returns the atom `:error` for a key that does not exist, so the match raises an exception, as for a mistake in the code. But the shop must give this customer an answer.
+
+`with` matches too, but it does not raise. It chains steps that return tuples, and runs each match in order. If one match fails, `with` stops and returns the value that did not match, or gives it to the `else` branch. Each `<-` line does the work of one `if err != nil { return err }` block in Go:
 
 ```elixir
 defmodule Checkout do
@@ -1179,7 +1219,7 @@ iex> Checkout.pay(balances, "bo", 450)
 {:error, :insufficient_funds}
 ```
 
-`Map.fetch/2` returns the bare atom `:error` for a key that does not exist, and the `else` branch turns it into `{:error, :unknown_customer}`. If no clause of `else` matches, `with` raises `WithClauseError`.
+The `else` branch turns the `:error` of `Map.fetch/2` into `{:error, :unknown_customer}`. If no clause of `else` matches, `with` raises `WithClauseError`.
 
 ### Exceptions
 
@@ -1233,9 +1273,11 @@ The defensive version hides the typo `prot`, and the server listens on the wrong
 
 A Go HTTP server recovers from a panic in a handler, and an ASP.NET Core server catches an exception in a request. These servers use the same idea at one boundary: the request. Elixir makes the boundary general. The boundary is the process, and you decide where processes start and stop.
 
+One point is open. Processes share no memory, so a supervisor cannot look into another process. It must learn in some other way that the process stopped.
+
 ## 9. Processes and Messages
 
-In section 2, an `Agent` kept the cart of each visitor. An agent is a process that gets messages and answers them. This section shows the parts that it uses: how to start a process, how to send a message, and how to wait for one. Then it shows how a process sees that another process stopped.
+Processes work together with messages. The `Agent` of section 2 is an example: it is a process that gets messages and answers them. This section shows the parts that it uses: how to start a process, how to send a message, and how to wait for one. Then it shows how a process sees that another process stopped.
 
 ### Start a Process and Send a Message
 
@@ -1331,9 +1373,11 @@ iex> ["a", "b", "c"]
 
 `Task.async/1` links the task to the caller. If the task crashes, the caller crashes too. `Task.await/2` waits 5 seconds by default, then exits the caller. Elixir has no `async` keyword, so a function needs no special form to run concurrently. A function is synchronous inside its process. Concurrency comes from many processes.
 
+Each process that you started in this section ended after its work. The cart of a visitor must stay for the whole visit. And when its process fails, a monitor only reports this, and nothing starts the process again.
+
 ## 10. OTP: GenServer, Supervisor, and Application
 
-You can start processes and send messages now. A real program needs two more things: processes that keep a state for a long time, and something that starts them again after an error. OTP, the standard library of Erlang for concurrent systems, has ready parts for both. Its name was "Open Telecom Platform".
+So a real program needs two more things: processes that keep a state for a long time, and something that starts them again after an error. OTP, the standard library of Erlang for concurrent systems, has ready parts for both. Its name was "Open Telecom Platform".
 
 ### A Server Process by Hand
 
@@ -1581,9 +1625,11 @@ You used `Agent`, `GenServer`, `Supervisor` and `DynamicSupervisor`. These are t
 | `:ets` | an in-memory table that many processes can read and write. Data copies in and out | `sync.Map`, `ConcurrentDictionary` |
 | `:persistent_term` | global data with very fast reads. An update is expensive | a static read-only field |
 
+The shop is complete now, but it has only the one test of section 2. Nothing checks the delivery prices, and a wrong price raises no error.
+
 ## 11. Tests and Daily Tools
 
-The shop is complete now. Section 2 had one test for it. This section shows the other parts of ExUnit, and the commands that you use each day.
+This section shows the other parts of ExUnit, and the commands that you use each day.
 
 ### Tests With ExUnit
 

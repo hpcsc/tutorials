@@ -8,6 +8,15 @@ defmodule DataTest do
     Enum.map(diagnostics, & &1.message)
   end
 
+  describe "an item as a tuple" do
+    test "a third value does not match the pattern of the total" do
+      cart = Cart.add([], {"tea", 450, 2})
+
+      assert cart == [{"tea", 450, 2}]
+      assert_raise FunctionClauseError, fn -> Cart.total(cart) end
+    end
+  end
+
   describe "structs" do
     test "a struct has defaults and is a map" do
       tea = %Item{name: "tea", cents: 450}

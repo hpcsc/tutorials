@@ -23,6 +23,12 @@ defmodule ErrorsTest do
       assert Checkout.pay(balances, "ann", 450) == {:ok, %{"ann" => 550, "bo" => 0}}
     end
 
+    test "a match with = raises for an unknown customer", %{balances: balances} do
+      error = assert_raise MatchError, fn -> {:ok, _balance} = Map.fetch(balances, "cy") end
+
+      assert Exception.message(error) == "no match of right hand side value:\n\n    :error\n"
+    end
+
     test "an unknown customer stops the chain at Map.fetch/2", %{balances: balances} do
       assert Checkout.pay(balances, "cy", 450) == {:error, :unknown_customer}
     end

@@ -122,11 +122,13 @@ The program returns the total of each customer, here 1700 cents for `ann` and 30
 | Read one line of text, which can fail | Monad | Section 4 |
 | Join the three parts | All three | Section 5 |
 
-The sections start with the easiest pattern, and not with the first step of the program. Section 6 shows where the rules stop, and section 7 explains the names.
+Section 6 shows where the rules stop, and section 7 explains the names.
+
+The sections start with the easiest pattern, the monoid, and not with the first step of the program. `Enum.sum/1` already uses one, but it is not enough for the shop. It makes one number from all amounts, and the shop needs one total for each customer.
 
 ## 2. Monoids: Combine Many Values Into One
 
-In section 1, the grouping of three amounts did not change their sum. This section gives the exact rules behind that. Then it uses them for a harder value than a number: the total of each customer.
+In section 1, the grouping of three amounts did not change their sum. This section first gives the exact rules behind that. Then it uses the same rules to combine the totals of many customers.
 
 ### Start From Addition
 
@@ -168,7 +170,7 @@ A **monoid** is a type with a combine operation that follows these three rules. 
 
 ### The Totals of Each Customer
 
-The program needs more than one sum. It needs one total for each customer, and a map can hold them, for example `%{"ann" => 1700, "bob" => 300}`. To be a monoid, these maps need a combine operation and an identity element. The module `Totals` has both:
+A map can hold one total for each customer, for example `%{"ann" => 1700, "bob" => 300}`. To be a monoid, these maps need a combine operation and an identity element. The module `Totals` has both:
 
 ```elixir
 def empty, do: %{}
@@ -191,7 +193,7 @@ Two maps of totals give a map of totals, both groupings give the same map, and t
 
 ### Combine a Whole List
 
-The program has a list of payments, not two maps. A payment is a struct, which is a map with a fixed set of fields. The module `Payment` starts with these lines. `@enforce_keys` makes both fields necessary:
+`Totals.combine/2` takes two maps, but the program has a list of payments. A payment is a struct, which is a map with a fixed set of fields. The module `Payment` starts with these lines. `@enforce_keys` makes both fields necessary:
 
 ```elixir
 @enforce_keys [:customer, :cents]
@@ -390,9 +392,11 @@ Some applications save each change of a book as an event, for example "a reader 
 
 </details>
 
+The totals are ready, for one process or for many. They need a list of payments, and the program does not have one: it reads text, and a line of this text can be bad. So it has either payments or an error.
+
 ## 3. Functors: Change the Values Inside a Container
 
-`Totals.of/2` needs a list of payments. But the program reads text, and a line can be bad. So its payments come inside a container that can also hold an error. This section shows how to change a value and leave the container around it as it is.
+A container can hold both cases: `{:ok, payments}` or `{:error, reason}`. `Totals.of/2` does not accept such a container. This section shows how to change a value inside a container, and leave the container around it as it is.
 
 ### `Enum.map/2` Changes the Values of a List
 
@@ -546,9 +550,11 @@ The result keeps both structures: three elements in the same order, and the same
 
 </details>
 
+The program can now calculate totals from `{:ok, payments}`. In the examples of this section, the payments were in the code. No function makes them from a line of text yet.
+
 ## 4. Monads: Chain Steps That Can Fail
 
-The program can now combine payments, and change a value inside a result. It cannot read a line of text yet. The line `"ann,1250"` is good. The line `"dan,500"` has a customer that the shop does not know, and the amount in `"ann,12.50"` is not a whole number of cents. This section reads one line in three steps, and each step can fail.
+A line of text can be bad in more than one way. The line `"ann,1250"` is good. The line `"dan,500"` has a customer that the shop does not know, and the amount in `"ann,12.50"` is not a whole number of cents. This section reads one line in three steps, and each step can fail.
 
 ### Three Steps That Can Fail
 
@@ -871,13 +877,25 @@ F# for Fun and Profit shows this pattern as validation functions that run in par
 
 </details>
 
+`Payment.parse/1` reads one line and returns one result. For a text of many lines, this gives a list of results, and `Result.map/2` needs one result with a list.
+
 ## 5. The Three Patterns in One Function
 
-Almost all parts of the program are ready. `Payment.parse/1` reads one line, `Totals.of/2` combines the payments, and `Result.map/2` calls it on a value inside a result. This section adds the one missing part, and joins them.
+Three parts of the program are ready: `Payment.parse/1` reads a line, `Totals.of/2` combines the payments, and `Result.map/2` calls it on a value inside a result. This section adds the part between them, and joins all four.
 
 ### Many Results Become One
 
-The program has many lines, so it calls `Payment.parse/1` for each one. `Enum.map/2` gives a list of results, such as `[{:ok, payment}, {:error, reason}]`. But `Totals.of/2` needs a list of payments. `Result.all/1` turns the list of results into one result with a list. It stops at the first error:
+`Enum.map/2` calls `Payment.parse/1` for each line. The short way to a list of payments is to keep only the ok results, with the `for` of section 4:
+
+```elixir
+iex> results = Enum.map(["ann,1250", "dan,300", "ann,4.50"], &Payment.parse/1)
+iex> Totals.of(for {:ok, payment} <- results, do: payment)
+%{"ann" => 1250}
+```
+
+The code runs, but its answer is not correct. The third line is a payment of `ann` too, and the total does not contain it. No error shows that two lines are missing.
+
+So the program must return an error when a line is bad. `Result.all/1` turns the list of results into one result with a list. It stops at the first error:
 
 ```elixir
 def all(results) do
@@ -979,13 +997,25 @@ In Elixir, `Result.map/2` takes the container and the function in one call. With
 
 </details>
 
+The program is complete. You can change its chunk size, join its passes and move its steps, because the rules are true for each part. A small change to the payments can end this, and no error shows it.
+
 ## 6. Where the Rules Do Not Help
 
-The program is complete. You can change its chunk size, join its passes and move its steps, because the rules are true for each part. This section shows where the rules are not true, and how your tests find such a place.
+This section shows where the rules are not true, and how your tests find such a place.
 
 ### Floats
 
-Float addition is not associative:
+An amount in euros, such as `12.1`, is easier to read than `1210` cents. `Totals.of/2` accepts floats, but now the same four payments have two totals:
+
+```elixir
+iex> payments = for euros <- [12.1, 3.2, 4.3, 0.1], do: %Payment{customer: "ann", cents: euros}
+iex> Totals.of(payments, 1)
+%{"ann" => 19.700000000000003}
+iex> Totals.of(payments, 2)
+%{"ann" => 19.7}
+```
+
+The chunk size changes the grouping, and float addition is not associative:
 
 ```elixir
 iex> (0.1 + 0.2) + 0.3
@@ -994,7 +1024,7 @@ iex> 0.1 + (0.2 + 0.3)
 0.6
 ```
 
-A sum of floats in chunks can give a different result for each chunk size. The difference is small, but a test that compares two sums with `==` fails. `Payment` keeps money as integer cents for this reason. Integer addition is associative.
+The difference is small, but a test that compares two totals with `==` fails. `Payment` keeps money as integer cents for this reason. Integer addition is associative.
 
 ### Side Effects
 

@@ -22,6 +22,20 @@ defmodule Shop.ProductTest do
       assert errors_on(changeset) == %{name: ["can't be blank"], sku: ["can't be blank"]}
     end
 
+    test "turns a blank string into the default of the field, also when the product has another value" do
+      params = %{"name" => "Pen", "sku" => "PEN-0001", "price" => "1.50"}
+
+      new = Product.changeset(%Product{}, Map.put(params, "stock", ""))
+      refute Map.has_key?(new.changes, :stock)
+
+      {:ok, pen} = Catalog.create_product(Map.put(params, "stock", "40"))
+      edit = Product.changeset(pen, %{"stock" => ""})
+
+      assert edit.changes == %{stock: 0}
+      assert {:ok, %Product{}} = Repo.update(edit)
+      assert Repo.get!(Product, pen.id).stock == 0
+    end
+
     test "a value that does not cast becomes an error, not a change" do
       changeset =
         Product.changeset(%Product{}, %{

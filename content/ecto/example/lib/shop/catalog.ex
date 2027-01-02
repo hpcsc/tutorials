@@ -32,6 +32,11 @@ defmodule Shop.Catalog do
     |> Repo.update(stale_error_field: :lock_version)
   end
 
+  def rename_from_form(%{"id" => id, "name" => name, "lock_version" => version}) do
+    product = Repo.get!(Product, id)
+    rename_product(%{product | lock_version: String.to_integer(version)}, name)
+  end
+
   def list_low_stock(limit) do
     from(p in Product,
       where: p.stock < ^limit,

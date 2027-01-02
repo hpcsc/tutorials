@@ -29,6 +29,7 @@ defmodule Shop.TutorialTest do
       "../../{lib,test,priv}/**/*.{ex,exs}"
       |> Path.expand(__DIR__)
       |> Path.wildcard()
+      |> Enum.concat([Path.expand("../../mix.exs", __DIR__)])
       |> Enum.map(&File.read!/1)
 
     code =
@@ -44,7 +45,7 @@ defmodule Shop.TutorialTest do
     for block <- code do
       assert Enum.any?(sources, fn source ->
                Enum.any?([0, 2], &String.contains?(source, indent(block, &1)))
-             end) or block =~ "defp aliases",
+             end),
              "this block is not in the project:\n#{block}"
     end
   end

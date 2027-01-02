@@ -58,6 +58,30 @@ defmodule Shop.CatalogTest do
       assert %Product{stock: 0, status: :draft, lock_version: 1} =
                Repo.get_by!(Product, sku: "CLP-0001")
     end
+
+    test "a map without a column that another map has sends DEFAULT" do
+      {result, [sql]} =
+        QueryLog.capture(fn ->
+          Catalog.import_products([
+            %{name: "Clip", sku: "CLP-0001", price: Decimal.new("0.10")},
+            %{name: "Tape", sku: "TAP-0001", price: Decimal.new("2.50"), stock: 12}
+          ])
+        end)
+
+      assert result == {2, nil}
+
+      [_, columns, clip, tape] =
+        Regex.run(~r/^INSERT INTO "products" \((.+?)\) VALUES \((.+?)\),\((.+?)\)$/, sql)
+
+      assert columns |> String.split(",") |> Enum.sort() ==
+               ~w("inserted_at" "name" "price" "sku" "stock" "updated_at")
+
+      assert clip |> String.split(",") |> Enum.count(&(&1 == "DEFAULT")) == 1
+      refute tape =~ "DEFAULT"
+
+      assert Repo.get_by!(Product, sku: "CLP-0001").stock == 0
+      assert Repo.get_by!(Product, sku: "TAP-0001").stock == 12
+    end
   end
 
   describe "update" do
@@ -89,6 +113,26 @@ defmodule Shop.CatalogTest do
 
       {:error, changeset} = Catalog.rename_product(second_copy, "Ruler 12 in")
       assert errors_on(changeset) == %{lock_version: ["is stale"]}
+    end
+
+    test "a save with the version of the open page finds the change of the other person" do
+      {:ok, pen} = Catalog.create_product(%{name: "Pen", sku: "PEN-0001", price: "1.50"})
+      page = %{"id" => "#{pen.id}", "lock_version" => "#{pen.lock_version}"}
+
+      assert {:ok, %Product{name: "Blue pen", lock_version: 2}} =
+               Catalog.rename_from_form(Map.put(page, "name", "Blue pen"))
+
+      assert {:error, changeset} = Catalog.rename_from_form(Map.put(page, "name", "Red pen"))
+      assert errors_on(changeset) == %{lock_version: ["is stale"]}
+      assert Repo.get!(Product, pen.id).name == "Blue pen"
+    end
+
+    test "a save with the newest version overwrites the change of the other person" do
+      {:ok, pen} = Catalog.create_product(%{name: "Pen", sku: "PEN-0001", price: "1.50"})
+      {:ok, _blue} = Product |> Repo.get!(pen.id) |> Catalog.rename_product("Blue pen")
+      {:ok, _red} = Product |> Repo.get!(pen.id) |> Catalog.rename_product("Red pen")
+
+      assert Repo.get!(Product, pen.id).name == "Red pen"
     end
 
     test "without stale_error_field, a lost update raises" do
@@ -206,6 +250,7 @@ defmodule Shop.CatalogTest do
         Catalog.products()
         |> Catalog.with_category()
         |> Catalog.in_category("Tools")
+        |> order_by([product: p], p.name)
         |> select([product: p], p.name)
 
       assert Repo.all(query) == ["Hammer", "Saw"]

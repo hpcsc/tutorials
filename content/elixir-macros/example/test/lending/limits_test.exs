@@ -1,6 +1,8 @@
 defmodule Lending.LimitsTest do
   use ExUnit.Case, async: true
 
+  import ExUnit.CaptureIO
+
   test "each function gets the value that the attribute has at its line" do
     assert Lending.Limits.member_max_loans() == 3
     assert Lending.Limits.staff_max_loans() == 5
@@ -8,6 +10,18 @@ defmodule Lending.LimitsTest do
 
   test "an attribute with accumulate: true keeps all values, the newest first" do
     assert Lending.Hours.open_days() == [:tuesday, :monday]
+  end
+
+  test "the body of a module runs when the module compiles, and a function runs when it is called" do
+    code = """
+    defmodule BodyExample do
+      IO.puts("body")
+      def run, do: IO.puts("function")
+    end
+    """
+
+    assert capture_io(fn -> Code.compile_string(code) end) == "body\n"
+    assert capture_io(fn -> Module.concat([BodyExample]).run() end) == "function\n"
   end
 
   test "only the persisted attribute stays after the compile" do

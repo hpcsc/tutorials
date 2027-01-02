@@ -13,7 +13,7 @@ This tutorial first follows one `use` line from the source file to the call of t
 
 <!--more-->
 
-To follow the text, you must be able to read simple Elixir code: modules, functions, pattern matching and structs. The text names some libraries, such as Phoenix and Commanded, to show where you meet a mechanism. You do not need to know them.
+To follow the text, you must be able to read simple Elixir code: modules, functions, pattern matching and structs. The text does not cover macros that search through a large piece of code and change parts of it, or tests for your own macros. The text names some libraries, such as Phoenix and Commanded, to show where you meet a mechanism. You do not need to know them.
 
 The code runs with Elixir 1.20.4 and Erlang/OTP 29.
 
@@ -45,7 +45,7 @@ defmodule Lending.Desk do
 end
 ```
 
-But the module has a function `hello/0`. You can call it, and the module lists it:
+But the module has a function `hello/0`. You can call it, and the module lists it. A line with `#=>` shows the result of the code above it:
 
 ```elixir
 Lending.Desk.hello()
@@ -87,12 +87,14 @@ end
 
 The compiler puts the returned code in the place of the `use` line. So `Toolkit.Greeter` wrote the function, and your module holds it.
 
+To run the code of this tutorial, make a project with `mix new lending`, and put each module into its own file in `lib/`. Then `iex -S mix` compiles the project and starts the shell, where you type the calls. After you change a file, type `recompile`.
+
 ### When the Macro Runs
 
 An Elixir program has two separate times:
 
-- **Compile time** is when `mix compile` turns your source files into `.beam` files. A `.beam` file holds the compiled form of one module. All macros run at this time.
-- **Run time** is when the program runs on the BEAM, the virtual machine of Elixir and Erlang. Functions run at this time.
+- **Compile time** is when `mix compile` turns your source files into `.beam` files. A `.beam` file holds the compiled form of one module. All macros run at this time, and so do the functions that a macro calls.
+- **Run time** is when the program runs on the BEAM, the virtual machine of Elixir and Erlang. The program calls its functions at this time.
 
 This diagram follows the module `Lending.Desk` through both times:
 
@@ -190,7 +192,7 @@ quote do: 1 + unquote(x)
 
 ### Where the Tree Comes From
 
-A macro gets a tree and returns a tree, because the compiler works with trees too. `mix compile` has three stages:
+A macro gets a tree and returns a tree, because the compiler works with trees too. `mix compile` has three stages. In this diagram, they are between the source code and the run time:
 
 ![Five stages from left to right: source code, parser, macro expansion, compiler, and run time. The first four stages are compile time. The macros use and twice run in the macro expansion stage and turn code into other code. The function hello/0 of Lending.Desk runs only at run time.](images/compile-time-and-run-time.svg)
 
@@ -386,6 +388,8 @@ One `use` line returns all its code at once. But a Phoenix router has many lines
 
 ### A Function Gets the Value at Its Own Line
 
+The body of a module is code that runs too. While the module compiles, the compiler runs the body one time, from top to bottom. A `def` in the body makes a function, and the code inside this function runs only when something calls it.
+
 A module attribute is a name with a value that belongs to a module. You write it with `@`. This module has one attribute, and it sets it two times:
 
 ```elixir
@@ -412,7 +416,7 @@ Therefore an attribute works as a compile-time constant. Each function that read
 
 ### An Attribute Can Collect Values
 
-A second write replaces the value. With `accumulate: true`, the attribute keeps all values in a list:
+A second write replaces the value. With `accumulate: true`, the attribute keeps all values in a list. The first line of this body calls a function for that, and the call runs at compile time:
 
 ```elixir
 defmodule Lending.Hours do
@@ -432,7 +436,7 @@ Lending.Hours.open_days()
 
 `__MODULE__` is the name of the module that compiles. The newest value comes first in the list.
 
-This is what a library needs: each line adds a value, and a last step reads the list. Section 6 builds a DSL from it.
+This is what a library needs: each line adds a value, and a last step reads the list. Section 6 builds a router in this way.
 
 <details class="deep">
 <summary><strong>Deep dive: what stays after the compile.</strong> The attributes and the documentation in the <code>.beam</code> file, and the values that an attribute cannot hold.</summary>
@@ -458,11 +462,11 @@ end
 
 | What | Where it goes | How to read it |
 | --- | --- | --- |
-| An attribute registered with `persist: true`, and `@vsn` | The `Attr` chunk of the `.beam` file | `Lending.Limits.__info__(:attributes)` includes `policy_version: [2]` |
+| An attribute registered with `persist: true`, and `@vsn` | The `Attr` chunk, a named part of the `.beam` file | `Lending.Limits.__info__(:attributes)` includes `policy_version: [2]` |
 | `@moduledoc` and `@doc` | The `Docs` chunk | `Code.fetch_docs(Lending.Limits)` gives the moduledoc `%{"en" => "The loan limits of the library."}` |
 | A value that a function body reads | The compiled code of the function, as a literal | `Lending.Limits.member_max_loans()` returns `3` |
 
-`max_loans` is not in `__info__(:attributes)`: only its two literals stay. Because the value goes into the code as a literal, it must be a value that can be a literal. An ETS reference cannot be a literal, so this module does not compile:
+`max_loans` is not in `__info__(:attributes)`: only its two literals stay. Because the value goes into the code as a literal, it must be a value that can be a literal. A reference to an ETS table, a table in the memory of the BEAM, cannot be a literal, so this module does not compile:
 
 ```elixir
 defmodule Esc do
@@ -500,6 +504,8 @@ In the module body, a read such as `IO.inspect(@max_loans)` expands to a call of
 
 ### Where the Values Live While the Module Compiles
 
+This diagram follows the attributes of `Lending.Limits`. A hook, in its last row, is code of a library that the compiler calls at a fixed time. Section 6 shows one.
+
 ![Six steps while Lending.Limits compiles. @policy_version 2 and @max_loans 3 add rows to an ETS table. member_max_loans reads the row and gets the literal 3, and the row is marked as used. @max_loans 5 replaces the row, and staff_max_loans gets the literal 5. At the end, the compiler runs the hooks, writes the .beam file and deletes the tables. The compiled module has the two functions that return 3 and 5, policy_version 2 in the Attr chunk, and the moduledoc in the Docs chunk. It has no max_loans attribute.](images/attribute-lifetime.svg)
 
 ETS is the table store in the memory of the BEAM. In Elixir 1.20, the process that compiles a module keeps the attributes in two ETS tables: a `set` table and a `duplicate_bag` table. This is an internal detail: the function that finds the tables, `:elixir_module.data_tables/1`, is not a public API. These are the rows of the `set` table during a compile of `Lending.Limits`. The line numbers count from `defmodule`:
@@ -531,7 +537,21 @@ This section builds a DSL from the parts that you know: macros, `use` and an att
 
 ### The Functions That You Do Not Want to Write
 
-The lending application gets commands. A command is a struct that asks for a change: `LendBook` asks to lend a book, and `ReturnBook` asks to take it back. The module `Lending.Book` has the rules for a book in one function, `execute/2`. It gets the state of the book and a command, and returns a struct that says what happened, or an error. Section 7 shows its code.
+The lending application gets commands. A command is a struct that asks for a change: `LendBook` asks to lend a book, and `ReturnBook` asks to take it back:
+
+```elixir
+defmodule Lending.LendBook do
+  defstruct [:book_id, :loan_id]
+end
+```
+
+```elixir
+defmodule Lending.ReturnBook do
+  defstruct [:book_id]
+end
+```
+
+The module `Lending.Book` has the rules for a book. Such a module, with the rules for one thing, is an **aggregate**. Its function `execute/2` gets the state of the book and a command, and returns a struct that says what happened, or an error. Section 7 shows its code. Before you have this module, the compiler warns that `Lending.Book.execute/2` is undefined. Ignore this warning now, and run `mix compile --force` after section 7.
 
 A router sends each command to the right module. By hand, you write one clause for each command:
 
@@ -635,7 +655,7 @@ The compiler first expands the macro calls in the module body. Then it runs the 
 
 ![Elixir first expands the macro calls in the body of Lending.Router. Then it runs the body from top to bottom: the code of the use line registers the attribute routes and the hook, and each route line adds a tuple to the attribute. At the end of the body, the hook __before_compile__/1 reads the attribute and writes __routes__/0 and the clauses of dispatch/2. At run time, the attribute is gone, and a call of dispatch/2 runs the clause for its command.](steps/router-compiles.svg)
 
-The compiled module works like `Lending.ManualRouter`. Here, `%Lending.Book{}` is the state of a book that nobody borrowed:
+The compiled module works like `Lending.ManualRouter`. Here, `%Lending.Book{}` is the state of a book that nobody borrowed. The two calls of `dispatch/2` need the module `Lending.Book`, so they work in your shell after section 7:
 
 ```elixir
 Lending.Router.__info__(:functions)
@@ -755,7 +775,7 @@ The generated `dispatch/2` calls `execute/2` of `Lending.Book`. But `Toolkit.Rou
 
 ### The Library Lists the Functions
 
-A behaviour is a list of functions that a module must define. The library calls these functions, and your module defines them. `Toolkit.Aggregate` is the behaviour for a module such as `Lending.Book`. An aggregate is a module that holds the rules for one thing, here for one book. Commanded uses the same name. An aggregate has three functions:
+A behaviour is a list of functions that a module must define. The library calls these functions, and your module defines them. `Toolkit.Aggregate` is the behaviour for an aggregate such as `Lending.Book`. Commanded uses the same name. An aggregate has three functions:
 
 | Function | What it does |
 | --- | --- |
@@ -796,7 +816,15 @@ end
 
 ### Your Module Defines Them
 
-`Lending.Book` is the aggregate for a book. The commands `LendBook` and `ReturnBook` and the events `BookLent` and `BookReturned` are structs. They have the fields `book_id` and `loan_id`, but `ReturnBook` has only `book_id`:
+`Lending.Book` is the aggregate for a book. It returns an event, `BookLent` or `BookReturned`, or an error. The two events are structs with the same fields. This is the first one:
+
+```elixir
+defmodule Lending.BookLent do
+  defstruct [:book_id, :loan_id]
+end
+```
+
+The rules are in `execute/2`, and `apply/2` changes the state:
 
 ```elixir
 defmodule Lending.Book do
@@ -966,11 +994,11 @@ Toolkit.Describe.describe(%Lending.BookReturned{book_id: "b1", loan_id: "L1"})
 
 Only a struct with `@derive` gets this default. `Lending.LendBook` has no `@derive`, so its call raised the error.
 
+To make the calls fast, Mix builds one table for each protocol when the project compiles. This dispatch table holds the implementation for each type, and the step has the name consolidation:
+
 ![A call of Toolkit.Describe.describe(event) goes to a dispatch table. For Lending.BookLent it uses the defimpl for BookLent and returns book b1 is lent with loan L1. For Lending.BookReturned it uses the module that @derive made, which calls the Any implementation and returns the inspected struct. For any other struct, such as Lending.LendBook, there is no implementation, and the call raises Protocol.UndefinedError when the program runs.](images/protocol-dispatch.svg)
 
 You see the same line in many libraries. Jason is a library for JSON, and `Jason.Encoder` is a protocol. `@derive Jason.Encoder` writes an encoder for the struct when its module compiles.
-
-To make the calls fast, Mix builds one dispatch table for each protocol when the project compiles. This step has the name consolidation.
 
 <details class="deep">
 <summary><strong>Deep dive: how the call finds the implementation.</strong> The modules that Elixir makes, the generated code of <code>impl_for/1</code>, and consolidation.</summary>
@@ -1141,6 +1169,8 @@ Registry.lookup(Lending.Registry, "book-b1") == [{pid, nil}]
 #=> true
 ```
 
+The diagram shows the steps of `Agent.get/2`. Commanded keeps each aggregate in a process of its own, and finds this process with a name too:
+
 ![Your code calls Agent.get with the name {:via, Registry, {Lending.Registry, book-b1}}. Step 1: the call looks up book-b1 in the registry Lending.Registry, which maps book-b1 and book-b2 to two process ids. Step 2: the call sends the message to the process for book-b1. Step 3: the process replies with its state.](images/process-names.svg)
 
 - `{:via, Registry, {Lending.Registry, "book-b1"}}` tells the call to ask `Lending.Registry` for the pid of the key `"book-b1"`.
@@ -1154,7 +1184,7 @@ A name has at most one process at a time. The registry removes the key when the 
 | `Agent.get(name, & &1)` | the state | the caller exits with `:noproc` |
 | `Registry.lookup(Lending.Registry, "book-b1")` | `[{pid, nil}]` | `[]` |
 
-A library can therefore try to find the process of a book, and start a new one when there is none. Commanded finds an aggregate process in this way. In an application `Library.App`, the name of the process for the book `"b4"` is `{Library.App, Library.Lending.Book, "book-b4"}`.
+A library can therefore try to find the process of a book, and start a new one when there is none. Commanded finds an aggregate process in this way. The name has three parts: the application, the aggregate and the id. In an application `Library.App`, the name for the book `"b4"` is `{Library.App, Library.Lending.Book, "book-b4"}`.
 
 
 ## 10. The Cost: Compile-Time Dependencies
@@ -1200,6 +1230,8 @@ These two lines of the output name `Lending.Book` with the label `compile`:
 @routes:7: alias Lending.Book (compile)
 ```
 
+`@routes:6` is the value that line 6 of the file, the first `route` line, put into `@routes`.
+
 The `route` macro stores the module name `Lending.Book` in a module attribute. The value of an attribute exists only while the module compiles (section 5), so a module name in an attribute is a compile-time dependency. Therefore a change in `book.ex`, even in a function body, makes Mix compile `router.ex` again. `mix compile --verbose` prints:
 
 ```text
@@ -1210,8 +1242,6 @@ Compiled lib/lending/book.ex
 In a large project, a few dependencies of this kind make one small change compile many files.
 
 ### Macro.expand_literals/2 Removes the Dependency
-
-![Two panels. Left: Lending.Router depends at compile time on Toolkit.Router, on the command structs, and on Lending.Book, because @routes holds the module name Lending.Book. A change in book.ex therefore compiles router.ex again. Right: with Macro.expand_literals/2, the dependency on Lending.Book is a run-time dependency, and a change in book.ex compiles only book.ex.](images/compile-time-dependencies.svg)
 
 `Macro.expand_literals/2` removes this dependency. It tells the compiler that the code uses the module name only when a function runs. This version of the macro `route/2` has the change:
 
@@ -1225,7 +1255,11 @@ defmacro route(command, to: aggregate) do
 end
 ```
 
-With this change, `mix xref graph --label compile` shows no dependency from `router.ex` to `book.ex`, and a change in `book.ex` compiles only `book.ex`. The command structs stay compile-time dependencies, because the pattern `%LendBook{}` in the generated `dispatch/2` needs the struct when the code compiles.
+`Macro.expand_literals/2` replaces the short name `Book` with the full name `Lending.Book`. `__CALLER__` is the `__ENV__` of the `route` line. The change `function: {:dispatch, 2}` tells the compiler that this line is inside the function `dispatch/2`, and not in the body of the module. So the compiler counts the name as a name that the function uses at run time.
+
+With this change, `mix xref graph --label compile` shows no dependency from `router.ex` to `book.ex`, and a change in `book.ex` compiles only `book.ex`. The command structs stay compile-time dependencies, because the pattern `%LendBook{}` in the generated `dispatch/2` needs the struct when the code compiles. This diagram shows both versions of `route/2`:
+
+![Two panels. Left: Lending.Router depends at compile time on Toolkit.Router, on the command structs, and on Lending.Book, because @routes holds the module name Lending.Book. A change in book.ex therefore compiles router.ex again. Right: with Macro.expand_literals/2, the dependency on Lending.Book is a run-time dependency, and a change in book.ex compiles only book.ex.](images/compile-time-dependencies.svg)
 
 
 ## 11. How to See What a Macro Wrote

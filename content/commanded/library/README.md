@@ -23,6 +23,7 @@ mix test
 | `test/library/book_test.exs`, `test/library/loan_process_test.exs` | The decisions of `Book` and `LoanProcess`, as function calls |
 | `test/library/lending_test.exs` | The catalog after a strong dispatch, and the cancel of a loan over the limit |
 | `test/library/event_position_test.exs` | What a handler with a new name reads (section 7), and that the projector skips events with a number that it stored before (section 9) |
+| `test/library/mistakes_test.exs` | The two solutions that fail in the text: a message from `execute/2` (section 7), and a limit that the caller checks (section 9). It runs the code blocks of the text |
 | `test/library/streams_test.exs` | The streams in the step diagram `loan-limit`, and the retry in the step diagram `version-conflict` |
 
 The project holds the last form of each module. Sections 2 to 8 of the tutorial show smaller forms of `Book`, `LendBook`, `BookLent`, the router, the projector and the handler.

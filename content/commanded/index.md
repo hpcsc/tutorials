@@ -43,9 +43,9 @@ The code runs with Elixir 1.20.4, Erlang/OTP 29, Commanded 1.4.12, EventStore 1.
 
 A library lends books. The usual design is a table with one row for each book. When Ada borrows Dune, the application changes the status in the row to "lent". When Ada returns the book, it changes the status to "available" again.
 
-Now the row says "available", and nothing more. It does not say that Ada had the book, or when. Each change destroyed the old value.
+Now the row says "available", and nothing more. It does not say that Ada had the book, or when, because each change destroyed the old value.
 
-Event sourcing keeps the changes. In place of one row, the application stores a list of facts about Dune:
+Event sourcing keeps the changes. So, in place of one row, the application stores a list of facts about Dune:
 
 | Version | Fact |
 | --- | --- |
@@ -53,13 +53,13 @@ Event sourcing keeps the changes. In place of one row, the application stores a 
 | 2 | Ada borrowed Dune |
 | 3 | Ada returned Dune |
 
-Each fact is an **event**. An event says what happened, so its name is in the past tense, such as `BookLent`. The application never changes an event and never deletes one. It only adds new events at the end. The list of the events of one book is the **stream** of that book. The place that keeps the streams is the **event store**.
+Each fact is an **event**. An event says what happened, so its name is in the past tense, such as `BookLent`. The past does not change, so the application never changes an event and never deletes one. It only adds new events at the end. The list of the events of one book is the **stream** of that book. The place that keeps the streams is the **event store**.
 
 The events also give the status. Read them from the first to the last: after event 1 the book is available, after event 2 it is lent, and after event 3 it is available again. The result of this calculation is the **state** of the book. Programmers call the calculation a **fold**: it starts with an empty state, and each event makes the next state from the last one.
 
 ### From a Command to an Event
 
-A **command** is a request, such as "lend Dune to Ada". The application can accept a command or refuse it. It looks at the state of the book and decides. When it accepts the command, it adds an event. When it refuses, it adds nothing, and the caller gets an error.
+A **command** is a request, such as "lend Dune to Ada". The application can accept a command or refuse it, so it first looks at the state of the book. When it accepts the command, it adds an event. When it refuses, it adds nothing, and the caller gets an error.
 
 A web page with all available books cannot fold each stream again for each visitor. Therefore one more part, the **projector**, reads each new event, and keeps a table that the page can query. This table is the **read model**:
 
@@ -110,9 +110,11 @@ Library.TinyBook.execute(state, {:lend, "Ben"})
 
 Event sourcing needs more code than one table with a status. It is a good choice when the history has a value of its own, as for payments, loans or stock.
 
+`TinyBook` makes the decisions, but it keeps nothing. The list of events is a variable in the shell, and no code adds the new event to it.
+
 ## 2. One Book From Command to Event
 
-`TinyBook` has no place for its events. This section builds the same book with Commanded, which stores the events and calls the two functions. The application has one command and one event. It needs one package and no database.
+Commanded does this work: it calls the two functions and stores the events. This section builds the same book with it, with one command and one event. The application needs one package and no database, because the first event store is in memory.
 
 ### Step 1: Make the Project
 
@@ -292,9 +294,11 @@ This was the whole way of a command. Each of the next sections takes one part of
 
 Then other parts react to the events. An event handler sends messages (section 7), and a projector fills a table for a web page (section 8). A member with a limit of three loans needs a second aggregate (section 9) and a process manager (section 10). Section 11 puts the whole application together. Sections 12 and 13 show tests and changes to events.
 
+The book of this section is too simple for a library. It accepts a loan for a book that the library never added. And when Ada brings Dune back, no command takes it.
+
 ## 3. The Aggregate Is a Pure Core
 
-`Library.Book` knows one command. A real book must first come into the library, and a member must return it. This section adds both, and then shows why an aggregate has only these two functions.
+The book needs two more commands: one that adds it to the library, and one that returns it. This section writes both, and then shows why an aggregate has only the two functions `execute/2` and `apply/2`.
 
 ### Two More Commands, Two More Events
 
@@ -442,13 +446,15 @@ Commanded does not enforce purity. A call to a database, to `DateTime.utc_now/0`
 
 Then the same events and the same command always give the same result.
 
+The book has all its rules now, but its stream still has the plain name `"dune"`. When the members get streams too, a member with the id `"dune"` uses the same stream.
+
 ## 4. The Router and the Application
 
-The router of section 3 is one line. This section shows what else it can say, and what happens between `dispatch` and the aggregate.
+The router decides the name of a stream. Until now, it has only the line `dispatch`. This section shows what else it can say, and what happens between `dispatch` and the aggregate.
 
 ### The Name of a Stream
 
-Until now, the stream of Dune had the name `"dune"`. A member with the id `"dune"` gets the same stream. A prefix prevents this:
+A prefix gives the streams of the books their own names:
 
 ```elixir
 defmodule Library.Router do
@@ -535,13 +541,15 @@ Commanded uses two layers for two reasons:
 
 </details>
 
+Each command finds its book now. But two commands can ask for Dune at the same moment, one for Ada and one for Ben, and only one of them can get it.
+
 ## 5. One Process for Each Aggregate
 
-In step 6, the state of Dune was in memory, in a process. This section shows how that process works, and what it does when two commands for one book arrive at the same time.
+Both commands go to the process of Dune, which kept the state in memory in step 6. This section shows how that process works, and how only one member gets the book.
 
 ### What a Process Is
 
-A **process** is a unit of execution in the BEAM. It is not an operating system thread. A process uses little memory, and one node can run hundreds of thousands of processes. Each process has its own memory and a mailbox. A process handles one message at a time, so its state needs no lock.
+A **process** is a unit of execution in the BEAM. It is not an operating system thread: it uses so little memory that one node can run hundreds of thousands of processes. Each process has its own memory and a mailbox. It handles one message at a time, so its state needs no lock.
 
 A `GenServer` is a process with a loop. It receives a message, calls a callback with the message and its current state, and keeps the new state that the callback returns. The process of an aggregate is a GenServer. Its messages are commands.
 
@@ -616,9 +624,11 @@ PostgreSQL keeps the snapshot as JSON, so the aggregate struct then needs the li
 
 The `:local` registry finds processes on one node only. In a cluster, two nodes can each start a process for the same book. The expected version then rejects the second append, and Commanded calls `execute/2` again on that node. For a cluster, use `registry: :global` and a distributed pubsub, for example the Phoenix PubSub adapter of Commanded.
 
+A process can stop at any time, because the next one reads the events again from the event store. This store is still in memory, so when the program stops, all books are gone.
+
 ## 6. Keep the Events in PostgreSQL
 
-The process reads the stream again when it starts. But until now the stream is in memory too. Stop `iex`, start it again, and lend Dune: the result is `{:error, :book_not_found}`. This section puts the events into PostgreSQL. No module of the library changes, except the events.
+To see it, stop `iex`, start it again, and lend Dune: the result is `{:error, :book_not_found}`. This section puts the events into PostgreSQL. No module of the library changes, except the events.
 
 ### Change the Event Store
 
@@ -716,13 +726,39 @@ alias Commanded.Serialization.JsonSerializer
 
 Therefore use strings and numbers in events, not atoms. If a field must decode into another type, implement the `Commanded.Serialization.JsonDecoder` protocol for the event struct. A protocol is the Elixir form of an interface (section 13). A unit test of an aggregate does not show this problem, because it uses structs and no JSON. Section 12 makes the integration tests use JSON.
 
+Dune stays lent to Ada now, also after a restart. But Ada does not know about the loan, because the application only answers the caller of `dispatch`.
+
 ## 7. Event Handlers Run the Side Effects
 
-`execute/2` must not send an email. But the library wants to send a message when a member borrows a book. The message is a reaction to an event, so the code for it reads the events. Such a part is an **event handler**.
+The library wants to send a message to each member who borrows a book. In this tutorial, a message is a line in the log. `Logger.info/1` writes it, and a module needs the line `require Logger` before it can call this macro.
+
+### A Message From `execute/2`
+
+Section 3 said that `execute/2` must have no side effects. But it looks like the right place for the message, because this function knows first that the member gets the book:
+
+```elixir
+require Logger
+
+def execute(%Book{member_id: nil}, %LendBook{} = command) do
+  Logger.info("To #{command.member_id}: you borrowed the book #{command.book_id}")
+  %BookLent{book_id: command.book_id, member_id: command.member_id}
+end
+```
+
+With one request at a time, this works. But in the diagram of section 5, two nodes lend Dune at the same time, one to Ada and one to Ben. In a run with two nodes, the two logs had these lines:
+
+```text
+[info] To ada: you borrowed the book dune
+[info] To ben: you borrowed the book dune
+```
+
+Ada got `:ok`, but Ben got `{:error, :book_already_lent}`. So Ben has a message for a loan that does not exist. Both nodes called `execute/2` before they appended the event, and the store then refused the event from Ben's node. Commanded called `execute/2` again, and this time it returned the error. But the message was out already.
+
+Therefore the message must wait until the event is in the store, and the code that sends it must read the stored events. Such a part is an **event handler**.
 
 ### Send a Message After a Loan
 
-The messages of this library are lines in the log:
+This handler sends the message in place of `execute/2`:
 
 ```elixir
 defmodule Library.LoanNotifier do
@@ -761,7 +797,6 @@ Each loan now writes a line, a short time after the dispatch:
 - `handle/2` gets the event and its metadata. The metadata has the event number, the stream, the causation id, the correlation id, the time of creation, and your own metadata.
 - `name` is the name of the subscription in the event store. The event store keeps the position of each subscription. If you change the name, the event store makes a new subscription, which does not know the old position. The name here is a string, so a rename of the module does not change the name.
 - `start_from: :current` starts a new subscription after the last stored event. This handler must not send a message for each old loan when it starts for the first time. The default is `:origin`, which means all events from the start. `start_from` applies only when the event store makes the subscription. Therefore it also decides what happens after a change of the name. With `:origin`, the handler gets all old events again. With `:current`, it gets none of them, also not an event that it did not handle yet.
-- `require Logger` is necessary because the `Logger` functions are macros.
 
 ### At-Least-Once Delivery
 
@@ -794,9 +829,11 @@ Each handler has its own subscription, its own position, and its own process. A 
 - `batch_size:` with a `handle_batch/1` callback gives many events to one call.
 - `subscribe_to: "stream-name"` reads one stream instead of all streams.
 
+Ada gets a message for each loan now. The web page with all books still has nothing to show, because the status of each book is in its stream. The page cannot fold each stream for each visitor.
+
 ## 8. Projections Write the Read Model and Their Position in One Transaction
 
-A web page shows all books and their status. The events have this information, but the page cannot fold each stream for each visitor. Section 1 had the answer: a **read model**, a table that is ready for queries. This section fills it from the events. The handler that writes a read model is a **projector**.
+The page needs the **read model** of section 1: a table with all books and their status, ready for queries. This section fills it from the events. The handler that writes a read model is a **projector**.
 
 ### Add a Table for the Read Model
 
@@ -956,13 +993,41 @@ To fill a read model again from all events:
 3. Delete the rows of the read model, and the row of the projector in `projection_versions`.
 4. Start the projector. It makes a new subscription and reads all events from the start.
 
+The read model now shows who has each book. It also shows that one member can borrow all books of the library, because no rule limits the loans.
+
 ## 9. A Rule Needs a Second Aggregate
 
-The library gets a new rule: a member has a maximum of three loans at a time. The aggregate `Book` cannot check it. A book knows only its own events, and it does not know how many other books the member has. This section adds an aggregate for the member.
+The library gets a new rule: a member has a maximum of three loans at a time. The aggregate `Book` cannot check it, because a book knows only its own events. But the read model knows all loans of a member.
 
 ### Why the Caller Does Not Check the Limit
 
-The caller can read the read model, see that the member has two loans, and send `LendBook`. But two requests at the same time both see two loans, and the member gets four. An aggregate sees its own events in order, one command at a time. Therefore an aggregate for the member must make the decision.
+The simplest check is in the code that sends the command. It counts the loans of the member in the read model, and sends `LendBook` only when there are fewer than three:
+
+```elixir
+import Ecto.Query
+
+lend = fn book_id, member_id ->
+  loans = Repo.aggregate(from(e in CatalogEntry, where: e.member_id == ^member_id), :count)
+
+  if loans < 3 do
+    App.dispatch(%LendBook{book_id: book_id, member_id: member_id})
+  else
+    {:error, :loan_limit}
+  end
+end
+```
+
+When Ada borrows one book each day, this works, and the fourth book gives `{:error, :loan_limit}`. But here, five requests for Ada arrive at the same time. `Task.async/1` runs a function in a process of its own, and `Task.await_many/1` waits for all results:
+
+```elixir
+["dune", "emma", "ulysses", "middlemarch", "persuasion"]
+|> Enum.map(fn book_id -> Task.async(fn -> lend.(book_id, "ada") end) end)
+|> Task.await_many()
+
+#=> [:ok, :ok, :ok, :ok, :ok]
+```
+
+Now Ada has five books. Each request counted the loans before the other loans were in the read model, so each one found zero. An aggregate does not have this problem. It handles one command at a time, and its state has all its events. Therefore the limit needs an aggregate for the member.
 
 ### The Member Aggregate
 
@@ -1106,7 +1171,7 @@ mix ecto.create
 mix ecto.migrate
 ```
 
-Two aggregates are ready now. But when a book is lent, nobody tells the member. That is the work of section 10.
+Two aggregates are ready now. But when a book is lent, nobody tells the member.
 
 ## 10. Process Managers Coordinate Aggregates
 
@@ -1291,6 +1356,8 @@ A command from a process manager must not return an error for a business rule. W
 
 - `idle_timeout:` stops an instance after a time without events. The next event starts it again from its snapshot.
 - `event_timeout:` stops the process manager when it does not handle an event in the given time.
+
+The limit works now, also for the five requests of section 9. When they arrive at the same time, the member accepts three loans and refuses two.
 
 ## 11. The Whole Application
 

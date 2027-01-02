@@ -15,7 +15,7 @@ This tutorial first explains the idea with one book. Then it builds the smallest
 
 <!--more-->
 
-To follow the text, you must know one programming language well, and you must know what a database transaction is. The text explains the Elixir that it uses. The links to other tutorials give more detail, but you can skip them.
+To follow the text, you must know one programming language well, and you must know what a database transaction is. The text explains the Elixir that it uses. It does not show how to build the web page, how to check the input of a user, or how to deploy the application. Section 15 names the parts of Commanded that it leaves out. The links to other tutorials give more detail, but you can skip them.
 
 The code runs with Elixir 1.20.4, Erlang/OTP 29, Commanded 1.4.12, EventStore 1.4.12, the EventStore adapter 1.4.3, Commanded Ecto projections 1.4.0 and PostgreSQL 17.
 
@@ -53,7 +53,7 @@ Event sourcing keeps the changes. In place of one row, the application stores a 
 | 2 | Ada borrowed Dune |
 | 3 | Ada returned Dune |
 
-Each fact is an **event**. An event says what happened, so its name is in the past tense, such as `BookLent`. The application never changes an event and never deletes one. It only adds new events at the end. The list of the events of one book is the **stream** of that book.
+Each fact is an **event**. An event says what happened, so its name is in the past tense, such as `BookLent`. The application never changes an event and never deletes one. It only adds new events at the end. The list of the events of one book is the **stream** of that book. The place that keeps the streams is the **event store**.
 
 The events also give the status. Read them from the first to the last: after event 1 the book is available, after event 2 it is lent, and after event 3 it is available again. The result of this calculation is the **state** of the book. Programmers call the calculation a **fold**: it starts with an empty state, and each event makes the next state from the last one.
 
@@ -61,7 +61,7 @@ The events also give the status. Read them from the first to the last: after eve
 
 A **command** is a request, such as "lend Dune to Ada". The application can accept a command or refuse it. It looks at the state of the book and decides. When it accepts the command, it adds an event. When it refuses, it adds nothing, and the caller gets an error.
 
-A web page with all available books cannot fold each stream again for each visitor. Therefore one more part reads each new event, and keeps a table that the page can query. This table is the **read model**:
+A web page with all available books cannot fold each stream again for each visitor. Therefore one more part, the **projector**, reads each new event, and keeps a table that the page can query. This table is the **read model**:
 
 ![A caller sends the command to lend Dune to Ada. The book builds its state from the events in its stream, accepts the command, and adds the event BookLent. A projector reads the event and changes the read model. Then a second command asks for the same book for Ben. The book is lent, so it refuses the command and adds no event.](steps/events-to-state.svg)
 
@@ -84,7 +84,7 @@ end
 
 `:available` is an atom: a constant whose value is its name. `{:lend, member}` is a tuple: a group of values. A name that starts with `_` is a value that the function does not use.
 
-`execute/2` gets the state and a command. It returns an event, or an error. `apply/2` gets the state and one event. It returns the next state. Each function has more than one line, and each line is a **clause**. Elixir runs the first clause whose pattern matches the arguments.
+The `/2` in `execute/2` is the number of arguments. `execute/2` gets the state and a command. It returns an event, or an error. `apply/2` gets the state and one event. It returns the next state. Each function has more than one line, and each line is a **clause**. Elixir runs the first clause whose pattern matches the arguments.
 
 `Enum.reduce/3` is the fold. It calls `apply/2` for each event, and gives each result to the next call. The fold starts with `nil`, because a book with no events has no state:
 
@@ -120,7 +120,9 @@ Event sourcing needs more code than one table with a status. It is a good choice
 mix new library --sup
 ```
 
-`--sup` adds a module that starts the processes of the application. Add Commanded to the dependencies in `mix.exs`, and run `mix deps.get`:
+`--sup` adds a module that starts the processes of the application. A process of Elixir is not an operating system process. It is a small unit of the program with its own memory, and one program can have thousands of them (section 5).
+
+Add Commanded to the dependencies in `mix.exs`, and run `mix deps.get`:
 
 ```elixir
 defp deps do
@@ -273,6 +275,8 @@ You wrote no code that loads a book or saves an event. The log of Commanded show
 4. It called `apply/2` with its state and the event, and got the new state.
 5. It appended the event to the stream, kept the new state at version 1, and replied `:ok`.
 
+The last log line shows that the process also gets each new event of its own stream (section 5).
+
 In step 6, the process was there already, with its state in memory. `execute/2` returned an error, so there was no event to append.
 
 ### Where Each Section Goes Deeper
@@ -309,6 +313,8 @@ defstruct [:book_id, :title, :member_id]
 ```
 
 ### A Book Must Exist First
+
+From here on, most examples leave out the `alias` lines. Your code needs an `alias` for each module name that has no `Library.` in front.
 
 Three new clauses come before the clauses for `LendBook`:
 
@@ -348,7 +354,7 @@ The router sends the new commands to the book too:
 dispatch [AddBook, LendBook, ReturnBook], to: Book, identity: :book_id
 ```
 
-Now the library works like this. The examples leave out the `alias` lines from here on:
+Now the library works like this. Stop `iex` and start it again first, so that the store is empty:
 
 ```elixir
 App.dispatch(%LendBook{book_id: "dune", member_id: "ada"})
@@ -482,7 +488,7 @@ App.dispatch(%LendBook{book_id: "dune", member_id: "ada"}, returning: :events)
 | `returning` | `false`, `:events`, `:aggregate_state`, `:aggregate_version`, `:execution_result` | `false`, so `dispatch` returns `:ok` |
 | `metadata` | A map that Commanded stores with each new event | `%{}` |
 | `causation_id`, `correlation_id` | UUIDs that connect each event to its cause | Commanded makes them |
-| `retry_attempts` | The number of retries after an append with a wrong version | `10` |
+| `retry_attempts` | The number of retries after an append with a wrong version (section 5) | `10` |
 | `timeout` | The time in milliseconds to wait for the aggregate | `5_000` |
 
 The caller reads the result with a pattern:
@@ -547,14 +553,14 @@ The [tutorial on processes](../process-design/index.md) explains processes and s
 
 These steps happen when you dispatch `LendBook`. They are the five points at the end of section 2, with more detail:
 
-1. The router finds the line for `LendBook`. It reads `book_id` and adds the prefix: `"book-dune"`.
-2. The middleware runs. By default, Commanded runs `ExtractAggregateIdentity` and `ConsistencyGuarantee`.
+1. The router finds the line for `LendBook`. It names the aggregate, the field `book_id` and the prefix.
+2. The middleware runs. By default, Commanded runs two modules. `ExtractAggregateIdentity` reads `book_id` and adds the prefix: `"book-dune"`. `ConsistencyGuarantee` does the wait of point 8.
 3. Commanded looks for the process `{Library.App, Library.Book, "book-dune"}` in the registry. If no process exists, it starts one.
-4. A new process reads the snapshot, if one exists, and the events of its stream. It folds the events with `apply/2`, from `%Book{}`. Then it subscribes to its own stream: it gets each new event of this stream.
+4. A new process reads the events of its stream. It folds them with `apply/2`, from `%Book{}`. If a snapshot exists, which is a stored state, the process starts from it and reads only the events after it. Then it subscribes to its own stream: it gets each new event of this stream.
 5. The process calls `execute/2` with its state and the command. It folds the new events into a new state with `apply/2`.
 6. The process appends the new events. It gives the stream version that it knows as the expected version. It keeps the new state only after the append succeeds.
 7. If the append fails because the version is wrong, the process reads the new events and goes back to point 5. It does this a maximum of `retry_attempts` times.
-8. The process replies to the caller. With `consistency: :strong`, `dispatch` also waits for the strong handlers.
+8. The process replies to the caller. With `consistency: :strong`, `dispatch` also waits for the event handlers that have the same option (section 8).
 
 Point 7 protects the stream. It happens when two nodes change the same book at the same time. A **node** is one running copy of your application:
 
@@ -565,7 +571,7 @@ Point 7 protects the stream. It happens when two nodes change the same book at t
 - **Commands for one aggregate run one after the other.** The mailbox puts concurrent commands for one book in a queue. On one node, two commands for the same book never run at the same time. The expected version still protects the stream against writers outside the process.
 - **The state stays in memory.** The second command for a book does not read the stream again. Other frameworks often load the aggregate for each command, or add a cache.
 - **Aggregates run in parallel.** Each aggregate is a separate process, so the BEAM runs different aggregates on all CPU cores at the same time.
-- **A failure stays in one process.** If `execute/2` raises an exception, Commanded catches it and returns an error to the caller. The default lifespan then stops the process. The next command for that book starts a new process, which reads the events again.
+- **A failure stays in one process.** If `execute/2` raises an exception, Commanded catches it and returns an error to the caller. By default, the process then stops. The next command for that book starts a new process, which reads the events again.
 - **The process sees events from other writers.** In point 4 the process subscribes to its stream, so it also applies events that another node or a script appends.
 
 ### The Cost: Memory and the Lifespan
@@ -587,13 +593,15 @@ defmodule Library.BookLifespan do
 end
 ```
 
+`@behaviour` says that this module defines the functions that Commanded calls, like an interface. `@idle_timeout` is a module attribute: the compiler puts its value into each place that uses it.
+
 After each command, Commanded calls one of the three functions with the last event, the command, or the error. The process stops when it receives no message for the time that the function returns. `:infinity` keeps the process alive, and `:stop` stops it at once. This module stops the process after an exception, the same as the default lifespan. `when is_exception(error)` is a guard: an extra condition on the clause.
 
 Commanded does not check the lifespan module when the router compiles. If the name in `lifespan:` is wrong, the first command fails with `{:error, :aggregate_execution_failed}`.
 
 ### Long Streams: Snapshots
 
-A process that starts reads all events of its stream. For a long stream, configure snapshots. This configuration stores the state of a book after each 100 events:
+A process that starts reads all events of its stream. For a long stream, configure snapshots. You can skip this part until the events are in PostgreSQL (section 6). This configuration stores the state of a book after each 100 events:
 
 ```elixir
 config :library, Library.App,
@@ -602,7 +610,7 @@ config :library, Library.App,
   }
 ```
 
-Commanded stores the snapshot as JSON, so the aggregate struct then needs `@derive Jason.Encoder`. Increase `snapshot_version` when the struct changes. Commanded then ignores the old snapshots and folds all events again.
+PostgreSQL keeps the snapshot as JSON, so the aggregate struct then needs the line `@derive Jason.Encoder`, which section 6 explains. Increase `snapshot_version` when the struct changes. Commanded then ignores the old snapshots and folds all events again.
 
 ### More Than One Node
 
@@ -706,7 +714,7 @@ alias Commanded.Serialization.JsonSerializer
 #=> %Library.BookLent{book_id: "dune", member_id: "ada"}
 ```
 
-Therefore use strings and numbers in events, not atoms. If a field must decode into another type, implement the `Commanded.Serialization.JsonDecoder` protocol for the event struct. A unit test of an aggregate does not show this problem, because it uses structs and no JSON. Section 12 makes the integration tests use JSON.
+Therefore use strings and numbers in events, not atoms. If a field must decode into another type, implement the `Commanded.Serialization.JsonDecoder` protocol for the event struct. A protocol is the Elixir form of an interface (section 13). A unit test of an aggregate does not show this problem, because it uses structs and no JSON. Section 12 makes the integration tests use JSON.
 
 ## 7. Event Handlers Run the Side Effects
 
@@ -751,8 +759,8 @@ Each loan now writes a line, a short time after the dispatch:
 
 - `use Commanded.Event.Handler` makes the module a process that subscribes to the events of all streams. The macro adds a `handle/2` clause that returns `:ok` for each other event.
 - `handle/2` gets the event and its metadata. The metadata has the event number, the stream, the causation id, the correlation id, the time of creation, and your own metadata.
-- `name` is the name of the subscription in the event store. The event store keeps the position of each subscription. If you change the name, the event store makes a new subscription, and the handler gets the old events again. The name here is a string, so a rename of the module does not change the name.
-- `start_from: :current` starts a new subscription after the last stored event. This handler must not send a message for each old loan when it starts for the first time. The default is `:origin`, which means all events from the start. `start_from` applies only when the event store makes the subscription.
+- `name` is the name of the subscription in the event store. The event store keeps the position of each subscription. If you change the name, the event store makes a new subscription, which does not know the old position. The name here is a string, so a rename of the module does not change the name.
+- `start_from: :current` starts a new subscription after the last stored event. This handler must not send a message for each old loan when it starts for the first time. The default is `:origin`, which means all events from the start. `start_from` applies only when the event store makes the subscription. Therefore it also decides what happens after a change of the name. With `:origin`, the handler gets all old events again. With `:current`, it gets none of them, also not an event that it did not handle yet.
 - `require Logger` is necessary because the `Logger` functions are macros.
 
 ### At-Least-Once Delivery
@@ -820,7 +828,7 @@ config :library, Library.Repo,
 
 The events and the read model are in two databases here. One database is also possible: the `schema` option of `use EventStore` puts the tables of the event store in a separate PostgreSQL schema.
 
-The read model is one table, `catalog_entries`, with one row for each book. This migration makes it:
+The read model is one table, `catalog_entries`, with one row for each book. A migration is a file that changes the tables of a database. `mix ecto.gen.migration create_catalog_entries` makes an empty migration in the folder `priv/repo/migrations`. This is its full code:
 
 ```elixir
 defmodule Library.Repo.Migrations.CreateCatalogEntries do
@@ -837,7 +845,7 @@ defmodule Library.Repo.Migrations.CreateCatalogEntries do
 end
 ```
 
-The package needs a second table. Each projector keeps the number of the last event that it projected there:
+The package needs a second table. Each projector keeps the number of the last event that it projected there. Its migration comes from `mix ecto.gen.migration create_projection_versions`:
 
 ```elixir
 defmodule Library.Repo.Migrations.CreateProjectionVersions do
@@ -1024,7 +1032,7 @@ defmodule Library.Member do
 end
 ```
 
-- `@loan_limit 3` is a module attribute. The compiler puts the value in each place that uses it.
+- `@loan_limit 3` is a module attribute, as in section 5.
 - `cond` runs the first branch whose condition is true. `in` checks if a list contains a value.
 - `[event.loan_id | member.loan_ids]` makes a new list with one more element at the front.
 
@@ -1069,7 +1077,34 @@ def execute(%Book{}, %CancelLoan{}), do: []
 
 The first clause uses the name `loan_id` in two patterns. It matches only when the state and the command have the same value. A `CancelLoan` for another loan gives no event.
 
-The old events have no `loan_id`. Commanded reads an old `BookLent` with `loan_id: nil`, and then the book looks free. In your project, the simplest way is to start with an empty event store. `mix event_store.drop` deletes the database, and then you make it again. Section 13 shows how a system with real data changes an event.
+`apply/2` must keep the new field, and it needs a clause for the new event:
+
+```elixir
+def apply(%Book{} = book, %BookLent{} = event) do
+  %{book | loan_id: event.loan_id, member_id: event.member_id}
+end
+
+def apply(%Book{} = book, %BookReturned{}), do: %{book | loan_id: nil, member_id: nil}
+
+def apply(%Book{} = book, %LoanCancelled{}), do: %{book | loan_id: nil, member_id: nil}
+```
+
+The router must know the new command too. Add `CancelLoan` to the list of commands for `Book`. Section 11 shows the whole book and the whole router.
+
+### Start With Empty Databases
+
+The old events have no `loan_id`. Commanded reads an old `BookLent` with `loan_id: nil`, and then the book looks free. Section 13 shows how a system with real data changes an event. In your project, the simplest way is to start with an empty event store.
+
+Then the read model must be empty too. The new store numbers its events from 1 again, but `projection_versions` still has the number of the last old event. The projector skips each event whose number is not higher. After that, it fails when it adds a book that has an old row. Stop `iex`, and make both databases again:
+
+```console
+mix event_store.drop
+mix event_store.create
+mix event_store.init
+mix ecto.drop
+mix ecto.create
+mix ecto.migrate
+```
 
 Two aggregates are ready now. But when a book is lent, nobody tells the member. That is the work of section 10.
 
@@ -1079,7 +1114,7 @@ One command changes one aggregate. This limit has the name **consistency boundar
 
 ### The Fourth Loan
 
-This diagram shows a loan over the limit. Ada has three loans and borrows a fourth book. The blue arrows are commands, and the red arrows are events:
+This diagram shows a loan over the limit. Ada has three loans and borrows a fourth book. `LoanProcess` is the process manager of this library. The blue arrows are commands, and the red arrows are events:
 
 ![Ada has three loans and borrows a fourth book. The book accepts the command LendBook and records BookLent. LoanProcess reads the event and sends RecordLoan to the member. The member has three loans, so it records LoanRefused. LoanProcess reads this event and sends CancelLoan to the book. The book records LoanCancelled and is available again.](steps/loan-limit.svg)
 
@@ -1145,6 +1180,8 @@ def handle(%LoanProcess{} = process, %BookReturned{}) do
   %EndLoan{member_id: process.member_id, loan_id: process.loan_id}
 end
 ```
+
+The instance also gets `LoanRecorded`, but it sends no command then. For such an event, the macro of Commanded adds a clause of `handle/2` that returns no command.
 
 `CancelLoan` needs the book, but `LoanRefused` does not have it. Therefore the instance keeps the data of the first event. `apply/2` changes its state, as in an aggregate:
 
@@ -1305,6 +1342,25 @@ defmodule Library.Book do
   def apply(%Book{} = book, %BookReturned{}), do: %{book | loan_id: nil, member_id: nil}
 
   def apply(%Book{} = book, %LoanCancelled{}), do: %{book | loan_id: nil, member_id: nil}
+end
+```
+
+### The Whole Router
+
+`BookLifespan` is the module of section 5:
+
+```elixir
+defmodule Library.Router do
+  use Commanded.Commands.Router
+
+  alias Library.{AddBook, Book, BookLifespan, CancelLoan, EndLoan, LendBook, Member}
+  alias Library.{RecordLoan, RegisterMember, ReturnBook}
+
+  identify Book, by: :book_id, prefix: "book-"
+  identify Member, by: :member_id, prefix: "member-"
+
+  dispatch [AddBook, LendBook, ReturnBook, CancelLoan], to: Book, lifespan: BookLifespan
+  dispatch [RegisterMember, RecordLoan, EndLoan], to: Member
 end
 ```
 

@@ -17,6 +17,8 @@ This tutorial starts with one sign-up form and two small functions. Then it show
 
 To follow the text, you must be able to read simple Elixir code: functions, maps, and tuples such as `{:ok, value}`. The [Elixir tutorial](../elixir/index.md) explains them. The Ruby blocks are comparisons, and the text says what each one does. The links to other tutorials give more detail, but you can skip them.
 
+The text does not cover recursion, LiveView (pages that change without a reload), or the steps to build a Phoenix application. The [Phoenix tutorial](../phoenix/index.md) shows these steps.
+
 The code runs with Elixir 1.20.4, Erlang/OTP 29, Phoenix 1.8.17 and Ecto 3.15.0. The Ruby code runs with Ruby 3.4 and Rails 8.1.
 
 ## Contents
@@ -51,7 +53,7 @@ A function is **pure** when it has no side effect, and when its result depends o
 
 ### The Code
 
-The two pure steps are two small functions:
+The two pure steps are two small functions. In `clean/1`, the operator `|>` gives the value on its left to the function on its right. Section 4 says more about it:
 
 ```elixir
 defmodule SignUp do
@@ -91,7 +93,16 @@ def register(params) do
 end
 ```
 
-`Accounts.save/1` writes the row, and `Mailer.send_welcome/1` sends the email. `with` runs these two lines only when `check/1` returns `{:ok, user}`. Else, `register/1` returns the error, and nothing outside the program changed.
+`Accounts.save/1` writes the row, and `Mailer.send_welcome/1` sends the email. `with` runs these two lines only when `check/1` returns `{:ok, user}`. Else, `register/1` returns the error, and nothing outside the program changed:
+
+```elixir
+iex> SignUp.register(%{"email" => " Ann@Example.com "})
+{:ok, %{"email" => "ann@example.com"}}
+iex> SignUp.register(%{"email" => "ann"})
+{:error, "the email needs an @"}
+```
+
+To stay small, this `register/1` does not look at the result of `Accounts.save/1`. Section 9 shows a version that does.
 
 This gives you three things:
 
@@ -182,7 +193,7 @@ It also makes work at the same time safe. Two parts of a program can read the sa
 
 ### The Cost Is Small
 
-A new value does not copy everything. It shares the parts that are the same with the old value. For example, a map with 100,000 numbers uses about 377,000 words of memory. A second map with one changed entry needs only about 75 more.
+A new value does not copy everything. It shares the parts that are the same with the old value. For example, a map with 100,000 numbers uses about 3 MB of memory. A second map with one changed entry needs only about 600 bytes more.
 
 ## 3. Data and Functions Are Separate
 
@@ -206,7 +217,9 @@ iex> User.admin?(ann)
 false
 ```
 
-There is no `ann.save`. A struct does not know the database, and it cannot start any work. This diagram shows the same user in both designs:
+There is no `ann.save`. A struct does not know the database, and it cannot start any work.
+
+[Ecto](../ecto/index.md) is the database library of most Phoenix applications, and `Repo` is the module that talks to the database. A query, which you write with `from`, is only data until `Repo` runs it. The rules are in a function with the name `changeset/2`, which section 6 shows. This diagram shows the same user in both designs:
 
 ![The same user in two designs. Left: in Rails, the class User holds the data, the rules, the queries and the work that runs by itself after an insert, and user.save checks the rules, writes the row and starts that work. Right: in Elixir, the struct %User{} holds only the data. User.changeset/2 holds the rules, and a query is data too. These parts are pure. Repo.insert/1, Repo.all/1 and Mailer.send_welcome/1 are side effects, and you write each call.](images/data-vs-object.svg)
 
@@ -220,7 +233,7 @@ There is no `ann.save`. A struct does not know the database, and it cannot start
 | The write | `user.save` | `Repo.insert/1` |
 | The email after a sign-up | `after_create_commit` in the class | a call in the function that registers a user |
 
-[Ecto](../ecto/index.md) is the database library of most Phoenix applications. `Repo` is the module that talks to the database. When you look for the place where an application writes data, you look for calls of `Repo`.
+When you look for the place where an application writes data, you look for calls of `Repo`.
 
 The separation also changes the tests. A Rails model reads the names of its fields from the table, so `User.new` needs a database. An Ecto schema lists the fields in the code, so a test of the rules needs no database.
 
@@ -249,7 +262,7 @@ Ruby has a form that looks almost the same:
 users.select(&:active?).map(&:email).uniq
 ```
 
-This Ruby code is functional too: no step changes `users`. The difference is which steps you can use. In a chain, each step must be a method of the object before it. To add a step of your own, you must add a method to a class that is not yours, or leave the chain. In a pipeline, each function with the data as its first argument is a step. The functions of section 1 therefore fit without a change:
+This Ruby code is functional too: no step changes `users`. The difference is which steps you can use. In a chain, each step must be a method of the object before it. To add a function of your own, you must put it into a block, such as `.then { |emails| clean(emails) }`, or add a method to a class that is not yours. In a pipeline, each function with the data as its first argument is a step. The functions of section 1 therefore fit without a change:
 
 ```elixir
 params
@@ -326,27 +339,33 @@ defmodule Shop.Accounts.User do
     user
     |> cast(attrs, [:name, :email])
     |> validate_required([:name, :email])
+    |> update_change(:email, fn email -> email |> String.trim() |> String.downcase() end)
     |> validate_format(:email, ~r/@/)
   end
 end
 ```
 
-`schema` connects the struct `%User{}` to the table `users`. `cast/3` takes only the fields in its list from the form. Each function gets a changeset and returns a new one.
+`schema` connects the struct `%User{}` to the table `users`. `cast/3` takes only the fields in its list from the form. Each function gets a changeset and returns a new one. `update_change/3` does the work of `clean/1`, and `validate_format/3` does the work of `check/1`. `update_change/3` comes after `validate_required/2`, which takes out an empty email.
 
 `changeset/2` is pure, so you can call it with bad data and look at the result:
 
 ```elixir
 iex> alias Shop.Accounts.User
-iex> changeset = User.changeset(%User{}, %{"name" => "Ann", "email" => "ann", "role" => "admin"})
+iex> changeset = User.changeset(%User{}, %{"email" => " Ann ", "role" => "admin"})
 iex> changeset.valid?
 false
 iex> changeset.errors
-[email: {"has invalid format", [validation: :format]}]
+[
+  email: {"has invalid format", [validation: :format]},
+  name: {"can't be blank", [validation: :required]}
+]
 iex> changeset.changes
-%{name: "Ann", email: "ann"}
+%{email: "ann"}
 ```
 
 The form also sent a `role`, but `cast/3` did not take it. A visitor can therefore not become an admin with a changed form.
+
+The changeset is only data, and `Repo.insert/1` is the side effect that comes after it. For a changeset with errors, `Repo.insert/1` writes nothing and returns `{:error, changeset}`. Else, it writes the row and returns `{:ok, user}`.
 
 ### Another Use Gets Another Function
 
@@ -373,9 +392,21 @@ Until now, the data of the form was simply there. In an application, it arrives 
 
 ### A Chain of Functions From Conn to Conn
 
-Phoenix puts a request into one struct, `%Plug.Conn{}`, which most code names `conn`. It holds the path, the headers and the parameters. It also holds the response: the status and the body.
+Phoenix puts a request into one struct, `%Plug.Conn{}`, which most code names `conn`. It holds the path, the headers and the parameters. It also holds the response: the status and the body. This is the conn of the sign-up form. `Plug.Test.conn/3` makes it without a browser:
 
-A **plug** is a function that gets a conn and returns a conn. The router puts plugs into a pipeline. This one is for an API:
+```elixir
+iex> conn = Plug.Test.conn(:post, "/users", %{"user" => %{"name" => "Ann", "email" => "ann@example.com"}})
+iex> conn.method
+"POST"
+iex> conn.params
+%{"user" => %{"email" => "ann@example.com", "name" => "Ann"}}
+```
+
+The map under `"user"` is the data for `register/1`. Section 8 shows the function that takes it out of the parameters.
+
+A **plug** is a function that gets a conn and returns a conn. The router, the module that finds the code for each path, runs plugs before this code. It calls a list of plugs a pipeline. As in section 4, each function gets the result of the one before it, but the list has no `|>`.
+
+A plug can also stop a request. An API, which answers programs in place of browsers, shows this well, because each program must send a secret key. This is the pipeline for an API:
 
 ```elixir
 pipeline :api do
@@ -384,7 +415,7 @@ pipeline :api do
 end
 ```
 
-`accepts` is a function of Phoenix. `RequireApiKey` is a module of the application, with this function:
+`accepts` is a function of Phoenix. `RequireApiKey` is a module of the application. Such a module has a function `init/1`, which prepares the options of the plug, and this function:
 
 ```elixir
 def call(conn, _opts) do
@@ -403,7 +434,9 @@ def call(conn, _opts) do
 end
 ```
 
-With the correct key, the function adds the name of the client to the conn. Without it, the function answers with the status 401, and `halt/1` marks the conn. This diagram shows both cases:
+`Application.fetch_env!/2` reads the correct key from the configuration. `get_req_header/2` returns a list with the values of a header, and the pattern `"Bearer " <> given` takes the key out of the value. `secure_compare/2` compares the two keys.
+
+With the correct key, the function adds the name of the client to the conn. Without it, the function answers with the status 401, and `halt/1` marks the conn. This diagram shows both cases. The controller is the module that answers the request after the plugs:
 
 ![Two API requests go through the same plugs. The first request has the correct key, so the conn goes through accepts and RequireApiKey to the controller, which sets the status 200. The second request has no key. RequireApiKey sets the status 401 and marks the conn as halted, so the controller does not run.](steps/api-request.svg)
 
@@ -421,7 +454,7 @@ conn = ShopWeb.Plugs.RequireApiKey.call(conn, [])
 
 Rails does the same work with Rack middleware and with `before_action`, a callback of the controller. A `before_action` keeps its results in the variables of the controller object, and it stops the request when it sends a response. The [Phoenix tutorial](../phoenix/index.md) follows a request through all its plugs.
 
-Not every plug is pure. `json/2` in the function above sends the response, and that is a side effect.
+Not every plug is pure. `json/2` in the function above sends the response, and that is a side effect. The function also reads the configuration, so its result does not depend only on its arguments.
 
 ## 8. Expected Errors Are Values, and Other Errors Stop a Process
 
@@ -429,7 +462,7 @@ The sign-up returned an error for a wrong address. Other things can go wrong too
 
 ### An Error That You Expect
 
-A wrong email address is not a surprise. A function returns it as a value, `{:error, reason}`, and the caller must decide what to do:
+A wrong email address is not a surprise. A function returns it as a value, `{:error, reason}`, and the caller must decide what to do. Here, `register/1` is in the module `Accounts`, and it uses the changeset of section 6 in place of `clean/1` and `check/1`. Its error is therefore a changeset. Section 9 shows the code of `register/1`, and this function calls it:
 
 ```elixir
 def create(conn, %{"user" => params}) do
@@ -440,7 +473,7 @@ def create(conn, %{"user" => params}) do
 end
 ```
 
-This function is an action of a controller, the module that answers a request. With an error, it shows the form again. The changeset holds the errors for the page.
+This function is an action of a controller, the module that answers a request. After a sign-up, `redirect` sends the browser to the page of the user, and `~p` writes the path of this page. With an error, it shows the form again. The changeset holds the errors for the page.
 
 ### An Error That You Do Not Expect
 
@@ -491,10 +524,10 @@ lib/
 │   ├── accounts/user.ex  a schema, with its rules
 │   └── repo.ex           the database
 └── shop_web/             the web layer
-    ├── controllers/
-    ├── components/
-    ├── router.ex
-    └── endpoint.ex
+    ├── controllers/      answers to requests, and the pages
+    ├── components/       parts of pages
+    ├── router.ex         the plugs and the code for each path
+    └── endpoint.ex       the first module for each request
 ```
 
 The business layer knows nothing about HTTP. A **context** is a module of this layer with the functions of one business area. `register/1` from section 1 now looks like this:
@@ -513,7 +546,9 @@ defmodule Shop.Accounts do
 end
 ```
 
-`User.changeset/2` is the pure part. `Repo.insert/1` and `Mailer.send_welcome/1` are the side effects, and each one is a call in this function. All parts of the web layer call the context:
+`User.changeset/2` is the pure part. `Repo.insert/1` and `Mailer.send_welcome/1` are the side effects, and each one is a call in this function. When `Repo.insert/1` returns an error, `with` returns it, and no email goes out.
+
+All parts of the web layer call the context. In this diagram, one part is a LiveView, a page that stays connected to the server:
 
 ![Two layers in one Phoenix project. In the web layer, lib/shop_web, two controllers and one LiveView call the same context. In the business layer, lib/shop, the context Shop.Accounts uses the module Accounts.User for the data and the rules, Shop.Repo for the database and Shop.Mailer for emails. No call goes from the business layer back to the web layer.](images/app-structure.svg)
 

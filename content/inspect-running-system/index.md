@@ -43,18 +43,18 @@ The outputs come from Elixir 1.20.4, Erlang/OTP 29.1 and `recon` 2.5.6, a librar
 
 ### The Problem
 
-A web application runs in production. Each day it gets slower, and a restart makes it fast again. The logs show nothing, because nobody wrote a log line for this problem. To learn more, you can add log lines and deploy. This way has two costs:
+A web application runs in production. Each day it gets slower, and a restart makes it fast again. The logs show nothing, because nobody wrote a log line for this problem. To learn more, you can add log lines and deploy, but this way has two costs:
 
 - You must guess the place of the problem before you write the log line.
 - A deploy starts the application again, so the problem goes away at the moment when you can look at it.
 
-Live inspection is another way. You ask the application questions while it runs: which part uses the most memory, what does this part do now, and what data does it hold? The application continues to serve its users.
+Live inspection is another way. The application continues to serve its users, and you ask it questions while it runs: which part uses the most memory, what does this part do now, and what data does it hold?
 
 ### Nodes and Processes
 
 The BEAM is the virtual machine that runs Elixir and Erlang code. One BEAM that runs, with the application in it, is a **node**. When you start `iex`, you also start a node.
 
-All code of a node runs in **processes**. A process of the BEAM is not a process of the operating system. It is small, and one node can run many thousands of them. Each process has these parts:
+All code of a node runs in **processes**. A process of the BEAM is not a process of the operating system. It is small, so one node can run many thousands of them. Each process has these parts:
 
 - **A pid**, its ID, such as `#PID<0.129.0>`. A process can also have a name.
 - **A state**, the data that it holds in its own memory.
@@ -83,9 +83,9 @@ The code of the counter does not know about these questions. The same two functi
 
 ### A Shell on Another Node
 
-The counter above lives in the node of your own shell. The application in production is another node, on a server. A **remote shell** is a shell in your terminal that runs each line on another node.
+The counter above lives in the node of your own shell, but the application in production is another node, on a server. A **remote shell** is a shell in your terminal that runs each line on another node.
 
-Two nodes can connect when each one has a name, and both have the same **cookie**. The cookie is a shared password. You can try this on one computer. In a first terminal, start a node with the name `demo`, and a counter in it:
+Two nodes can connect when each one has a name, and both have the same **cookie**, a shared password. You can try this on one computer. In a first terminal, start a node with the name `demo`, and a counter in it:
 
 ```console
 $ iex --name demo@127.0.0.1 --cookie secret
@@ -103,17 +103,17 @@ iex(demo@127.0.0.1)2> :sys.get_state(:counter)
 42
 ```
 
-The prompt in the second terminal shows `demo`, and `node/0` returns `demo`. You type on one node, and the line runs on the other node:
+The prompt in the second terminal shows `demo`, and `node/0` returns `demo`. So you type on one node, and the line runs on the other node:
 
 ![A remote shell. You type a line in a terminal of the node ops. The line goes to a shell process on the node demo, and this process runs it. It asks the process :counter for its state, and the result goes back to your terminal. System.halt/0 also runs on demo, so it stops demo and not ops.](steps/remote-line.svg)
 
 To leave the remote shell, press Ctrl+G, type `q` and press Enter. This stops `ops`, and `demo` continues to run.
 
-You can now look into a process of another node. The next section uses this to solve a problem.
+You can now look into a process of another node. But you knew the name of the counter, and you started it yourself. In production, you only know that something is slow, and the node runs hundreds of processes.
 
 ## 2. One Problem From the Symptom to the Cause
 
-This section follows one search, from the complaint of a customer to the line of code. It needs a remote shell and three commands.
+This section follows one such search, from the complaint of a customer to the line of code. It needs a remote shell and three commands.
 
 ### The Symptom
 
@@ -207,7 +207,7 @@ The `1` is the number of functions that match. The last line says that the trace
 
 Look at the times. The Mailer sent the email for parcel `P1697` and got `ok` after 21 ms. Then it started with parcel `P1698`, which also took 21 ms.
 
-The Mailer does not hang. It sends one email after the other, about 50 each second. But the depot ships 100 parcels each second. Each second, about 50 more messages stay in the mailbox. An email that enters the mailbox now waits behind 1,647 others, and that takes about 35 seconds. This time grows with each second. This is the cause of the late emails.
+The Mailer does not hang: it sends one email after the other, about 50 each second. But the depot ships 100 parcels each second, so about 50 more messages stay in the mailbox each second. An email that enters the mailbox now waits behind 1,647 others, which takes about 35 seconds, and this time grows. This is the cause of the late emails.
 
 ### Step 5: Read the Code
 
@@ -287,9 +287,11 @@ Sections 10 to 12 show breakpoints, tools with a window, and what stays after a 
 
 The depot has more processes than the two modules of this section. You can read the examples that use them, but you cannot run them on your own node. The commands work on each node: use the names and the pids of your own processes.
 
+The search started with a shell that opened at once, because both nodes ran on one computer. A production node runs on a server, and there the same command can fail.
+
 ## 3. Connect a Shell to a Live Node
 
-In step 1, one command opened the shell. When it fails on your server, you must know what the two nodes need. This section shows that first, then the same connection for a release, and then how to leave without damage to the node.
+To find out why the command of step 1 fails, you must know what the two nodes need. This section shows that first, then the same connection for a release, and then how to leave without damage to the node.
 
 ### Names, Cookies and epmd
 
@@ -390,7 +392,14 @@ The release reads the cookie from `RELEASE_COOKIE`, or from the file `releases/C
 
 ### Leave the Shell and Keep the Node Alive
 
-The shell process runs inside the target. Therefore some commands in a remote shell stop production:
+When the search is over, you leave the shell. In a shell of your own node, `System.halt()` is one way to do this. In the remote shell, the same line gives this output:
+
+```text
+iex(depot@127.0.0.1)1> System.halt()
+*** ERROR: Shell process terminated! (^G to start new job) ***
+```
+
+The shell process runs inside the target, so this line stopped the node `depot` with all its processes. Your own node still runs. These are the ways to stop production by mistake:
 
 - `System.halt/0`, `System.stop/0` and `:init.stop/0` stop the target node, not your node.
 - **The end of the input stops the target node.** This happens when a script sends lines through a pipe to `iex --remsh`. When the pipe ends, the shell prints `*** ERROR: Shell process terminated! Read EOF ***`, and the target node stops. `bin/depot remote` of a release does the same. A remote shell of `erl -remsh` does not stop the target at the end of its input. Ctrl+D in the terminal is not the end of the input: the shell and the target node continue to run.
@@ -403,9 +412,11 @@ For one command from a script, use `bin/depot rpc` or `elixir --rpc-eval`. They 
 elixir --name rpc@127.0.0.1 --cookie depot --rpc-eval depot@127.0.0.1 "IO.inspect(Process.info(Process.whereis(Depot.Mailer), :message_queue_len))"
 ```
 
+You can now open a shell on a node, and leave it without damage. In the shell, step 2 found the Mailer with a command of `recon`. On a node without this library, the command fails, and you have only what Elixir and Erlang give you.
+
 ## 4. Find a Process
 
-Step 2 found the Mailer with one command. This section shows what that command does. Then it shows how to find out which process is behind a pid, and how to find one of many processes that have no name.
+This section first does the sort of step 2 without a library, and shows what `recon` adds to it. Then it shows how to find out which process is behind a pid, and how to find one of many processes that have no name.
 
 ### Sort All Processes by One Key
 
@@ -505,6 +516,8 @@ The third ancestor is the pid of the application master of `:depot`. A process f
 | A supervisor | `Supervisor.which_children(Depot.Supervisor)` |
 | Nothing | `:recon.proc_count/2` or `Process.list/0`, and a sort |
 
+Each way ends with a pid or a name. This tells you where to look, and not what the process does at this moment or which data it holds.
+
 ## 5. Read a Process Without a Stop
 
 Step 3 read three facts about the Mailer, and the Mailer did not stop. This section shows the other facts. Then it asks for the one thing that `Process.info/2` cannot give: the state.
@@ -589,9 +602,11 @@ iex> statistics[:messages_in]
 
 All of these wait behind the mailbox too. For a process with a long mailbox, use `Process.info/2` first.
 
+The late emails had a clear sign: a long mailbox. But a process with an empty mailbox can also cause a problem, and then the sort of step 2 does not find it.
+
 ## 6. The Memory Grows
 
-The late emails had a clear sign: a long mailbox. The next problem of the depot has another sign. The memory of the node grows by a few megabytes each minute, and the number of parcels stays the same. This section goes the same way as section 2, with other commands: first the process, then what it holds, then the code.
+The second problem of the depot is of this kind. The memory of the node grows by a few megabytes each minute, and the number of parcels stays the same. This section goes the same way as section 2, with other commands: first the process, then what it holds, then the code.
 
 ### Which Memory Grows
 
@@ -746,9 +761,11 @@ The process refers to 1,000,000 bytes, and `:memory` shows less than 10,000. If 
 
 </details>
 
+The cache explains why the memory grows, but it does not explain the CPU. The operating system shows the node at about 100% of one core, and 100 prices each second are not that much work.
+
 ## 7. The CPU Is Busy
 
-The third problem of the depot: the operating system shows the node at about 100% of one core, with only 100 parcels each second. No mailbox is long because of it, and no process is large. This section measures work, and not messages or memory.
+This is the third problem of the depot. The two sorts do not find it, because its process has a short mailbox and uses little memory. This section measures work, and not messages or memory.
 
 ### The CPU of the Whole Node
 
@@ -897,15 +914,27 @@ Go from the whole node to one process, and from the process to one function. Do 
 
 ![A table with four rows and three columns. The rows are the four steps of an inspection: the whole node, all processes sorted by one key, one process, and one function or one line of code. The columns are the three problems. Emails arrive late: the symptom comes from the customers; :recon.proc_count(:message_queue_len, 3) puts Depot.Mailer first; Process.info/2 shows it in Depot.MailServer.send_email/2; :recon_trace.calls/2 shows 20 ms for each email, so 50 emails each second for 100 parcels each second. The memory grows: :erlang.memory/0 shows the memory of the processes; :recon.proc_count(:memory, 3) puts Depot.Quotes first; :sys.get_state/1 shows thousands of entries; each key holds :at, the time of the request. The CPU is busy: the operating system shows one busy core; :recon.proc_window(:reductions, 3, 1000) puts Depot.RateTable first, and :file_server_2 second; Process.info/2 shows a call from File.read/1, and :sys.get_state/1 shows about two million failures; the code sends :refresh again at once, with no delay.](images/symptom-to-cause.svg)
 
+For the cache and the rate table, the state and the stack were enough to see the cause. The stack of the Mailer showed only that it sends an email. The time of each call showed that it is too slow, and you need a trace to measure this time.
+
 ## 8. Trace the Calls of a Live Node
 
-In step 4, a trace showed that each email takes 21 ms. This section shows how a trace works, what you can trace, and why each trace needs a limit.
+The trace of step 4 showed that each email takes 21 ms, and it stopped after 4 messages. This section shows how a trace works, what you can trace, and why each trace needs a limit.
 
 ### What a Trace Is
 
 A trace tells the BEAM to send a message for each event of interest. An event is a call of a function, a return, or a message that a process sends or receives. The BEAM sends each trace message to a tracer process, and the tracer prints it. Your code does not change.
 
-A trace needs two settings. A **flag** selects the processes, and a **pattern** selects the functions. This diagram shows a trace of the busy `Depot.RateTable` with two tools. `:dbg`, the trace tool of OTP, has no limit, and `:recon_trace` has one. The next two parts explain them:
+A trace needs two settings. A **flag** selects the processes, and a **pattern** selects the functions.
+
+OTP has its own trace tool, `:dbg`, so the natural start is a trace without a library. The second line sets the flag for calls on the busy `Depot.RateTable`, and the third line sets the pattern:
+
+```text
+:dbg.tracer()
+:dbg.p(Process.whereis(Depot.RateTable), [:c])
+:dbg.tp(Depot.RateTable, :handle_info, 2, [])
+```
+
+This trace is correct, but it printed 21,266 lines in one second, and only `:dbg.stop()` ends it. `:recon_trace` has a limit, and it stops the trace itself. This diagram shows both tools on the same function:
 
 ![A trace sends a message for each call. A trace needs two settings: a trace flag on the processes, with :dbg.p/2, and a trace pattern on the function, with :dbg.tp/4. Then, for each call of Depot.RateTable.handle_info/2 by Depot.RateTable, the BEAM sends a trace message to the tracer process. The function got about 50,000 calls in one second. Top lane, :dbg with no limit: the tracer formats each message and writes a line to your shell, about 21,000 lines in one second, until :dbg.stop/0. Bottom lane, :recon_trace.calls/2 with a limit of 10: the tracer counts the messages, prints 10 lines and turns the trace off.](images/trace-path.svg)
 
@@ -955,7 +984,7 @@ Until you type the last line, the shell prints each call with its argument, and 
 
 Where the lines go depends on where you start the tracer. In a remote shell, `:dbg.tracer/0` prints to the group leader of the shell, so your terminal shows the lines. From other code, it prints to `user`, the standard output of the node. The function `dhandler_default_out/0` in `dbg.erl` of OTP 29 makes this choice.
 
-**Trap:** a pattern with no limit traces each call until you stop it. A trace of `Depot.RateTable.handle_info/2` with `:dbg` ran for one second, with the output to another node, as in a remote shell. The tracer printed 21,266 lines in that second.
+**Trap:** a pattern with no limit traces each call until you stop it. The 21,266 lines of `Depot.RateTable.handle_info/2` went to another node, as in a remote shell.
 
 The number of lines depends on the function. These are the calls in one second on the node, counted by a tracer that prints nothing:
 
@@ -1014,9 +1043,11 @@ The tracer is the shell process itself. The trace is on another process, because
 
 </details>
 
+All commands until now only read, so the depot still has its three problems. The cache of section 6 grows by 100 entries each second until somebody deploys the fix.
+
 ## 9. Change a Live Node With Care
 
-Until now, each command only read. This section changes the node: it loads the fix for the cache of section 6, and it cleans the cache. Each change in this section changes production. Read the state first, and write down what you change.
+This section loads the fix for the cache into the live node, and then it cleans the cache. Each change in this section changes production. So read the state first, and write down what you change.
 
 ### Load a Fixed Module Into the Node
 
@@ -1083,6 +1114,8 @@ iex> Logger.delete_module_level(Depot.RateTable)
 ```
 
 `Logger.configure(level: :debug)` changes the level of the whole node.
+
+The three searches end here. The cache of the live node does not grow with each parcel now, and the next deploy must bring the fixes for all three problems. The sections after this one are for look-up: breakpoints, tools with a window, crash reports, safety rules and a comparison with other languages.
 
 ## 10. Breakpoints in Development
 

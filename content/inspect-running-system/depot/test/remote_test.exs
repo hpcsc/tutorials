@@ -74,6 +74,27 @@ defmodule RemoteTest do
       LiveNode.stop(peer)
     end
 
+    test "System.halt/0 in a remote shell stops the target node, and the shell reports it" do
+      {_peer, node} = LiveNode.start(:depot_halt, @quiet)
+      cookie = Atom.to_string(Node.get_cookie())
+
+      port =
+        Port.open({:spawn_executable, System.find_executable("iex")}, [
+          :binary,
+          :stderr_to_stdout,
+          args: ["--name", "ops_halt@127.0.0.1", "--cookie", cookie, "--remsh", "#{node}"]
+        ])
+
+      {:os_pid, os_pid} = Port.info(port, :os_pid)
+      on_exit(fn -> System.cmd("kill", ["#{os_pid}"]) end)
+
+      Port.command(port, "System.halt()\n")
+
+      read_until(port, "*** ERROR: Shell process terminated! (^G to start new job) ***")
+
+      assert LiveNode.stopped?(node)
+    end
+
     test "elixir --rpc-eval runs one expression on the node and keeps the node" do
       {peer, node} = LiveNode.start(:depot_rpc, @quiet)
 
@@ -139,6 +160,16 @@ defmodule RemoteTest do
       assert before_fix > 50
       assert after_fix - before_fix <= 32
       assert after_replace <= 32
+    end
+  end
+
+  defp read_until(port, text, output \\ "") do
+    receive do
+      {^port, {:data, data}} ->
+        output = output <> data
+        if output =~ text, do: output, else: read_until(port, text, output)
+    after
+      30_000 -> flunk("no #{inspect(text)} in the output:\n#{output}")
     end
   end
 end

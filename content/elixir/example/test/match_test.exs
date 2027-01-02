@@ -58,6 +58,14 @@ defmodule MatchTest do
       assert_raise MatchError, fn -> {^expected, _} = Enum.random([{:error, 1}]) end
     end
 
+    test "a match without the pin operator binds the variable again" do
+      expected = :ok
+      assert expected == :ok
+      {expected, n} = {:error, 1}
+
+      assert {expected, n} == {:error, 1}
+    end
+
     test "list, string and map patterns" do
       [head | tail] = [1, 2, 3]
       "GET " <> path = "GET /users/7"

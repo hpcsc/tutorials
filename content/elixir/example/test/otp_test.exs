@@ -19,6 +19,12 @@ defmodule OtpTest do
       assert Counter.get() == before + 1
     end
 
+    test "init returns the first state, and the other callbacks return the next state" do
+      assert Counter.init(0) == {:ok, 0}
+      assert Counter.handle_cast(:increment, 1) == {:noreply, 2}
+      assert Counter.handle_call(:get, {self(), make_ref()}, 2) == {:reply, 2, 2}
+    end
+
     test "use GenServer defines child_spec/1" do
       assert Counter.child_spec(0) == %{id: Counter, start: {Counter, :start_link, [0]}}
     end

@@ -14,7 +14,7 @@ This tutorial teaches Elixir to a developer who knows Python, Go or C#. It start
 
 <!--more-->
 
-To follow the text, you must know one programming language well. The comparisons use Python, Go and C#. Skip the code and the columns of a language that you do not know. The links to other tutorials give more detail, and you can skip them too.
+To follow the text, you must know one programming language well. The text does not teach Phoenix (web applications) or Ecto (databases), and it does not show how to put a program on a server. The comparisons use Python, Go and C#. Skip the code and the columns of a language that you do not know. The links to other tutorials give more detail, and you can skip them too.
 
 The code runs with Elixir 1.20.4 and Erlang/OTP 29.
 
@@ -63,7 +63,7 @@ end
 
 `defmodule` starts a **module**, a group of functions with a name. `def` defines a function. The function `add` gets a list and one item, and `[item | items]` makes a new list with the item at the front. A function returns the value of its last line, so Elixir has no `return`.
 
-The Elixir shell has the name `iex`. In this tutorial, you type the text after `iex>`, and the shell prints the line below it. When a result is not important, the tutorial leaves it out.
+The Elixir shell has the name `iex`. In this tutorial, you type the text after `iex>`, and the shell prints the line below it. When a result is not important, the tutorial leaves it out. In this section, only read the code. Section 2 installs Elixir and puts the module `Cart` into the shell.
 
 ```elixir
 iex> cart = ["tea"]
@@ -182,7 +182,7 @@ end
 
 An item now has a name and a price in cents: `{"tea", 450}`. The curly brackets make a **tuple**, a small group of values with a fixed size.
 
-`add/2` did not change. Elixir checks types when the program runs, so the function takes an item of any kind.
+`add/2` did not change. Its code names no types, so the function takes an item of any kind.
 
 `total/1` adds the prices. `Enum.sum_by/2` is a function of the standard library. It gives each item to the function in its second argument, and adds the results. That function takes the tuple apart: in `{_name, cents}`, the second value gets the name `cents`. The `_` at the start of `_name` says that the code does not use this value.
 
@@ -267,7 +267,8 @@ iex> Agent.get(bo, fn items -> Cart.total(items) end)
 0
 ```
 
-- `Agent.start_link/1` starts a process. Its function returns the first value, here an empty cart. The result holds the pid of the process.
+- `Agent.start_link/1` starts a process. Its function returns the first value, here an empty cart. The result is the tuple `{:ok, pid}`. `:ok` is an **atom**, a constant whose value is its name. Here it says that the start worked.
+- `{:ok, ann} = ...` takes this tuple apart, as `{_name, cents}` did with an item. The pid gets the name `ann`. Section 4 explains this use of `=`.
 - `Agent.update/2` sends a function to the process. The process calls it with its cart, and keeps the result as the new cart.
 - `Agent.get/2` also sends a function to the process, and returns the result to you.
 
@@ -347,9 +348,9 @@ This table gives all the types, with the nearest type in the other languages:
 | tuple | `{:ok, 42}` | `tuple` | more than one return value | `(bool, int)` |
 | map | `%{"a" => 1}`, `%{a: 1}` | `dict` | `map[K]V` | `Dictionary<K, V>` |
 | keyword list | `[timeout: 5000, retry: true]` | keyword arguments | functional options | named arguments, an options object |
-| struct | `~D[2027-01-10]`, a `Date` | `@dataclass` | `struct` | `record` |
+| struct | `~D[2027-01-10]` writes a `Date` | `@dataclass` | `struct` | `record` |
 | function | `fn x -> x * 2 end` | `lambda x: x * 2` | `func(x int) int { return x * 2 }` | `x => x * 2` |
-| range | `1..10`, `1..10//2` | `range(1, 11)` | `for i := range 10` | `Enumerable.Range(1, 10)` |
+| range | `1..10`, or `1..10//2` with the step 2 | `range(1, 11)`, `range(1, 11, 2)` | `for i := range 10` | `Enumerable.Range(1, 10)` |
 | binary | `<<1, 2, 255>>` | `bytes` | `[]byte` | `byte[]` |
 | process ID | `#PID<0.110.0>` | no equivalent | no equivalent | no equivalent |
 
@@ -440,7 +441,7 @@ iex> Map.put(%{a: 1}, :name, 2)
 %{name: 2, a: 1}
 ```
 
-In OTP 29, a small map with atom keys sorts them by an internal index of the atom table, not by name. The order can change from one run of the BEAM to another: another program printed `%{c: 3, b: 1, a: 2}` for the same map. When the order is important, use a list or a keyword list, or sort the keys.
+In Erlang/OTP 29, a small map with atom keys sorts them by an internal index of the atom table, not by name. The order can change from one run of the BEAM to another: another program printed `%{c: 3, b: 1, a: 2}` for the same map. When the order is important, use a list or a keyword list, or sort the keys.
 
 ### Names
 
@@ -543,7 +544,13 @@ iex> expected = :ok
 iex> {^expected, n} = {:ok, 1}
 iex> n
 1
+iex> {^expected, n} = {:error, 1}
+** (MatchError) no match of right hand side value:
+
+    {:error, 1}
 ```
+
+The last match fails, because `expected` is `:ok`. Without the `^`, this match works, and `expected` is `:error` after it.
 
 You know a small form of a match from `a, b = pair` in Python, from deconstruction in C#, and from functions in Go that return more than one value. Python 3.10 and C# also have full patterns, but only in some statements. Go has no patterns. A type switch is the nearest feature.
 
@@ -795,7 +802,7 @@ A module attribute such as `@timeout 5_000` is a constant that the compiler read
 | `require Logger` | no equivalent | no equivalent | no equivalent |
 | `use GenServer` | a base class or a decorator, as an approximation | no equivalent | a base class, as an approximation |
 
-Elixir needs no import to call a function in another module. `String.upcase("a")` always works. `alias` only makes a long name shorter. `require` is necessary before you use the macros of a module. `use` lets another module add code to yours, as `use ExUnit.Case` did in section 2. Section 13 shows how.
+Elixir needs no import to call a function in another module. `String.upcase("a")` always works. `alias` only makes a long name shorter. A macro is a function that runs in the compiler and writes code. `require` is necessary before you use the macros of a module. `use` lets another module add code to yours, as `use ExUnit.Case` did in section 2. Section 13 shows how.
 
 ## 6. Control Flow Made of Expressions
 
@@ -827,7 +834,7 @@ The result is `1`: the inner `x` is a new variable. The compiler warns `variable
 
 ### case and cond
 
-`case` takes one value and a list of patterns. The price of a delivery from section 5 can also be one `case`:
+`case` takes one value and a list of patterns. This `case` gives the price of a letter or a parcel, as two clauses of section 5 do:
 
 ```elixir
 price =
@@ -908,6 +915,8 @@ iex> for x <- [1, 2, 3], reduce: 0 do
 ...> end
 6
 ```
+
+In the second comprehension, `reduce: 0` gives `sum` its first value. The result of each step is the `sum` of the next step.
 
 The `Enum` functions that you use most, and their equivalents:
 
@@ -1042,6 +1051,8 @@ A value without an implementation raises `Protocol.UndefinedError` when the prog
 
 A protocol chooses code from the type of the data. Sometimes the caller must choose the code: the shop sends a message by email in production, and only records it in a test. A behaviour is a list of functions that a module promises to define. It is the Elixir form of an interface for a service.
 
+`@callback` puts one function on this list, with its types. A type comes after `::`. `String.t()` is a string, `term()` is any value, and `|` means "or". `@behaviour Notifier` is the promise of a module, and `@impl Notifier` marks a function from the list:
+
 ```elixir
 defmodule Notifier do
   @callback deliver(to :: String.t(), body :: String.t()) :: :ok | {:error, term()}
@@ -1080,7 +1091,7 @@ A module name is an atom, so `Orders.confirm/2` gets the module as an ordinary v
 
 Elixir checks types when the program runs, as Python does. Three tools give more safety:
 
-1. **Typespecs** document a function. They have no effect when the program runs. These lines belong in `Item`:
+1. **Typespecs** document a function. They have no effect when the program runs. These lines belong in `Item`. `__MODULE__` is the name of the module around it, here `Item`, and `t` is the usual name for the type of its struct:
 
    ```elixir
    @type t :: %__MODULE__{}
@@ -1089,7 +1100,7 @@ Elixir checks types when the program runs, as Python does. Three tools give more
 
 2. **Dialyzer** reads the typespecs and the compiled code, and finds some contradictions. Run it with the `dialyxir` library and `mix dialyzer`.
 
-3. **The compiler** has a gradual, set-theoretic type system since Elixir 1.17. In Elixir 1.20, it infers types from patterns, guards and function bodies, with no annotations. It found the error in this function:
+3. **The compiler** has a gradual, set-theoretic type system since Elixir 1.17: a type is a set of values, and the compiler gives no warning where it does not know the type. In Elixir 1.20, it infers types from patterns, guards and function bodies, with no annotations. It found the error in this function:
 
    ```elixir
    def label(count) when is_integer(count), do: String.upcase(count)
@@ -1286,6 +1297,8 @@ A message does not tell you that a process stopped. For this, a process can watc
 | When the other process crashes | this process gets an exit signal and crashes too | this process gets a `:DOWN` message |
 | Use it to | connect processes that cannot work without each other | watch a process without a dependency on it |
 
+Each process ends with a reason. The reason is `:normal` when its function returns. `exit/1` ends a process with the reason that you give it. `spawn_monitor/1` starts a process and a monitor for it. It returns the pid and a **reference**, a unique value that names this monitor. The `:DOWN` message holds the reference, the word `:process`, the pid and the reason:
+
 ```elixir
 iex> {pid, ref} = spawn_monitor(fn -> exit(:boom) end)
 iex> receive do
@@ -1424,6 +1437,11 @@ iex> Counter.get()
 
 `name: __MODULE__` gives the process the name `Counter`, so the callers need no pid. One module holds the code of two processes. `start_link/1`, `increment/0` and `get/0` are the client API: they run in the process of the caller, and send messages. `init/1`, `handle_cast/2` and `handle_call/3` are callbacks: they run in the `Counter` process. A slow computation in `get/0` blocks the caller, and a slow computation in `handle_call/3` blocks each caller of the server.
 
+`init/1` returns the first state, in `{:ok, initial}`. The other callbacks get the state as their last argument, and return the next state:
+
+- `{:noreply, count + 1}` makes `count + 1` the next state, and sends nothing to the caller.
+- `{:reply, count, count}` sends the first `count` to the caller, and keeps the second one as the next state. `_from` identifies the caller. GenServer needs it for the reply, and this code does not.
+
 | Function for the client | Callback in the server | Does the caller wait |
 | --- | --- | --- |
 | `GenServer.start_link/3` | `init/1` | yes, until `init/1` returns |
@@ -1521,6 +1539,8 @@ defmodule Shop.Application do
 end
 ```
 
+`Shop.CartSupervisor` is only the name of the process, and not a module. Stop the shell, and start it again with `iex -S mix`. `recompile` is not enough here: it loads the new code, but it does not start the new supervisor.
+
 Now the shop starts the cart of Ann under a supervisor. Compare it with step 5 of section 2:
 
 ```elixir
@@ -1548,7 +1568,7 @@ def application do
 end
 ```
 
-Configuration goes into `config/config.exs`, and into `config/runtime.exs` for values that the release reads when it starts, such as environment variables. Code reads it with `Application.fetch_env!/2`. Compare `appsettings.json` with `IOptions<T>` in C#, and a settings module in Python.
+Configuration goes into `config/config.exs`, and into `config/runtime.exs` for values that the program reads when it starts, such as environment variables. Code reads it with `Application.fetch_env!/2`. Compare `appsettings.json` with `IOptions<T>` in C#, and a settings module in Python.
 
 ### Other OTP Tools
 
@@ -1666,9 +1686,9 @@ Erlang/OTP 29 [erts-17.1] [source] [64-bit] [smp:12:12] [ds:12:12:10] [async-thr
 
 An Elixir process is not an OS process and not an OS thread. It is a data structure in the BEAM: a stack and a heap in one block of memory, a mailbox, and some flags. On Erlang/OTP 29, a new process uses 2,624 bytes: 328 words of 8 bytes. 233 of these words are the heap and the stack. One instance of the BEAM is a **node**. By default, a node accepts 1,048,576 processes at the same time. The `+P` flag of `erl` changes this limit.
 
-![One OS process, the BEAM node. Inside it, two scheduler threads, each with a run queue. Scheduler 1 runs a process and has two processes in its run queue. Scheduler 2 runs a process and has one in its run queue. Three processes wait in receive outside the run queues and use no CPU. Each process has a stack and a heap in one block, a mailbox, and a count of reductions. Below the schedulers, areas that all processes share: the binaries of more than 64 bytes with a reference count, the atom table, ETS tables, and the code and literals of the loaded modules. Beside them, the dirty CPU and dirty I/O schedulers for long native code.](images/node-schedulers.svg)
+The diagram shows one node. A **reduction** in it is a unit of work, and a process can use 4,000 of them in one turn. A binary of more than 64 bytes is in an area that all processes share, with a count of the references to it. A NIF is a function written in C that Elixir code can call.
 
-A NIF, a name in the diagram, is a function written in C that Elixir code can call.
+![One OS process, the BEAM node. Inside it, two scheduler threads, each with a run queue. Scheduler 1 runs a process and has two processes in its run queue. Scheduler 2 runs a process and has one in its run queue. Three processes wait in receive outside the run queues and use no CPU. Each process has a stack and a heap in one block, a mailbox, and a count of reductions. Below the schedulers, areas that all processes share: the binaries of more than 64 bytes with a reference count, the atom table, ETS tables, and the code and literals of the loaded modules. Beside them, the dirty CPU and dirty I/O schedulers for long native code.](images/node-schedulers.svg)
 
 | | Python thread | asyncio task | goroutine | C# `Task` | Elixir process |
 | --- | --- | --- | --- | --- | --- |
@@ -1845,7 +1865,7 @@ iex> quote do
  ]}
 ```
 
-The one-line form `def price(delivery), do: delivery` gives the same AST. The [tutorial on the short forms](../elixir-short-forms/index.md) shows each short form and the call that it stands for.
+`{:delivery, [], Elixir}` is a variable and not a call: its third element is an atom, and not a list of arguments. The one-line form `def price(delivery), do: delivery` gives the same AST. The [tutorial on the short forms](../elixir-short-forms/index.md) shows each short form and the call that it stands for.
 
 ### A Macro Returns Code
 

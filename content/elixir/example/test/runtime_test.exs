@@ -6,6 +6,10 @@ defmodule RuntimeTest do
       assert quote(do: sum(1, 2)) == {:sum, [], [1, 2]}
     end
 
+    test "quote returns a variable with an atom in place of the arguments" do
+      assert quote(do: delivery) == {:delivery, [], __MODULE__}
+    end
+
     test "on x86-64 and ARM64, the runtime runs the JIT compiler" do
       architecture = to_string(:erlang.system_info(:system_architecture))
       expected = if architecture =~ ~r/^(x86_64|aarch64)-/, do: :jit, else: :emu

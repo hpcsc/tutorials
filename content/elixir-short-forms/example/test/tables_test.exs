@@ -107,6 +107,26 @@ defmodule TablesTest do
     assert_raise UndefinedFunctionError, fn -> Dot.call(nil) end
   end
 
+  test "and, or and not need a boolean, and raise different errors" do
+    for code <- ["x = 0; x or true", "x = 0; x and true"] do
+      assert_raise BadBooleanError, fn -> eval(code) end
+    end
+
+    assert_raise ArgumentError, fn -> eval("x = 0; not x") end
+  end
+
+  test "_name binds a value, and _ does not" do
+    assert {1, warning} = with_io(:stderr, fn -> eval("_a = 1; _a") end)
+    assert warning =~ "the underscored variable \"_a\" is used after being set"
+
+    assert eval("{_, _} = {1, 2}") == {1, 2}
+
+    capture_io(:stderr, fn ->
+      assert eval("{_a, _a} = {1, 1}") == {1, 1}
+      assert_raise MatchError, fn -> eval("{_a, _a} = {1, 2}") end
+    end)
+  end
+
   test "most sigils make their value when the code compiles" do
     assert ~S|~w(pen ink)a| |> Code.string_to_quoted!() |> Macro.expand_once(__ENV__) ==
              [:pen, :ink]
